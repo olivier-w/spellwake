@@ -1,3 +1,6 @@
+import { manorFor, collect, treasures, towerOf, rooms } from './manor.js'
+import { estate, prize, keyIcon } from './estate.js'
+import { icon } from './interior.js'
 import { trace } from '../rules.js'
 import { towers, begin, charms, cast, preview, status, hint, progress, upgrade } from './game.js'
 import { palette, wizard } from './paint.js'
@@ -37,6 +40,7 @@ const slots = saved?.slots ?? {}
 state = upgrade(state)
 past = past.map(upgrade)
 let strength = preference(saved)
+const manor = manorFor(saved, status(state) === 'win' ? state : null)
 const icons = objectiveIcons()
 const symbols = glyphs()
 const touch = process.env.SPELLWAKE_IPHONE
@@ -61,7 +65,8 @@ ${button('sound', 'Sound')}</header>
 </button>
 <div id="tray"><div id="board" role="application" aria-label="Drag through three or more matching items. After three you can change items."><svg id="tail" viewBox="0 0 1000 1000" aria-hidden="true"><path stroke="#ffac23" stroke-width="17"/><path stroke="#fffbd5" stroke-width="9"/></svg></div></div>
 <footer>${button('undo', 'Undo')}<output aria-live="polite"></output>${button('hint', 'Show a chain')}</footer>
-<button id="challenge">${svg('star')}<span></span></button>
+<div class="bottom-row"><button id="challenge">${svg('star')}<span></span></button>
+<button id="home"><span>Manor</span>${keyIcon}<b></b></button></div>
 </section>
 <dialog aria-labelledby="heading"></dialog>`
 const board = $('#board'),
@@ -69,6 +74,33 @@ const board = $('#board'),
   dialog = $('dialog'),
   mage = $('#mage')
 const draw = table(board)
+const openManor = estate(
+  manor,
+  () => {
+    showHome()
+    save()
+  },
+  (sound) => {
+    kit.unlock()
+    kit.play(sound)
+    if (sound === 'win') touch?.win()
+  },
+  seek,
+)
+function showHome() {
+  $('#home b').textContent = manor.keys
+  $('#home').classList.toggle('ready', manor.keys > manor.rooms.filter(Boolean).length)
+  const existing = $('#familiar')
+  if (manor.pet !== null && existing?.dataset.pet !== String(manor.pet)) {
+    existing?.remove()
+    const cat = document.createElement('img')
+    cat.id = 'familiar'
+    cat.alt = ''
+    cat.src = icon(-1 - manor.pet)
+    cat.dataset.pet = manor.pet
+    $('#home').prepend(cat)
+  }
+}
 let drag,
   locked = false,
   lastSky = -1,
@@ -89,7 +121,7 @@ function save() {
   try {
     localStorage.setItem(
       'spellwake-1',
-      JSON.stringify({ state, past, medals, sound, night, strength, slots }),
+      JSON.stringify({ state, past, medals, sound, night, strength, slots, manor }),
     )
   } catch {}
 }
@@ -142,6 +174,7 @@ function showScore(hit) {
     if (mage.src !== excited) {
       mage.src = excited
       bounce(mage, 1.2)
+      if ($('#familiar')) bounce($('#familiar'), 1.3)
     }
   } else if (mage.src === excited) {
     clearTimeout(returnToIdle)
@@ -174,9 +207,13 @@ function render() {
   $('#sound').setAttribute('aria-pressed', sound)
   $('#undo').disabled = !past.length || win
   $('#hint').disabled = win
+  showHome()
   $('#challenge span').textContent =
     tower.quest + (state.tower === 2 && !state.star ? ' · ' + state.triggered + '/4' : '')
   $('#challenge').classList.toggle('earned', state.star)
+  const seeking = manor.wish !== null && towerOf(manor.wish) === state.tower
+  $('#challenge').classList.toggle('seeking', seeking)
+  if (seeking) $('#challenge span').textContent = 'Seeking ' + treasures[manor.wish]
   if (lastSky !== scene()) paint()
   save()
 }
@@ -218,6 +255,19 @@ function travel(index) {
   delete slots[index]
   render()
   animate(310, (t) => draw(state, { intro: t }))
+}
+function newNight(tower = 0) {
+  for (const key of Object.keys(slots)) delete slots[key]
+  night++
+  medals = []
+  restart(tower)
+}
+function seek(tower) {
+  if (dialog.open) dialog.close()
+  if (status(state) === 'win' && towers.every((_, i) => medals[i])) newNight(tower)
+  else if (tower !== state.tower) travel(tower)
+  else if (status(state)) restart(tower)
+  else render()
 }
 function rules() {
   popup(
@@ -283,9 +333,18 @@ function quest() {
       )
     })
     .join('')
-  popup('Tower map', '<div class="map">' + map + '</div><p>' + towers[state.tower].rule + '</p>', [
-    ['Play'],
-  ])
+  popup(
+    'Tower map',
+    '<div class="map">' +
+      map +
+      '</div><p>' +
+      towers[state.tower].rule +
+      '</p>' +
+      (manor.wish !== null
+        ? '<div class="extra">' + svg('star') + towers[state.tower].quest + '</div>'
+        : ''),
+    [['Play']],
+  )
   dialog.querySelectorAll('[data-place]').forEach(
     (b, i) =>
       (b.onclick = () => {
@@ -311,6 +370,8 @@ function outcome(celebrate = true) {
     )
     return
   }
+  const loot = collect(manor, state)
+  showHome()
   medals[state.tower] = Math.max(medals[state.tower] || 0, state.star ? 2 : 1)
   const next = towers.map((_, i) => (state.tower + i + 1) % towers.length).find((i) => !medals[i])
   const last = next === undefined
@@ -320,39 +381,47 @@ function outcome(celebrate = true) {
     kit.play('win')
     for (let i = 0; i < 18; i++) burst(Math.random(), Math.random(), palette[i % 4])
   }
-  const finish = () =>
+  function finish(visited = false) {
+    const actions = last
+      ? [['Start another night', () => newNight()]]
+      : [['Visit ' + towers[next].name + ' Tower', () => travel(next)]]
+    const enter = rooms[loot.destination]
+      ? 'Decorate ' + rooms[loot.destination]
+      : manor.rooms.some(Boolean)
+        ? 'Visit manor'
+        : 'Choose a room'
+    const visit = [
+      visited ? 'Visit manor' : enter,
+      () => {
+        finish(true)
+        openManor(visited ? null : loot.item, visited ? null : loot.destination)
+      },
+    ]
+    if (!visited && (loot.item !== null || loot.key)) actions.unshift(visit)
+    else actions.push(visit)
+    if (!last && medals[state.tower] !== 2) actions.push(['Try for a star', () => restart(state.tower)])
     popup(
       last ? 'Dawn returns' : towers[state.tower].name + ' Tower lit',
-      `<div class="medal">${svg(state.star ? 'star' : 'spark')}</div><p>${last ? 'All five towers shine. The sun wakes, and the city opens its gates.' : towers[state.tower].ending}</p>
- <div class="summary">${state.longest} linked · ${state.triggered} charms · ${state.turn} casts</div>` +
-        (last ? `<p>${medals.filter((m) => m === 2).length} of 5 gold stars</p>` : journal(next)),
-      last
-        ? [
-            [
-              'Start another night',
-              () => {
-                for (const key of Object.keys(slots)) delete slots[key]
-                night++
-                medals = []
-                restart(0)
-              },
-            ],
-          ]
-        : [
-            ['Visit ' + towers[next].name + ' Tower', () => travel(next)],
-            ...(medals[state.tower] === 2
-              ? []
-              : [
-                  [
-                    'Try for a star',
-                    () => {
-                      restart(state.tower)
-                    },
-                  ],
-                ]),
-          ],
+      '<div class="medal">' +
+        svg(state.star ? 'star' : 'spark') +
+        '</div>' +
+        (loot.key || loot.item !== null ? prize(loot) : '') +
+        '<div class="summary">' +
+        state.longest +
+        ' linked · ' +
+        state.triggered +
+        (state.triggered === 1 ? ' charm' : ' charms') +
+        ' · ' +
+        state.turn +
+        (state.turn === 1 ? ' cast' : ' casts') +
+        '</div>' +
+        (last
+          ? '<p>All five towers shine. ' + medals.filter((m) => m === 2).length + ' of 5 gold stars</p>'
+          : journal(next)),
+      actions,
       false,
     )
+  }
   if (celebrate && !reduced.matches) {
     locked = true
     setTimeout(() => {
@@ -403,6 +472,7 @@ control('#book', rules)
 control('#mission', quest)
 control('#chapter', quest)
 control('#challenge', quest)
+control('#home', () => openManor())
 control('#hint', suggest)
 control('#undo', undo)
 

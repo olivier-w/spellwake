@@ -12,6 +12,17 @@ Start on the top left potion. Drag right, down, right, right and up. Release to 
 - Charms appear on new tiles at random. A chain of six guarantees a charm. In Briar Tower, five items suffice. Gale clears a row. Nova clears the surrounding square. Time adds two moves. One charm can trigger another.
 - Each tower starts with 15 moves. You can earn a gold star for the extra challenge or advance without it. The browser saves your place after each cast. Another night starts a fresh run.
 
+## Starfall Manor
+
+Open **Manor** below the board. Each tower win gives you a key until you have enough to open all four rooms. Choose the order. The first room costs one key. The others cost two, three, and four keys.
+
+- Each win also gives you one new treasure from the tower. After you collect all four designs from that tower, you can still win pieces from other towers. There are 20 treasures.
+- Pick a chair, painting, relic, or rug. Tap **Place** to keep it in the room. You can move it to another room later.
+- To get a specific piece, preview it and tap **Find in**. Win that tower to get the piece. You can select one piece at a time.
+- Fill all four spots in a room to meet its cat. Tap the cat in a furnished room to bring it to the board.
+
+Your manor, cats, and collection stay with you when a new night starts. The game saves them on this device.
+
 ## Tower goals
 
 - **Ember**. Collect 75 sparks. Long chains give more sparks.
