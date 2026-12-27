@@ -52,3 +52,13 @@ test('The master mix preserves quiet samples and leaves headroom for large peaks
     expect(Math.abs(mixSample(level))).toBeLessThanOrEqual(0.78)
   }
 })
+
+test('Manor sounds have a clean fade and leave headroom', () => {
+  for (const name of ['unlock', 'place', 'welcome', 'purr']) {
+    for (const data of synth(name)) {
+      expect(data.every((sample) => Math.abs(sample) < 0.7)).toBe(true)
+      expect(data.some((sample) => Math.abs(sample) > 0.05)).toBe(true)
+      expect(Math.abs(data.at(-1))).toBeLessThan(0.001)
+    }
+  }
+})

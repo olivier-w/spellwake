@@ -10,7 +10,9 @@ import {
   towerOf,
   findTreasure,
 } from './manor.js'
-import { icon, interior, rooftop } from './interior.js'
+import { icon } from './interior.js'
+import { dollhouse } from './dollhouse.js'
+import { sky } from './sky.js'
 import { towers } from './game.js'
 
 export const keyIcon =
@@ -33,57 +35,125 @@ export function estate(home, save, play, seek) {
   el.setAttribute('aria-labelledby', 'estate-title')
   document.body.append(el)
   const get = (selector) => el.querySelector(selector)
-  let focus = null
+  el.innerHTML =
+    '<canvas class="night"></canvas><div class="estate-head"></div><div id="tour"><canvas aria-label="Drag to turn. Pinch to zoom."></canvas><div class="signs"></div></div><div class="lens"><button aria-label="Zoom out">−</button><button aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg></button><button aria-label="Zoom in">+</button><button aria-label="Hide controls" class="expand"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div><button class="collapse" aria-label="Show controls"><svg viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></svg></button><div class="panel"></div>'
+  const panel = get('.panel')
+  const tour = get('#tour')
+  window.addEventListener('resize', () => {
+    if (el.open) sky(get('.night'), 0, false)
+  })
+  const labels = get('.signs')
+  let focus = null,
+    world,
+    roomIndex = null,
+    editing = false
+  function action(kind, n) {
+    if (el.classList.contains('inspect') && kind === 'slot') {
+      play('tap')
+      return
+    }
+    if (kind === 'lock') {
+      play('tap')
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        get('.unlock')?.animate(
+          [{ transform: 'scale(1)' }, { transform: 'scale(1.075)' }, { transform: 'scale(1)' }],
+          { duration: 330 },
+        )
+      return
+    }
+    if (kind === 'charm') {
+      play('cast')
+      return
+    }
+    if (kind === 'cat') {
+      play('purr')
+      return
+    }
+    play('tap')
+    if (kind === 'room') explore(n)
+    if (kind === 'slot') visit(roomIndex, n)
+  }
   function click(selector, fn, sound = 'tap') {
     get(selector).onclick = () => {
       play(sound)
       fn()
     }
   }
-  function header(name, back) {
-    return (
-      '<div class="estate-head">' +
-      (back ? '<button class="return" aria-label="Manor">‹</button>' : '') +
-      '<h2 id="estate-title" tabindex="-1" autofocus>' +
+  el.querySelectorAll('.lens button:not(.expand)').forEach(
+    (b, i) => (b.onclick = () => world.zoom([0.67, 0, 1.5][i])),
+  )
+  click('.expand', () => {
+    el.classList.add('inspect')
+    get('.collapse').focus()
+  })
+  click('.collapse', () => {
+    el.classList.remove('inspect')
+    get('.expand').focus()
+  })
+  function close() {
+    world.stop()
+    el.close()
+  }
+  el.onclose = () => {
+    if (!el.open) world.stop()
+  }
+  el.oncancel = (e) => {
+    e.preventDefault()
+    back()
+  }
+  function back() {
+    if (el.classList.contains('inspect')) el.classList.remove('inspect')
+    else if (editing) explore(roomIndex)
+    else if (roomIndex !== null) browse()
+    else close()
+  }
+  function header(i, edit = false) {
+    el.classList.remove('inspect')
+    roomIndex = i
+    editing = edit
+    const name = rooms[i] ?? 'Starfall Manor'
+    get('.estate-head').innerHTML =
+      '<button class="return" aria-label="' +
+      (edit ? 'Explore room' : i === null ? 'Back to game' : 'Manor') +
+      '">‹</button><h2 id="estate-title" tabindex="-1" autofocus>' +
       name +
       '</h2><b aria-label="' +
       home.keys +
       ' keys">' +
       keyIcon +
       home.keys +
-      '</b></div>'
-    )
+      '</b>'
+    click('.return', back)
+    labels.replaceChildren()
+    panel.classList.toggle('editing', edit)
+    panel.scrollTop = 0
   }
-  function show() {
-    if (!el.open) el.showModal()
-    el.scrollTop = 0
+  function show(preview, effect) {
+    if (!el.open) {
+      el.showModal()
+      sky(get('.night'), 0, false)
+      world ??= dollhouse(tour, home, action)
+    }
+    world.change(roomIndex, editing, preview, effect)
     get('#estate-title').focus({ preventScroll: true })
   }
-  function close() {
-    el.close()
-  }
   function browse() {
+    header(null)
     const cost = roomCost(home)
-    el.innerHTML =
-      header('Starfall Manor') +
-      '<canvas class="roof"></canvas><div class="house">' +
-      rooms
-        .map((name, i) => {
-          const room = home.rooms[i]
-          return (
-            '<button data-room="' +
-            i +
-            '" class="' +
-            (room ? 'open' : 'shut') +
-            '"><canvas width="480"></canvas><span>' +
-            name +
-            '</span>' +
-            (room ? '' : '<b>' + keyIcon + cost + '</b>') +
-            '</button>'
-          )
-        })
-        .join('') +
-      '</div><div class="inventory">' +
+    labels.innerHTML = rooms
+      .map(
+        (name, i) =>
+          '<button data-room="' +
+          i +
+          '"><span>' +
+          name +
+          (home.rooms[i] ? '' : keyIcon + cost) +
+          '</span></button>',
+      )
+      .join('')
+    rooms.forEach((_, i) => click('[data-room="' + i + '"]', () => explore(i)))
+    panel.innerHTML =
+      '<div class="inventory">' +
       (cost - 1) +
       ' / 4 rooms <i>✦</i> ' +
       home.items.length +
@@ -94,189 +164,210 @@ export function estate(home, save, play, seek) {
         ? '<div class="earn">' + keyIcon + ' Win a tower to earn a key</div>'
         : '') +
       '<div class="actions"><button>Back to game</button></div>'
-    rooftop(get('.roof'))
-    rooms.forEach((_, i) => {
-      const selector = '[data-room="' + i + '"]'
-      interior(get(selector + ' canvas'), i, home.rooms[i], home.cats.includes(i))
-      click(selector, () => visit(i))
-    })
     click('.actions button', close)
     show()
   }
-  function visit(i, slot = null, selected = null, arrived = false) {
+  function explore(i, effect) {
+    header(i)
     const room = home.rooms[i],
-      name = rooms[i],
       cost = roomCost(home)
-    const title = header(name, true)
-    const view = '<div class="room-view"><canvas width="960" aria-label="' + name + '"></canvas></div>'
-    if (!room) {
-      el.innerHTML =
-        title +
-        view +
-        '<div class="actions"><button class="unlock" ' +
+    const main = room
+      ? '<button class="decorate">Decorate</button>'
+      : '<button class="unlock" ' +
         (home.keys < cost ? 'disabled' : '') +
         '>Unlock for ' +
         cost +
         (cost === 1 ? ' key' : ' keys') +
-        '</button><button class="done">Back to game</button></div>'
-      interior(get('.room-view canvas'), i, null)
-      click(
-        '.unlock',
-        () => {
-          if (!unlock(home, i)) return
-          save()
-          visit(i, null, null, true)
-        },
-        'win',
-      )
-    } else {
-      const pet = home.cats.includes(i)
-      const pending = home.items.includes(focus) ? focus : null
-      const first = pending ?? home.items.find((id) => owner(home, id) < 0 && room[id % 4] === null)
-      slot ??= first != null ? first % 4 : Math.max(0, room.indexOf(null))
-      const choices = towers.map((_, t) => 4 * t + slot)
-      const id =
-        selected ??
-        (pending !== null && pending % 4 === slot ? pending : null) ??
-        room[slot] ??
-        choices.find((n) => home.items.includes(n) && owner(home, n) < 0) ??
-        choices.find((n) => home.items.includes(n)) ??
-        choices[0]
-      const own = home.items.includes(id),
-        prior = owner(home, id)
-      const preview = room.slice()
-      if (id !== -1) preview[slot] = id
-      const equipped = prior === i
-      const next = room.indexOf(null)
-      const action =
-        id === -1
-          ? ''
-          : !own
-            ? 'Find in ' + towers[towerOf(id)].name + ' Tower'
-            : equipped
-              ? next === -1
-                ? 'Back to manor'
-                : 'Choose ' + slots[next].toLowerCase()
-              : prior >= 0
-                ? 'Move from ' + rooms[prior]
-                : 'Place'
-      el.innerHTML =
-        title +
-        view +
-        '<div class="resident">' +
-        (pet
-          ? '<button class="companion" ' +
-            (home.pet === i ? 'disabled' : '') +
-            '>' +
+        '</button>'
+    panel.innerHTML =
+      '<div class="resident">' +
+      (room
+        ? home.cats.includes(i)
+          ? '<button class="companion">' +
             picture(-i - 1) +
-            (home.pet === i ? cats[i] + ' is with you' : 'Bring ' + cats[i]) +
+            (home.pet === i ? 'Pet ' + cats[i] : 'Bring ' + cats[i]) +
             '</button>'
           : picture(-i - 1) +
             'Furnish all 4 spots for ' +
             cats[i] +
             ' · ' +
             room.filter((v) => v !== null).length +
-            '/4') +
-        '</div>' +
-        '<div class="places">' +
-        slots
-          .map(
-            (s, k) =>
-              '<button data-slot="' +
-              k +
-              '" aria-pressed="' +
-              (slot === k) +
-              '">' +
-              s +
-              (room[k] !== null ? ' ✓' : '') +
-              '</button>',
-          )
-          .join('') +
-        '</div>' +
-        '<div class="pieces">' +
-        choices
-          .map(
-            (n) =>
-              '<button data-piece="' +
-              n +
-              '" aria-label="' +
-              treasures[n] +
-              '" aria-pressed="' +
-              (id === n) +
-              '">' +
-              picture(n) +
-              (!home.items.includes(n) ? padlock : owner(home, n) === i ? '<b>✓</b>' : '') +
-              '</button>',
-          )
-          .join('') +
-        '</div>' +
-        '<div class="piece-name">' +
-        (id === -1 ? 'Select a design' : treasures[id] + (equipped ? ' · Placed' : ' · Preview')) +
-        '</div>' +
-        '<div class="actions">' +
-        (id !== -1 ? '<button class="apply">' + action + '</button>' : '') +
-        '<div class="edit-actions">' +
-        (equipped ? '<button class="remove">Remove</button>' : '') +
-        '<button class="done">Done</button></div></div>'
-      interior(get('.room-view canvas'), i, preview, pet)
-      slots.forEach((_, k) =>
-        click('[data-slot="' + k + '"]', () => {
-          focus = null
-          visit(i, k)
-        }),
-      )
-      choices.forEach((n) => click('[data-piece="' + n + '"]', () => visit(i, slot, n)))
-      if (pet)
+            '/4'
+        : padlock + ' Locked') +
+      '</div><div class="actions wander">' +
+      main +
+      '<button class="prev" aria-label="Previous room">‹</button><button class="next" aria-label="Next room">›</button></div>'
+    click('.prev', () => explore((i + 3) % 4))
+    click('.next', () => explore((i + 1) % 4))
+    if (room) {
+      click('.decorate', () => visit(i))
+      if (home.cats.includes(i))
         click(
           '.companion',
           () => {
             home.pet = i
             save()
-            visit(i, slot, id, true)
+            world.pet()
+            explore(i)
           },
-          'cast',
+          'purr',
         )
-      if (equipped)
-        click('.remove', () => {
+    } else
+      click(
+        '.unlock',
+        () => {
+          if (!unlock(home, i)) return
+          save()
+          explore(i, 'unlock')
+        },
+        'unlock',
+      )
+    show(null, effect)
+  }
+  function visit(i, slot = null, selected = null, effect) {
+    header(i, true)
+    const room = home.rooms[i]
+    const pet = home.cats.includes(i)
+    const pending = home.items.includes(focus) ? focus : null
+    const first = pending ?? home.items.find((id) => owner(home, id) < 0 && room[id % 4] === null)
+    slot ??= first != null ? first % 4 : Math.max(0, room.indexOf(null))
+    const choices = towers.map((_, t) => 4 * t + slot)
+    const id =
+      selected ??
+      (pending !== null && pending % 4 === slot ? pending : null) ??
+      room[slot] ??
+      choices.find((n) => home.items.includes(n) && owner(home, n) < 0) ??
+      choices.find((n) => home.items.includes(n)) ??
+      choices[0]
+    const own = home.items.includes(id),
+      prior = owner(home, id)
+    const preview = room.slice()
+    if (id !== -1) preview[slot] = id
+    const equipped = prior === i
+    const next = room.indexOf(null)
+    const action =
+      id === -1
+        ? ''
+        : !own
+          ? 'Find in ' + towers[towerOf(id)].name + ' Tower'
+          : equipped
+            ? next === -1
+              ? 'Back to manor'
+              : 'Choose ' + slots[next].toLowerCase()
+            : prior >= 0
+              ? 'Move from ' + rooms[prior]
+              : 'Place'
+    panel.innerHTML =
+      '<div class="resident">' +
+      (pet
+        ? '<button class="companion" ' +
+          (home.pet === i ? 'disabled' : '') +
+          '>' +
+          picture(-i - 1) +
+          (home.pet === i ? cats[i] + ' is with you' : 'Bring ' + cats[i]) +
+          '</button>'
+        : picture(-i - 1) +
+          'Furnish all 4 spots for ' +
+          cats[i] +
+          ' · ' +
+          room.filter((v) => v !== null).length +
+          '/4') +
+      '</div>' +
+      '<div class="places">' +
+      slots
+        .map(
+          (s, k) =>
+            '<button data-slot="' +
+            k +
+            '" aria-pressed="' +
+            (slot === k) +
+            '">' +
+            s +
+            (room[k] !== null ? ' ✓' : '') +
+            '</button>',
+        )
+        .join('') +
+      '</div>' +
+      '<div class="pieces">' +
+      choices
+        .map(
+          (n) =>
+            '<button data-piece="' +
+            n +
+            '" aria-label="' +
+            treasures[n] +
+            '" aria-pressed="' +
+            (id === n) +
+            '">' +
+            picture(n) +
+            (!home.items.includes(n) ? padlock : owner(home, n) === i ? '<b>✓</b>' : '') +
+            '</button>',
+        )
+        .join('') +
+      '</div>' +
+      '<div class="piece-name">' +
+      (id === -1 ? 'Select a design' : treasures[id] + (equipped ? ' · Placed' : ' · Preview')) +
+      '</div>' +
+      '<div class="actions">' +
+      (id !== -1 ? '<button class="apply">' + action + '</button>' : '') +
+      '<div class="edit-actions">' +
+      (equipped ? '<button class="remove">Remove</button>' : '') +
+      '<button class="done">Done</button></div></div>'
+    show(preview, effect)
+    slots.forEach((_, k) =>
+      click('[data-slot="' + k + '"]', () => {
+        focus = null
+        visit(i, k)
+      }),
+    )
+    choices.forEach((n) => click('[data-piece="' + n + '"]', () => visit(i, slot, n)))
+    if (pet)
+      click(
+        '.companion',
+        () => {
+          home.pet = i
+          save()
+          visit(i, slot, id)
+        },
+        'cast',
+      )
+    if (equipped)
+      click('.remove', () => {
+        focus = null
+        place(home, i, id)
+        save()
+        visit(i, slot, -1)
+      })
+    if (id !== -1)
+      click(
+        '.apply',
+        () => {
+          if (equipped) {
+            focus = null
+            if (next === -1) browse()
+            else visit(i, next)
+            return
+          }
+          if (!own) {
+            if (findTreasure(home, id, i)) {
+              save()
+              close()
+              seek(towerOf(id))
+            }
+            return
+          }
           focus = null
           place(home, i, id)
           save()
-          visit(i, slot, -1)
-        })
-      if (id !== -1)
-        click(
-          '.apply',
-          () => {
-            if (equipped) {
-              focus = null
-              if (next === -1) browse()
-              else visit(i, next)
-              return
-            }
-            if (!own) {
-              if (findTreasure(home, id, i)) {
-                save()
-                close()
-                seek(towerOf(id))
-              }
-              return
-            }
-            focus = null
-            place(home, i, id)
-            save()
-            visit(i, slot, id, !equipped)
-          },
-          own && !equipped
-            ? !pet && room.filter((n) => n !== null).length === 3 && room[slot] === null
-              ? 'win'
-              : 'cast'
-            : 'tap',
-        )
-    }
-    click('.return', browse)
-    click('.done', close)
-    show()
-    if (arrived) get('.room-view').classList.add('arrived')
+          visit(i, slot, id, { slot, cat: !pet && home.cats.includes(i) })
+        },
+        own && !equipped
+          ? !pet && room.filter((n) => n !== null).length === 3 && room[slot] === null
+            ? 'welcome'
+            : 'place'
+          : 'tap',
+      )
+    click('.done', () => explore(i))
   }
   return (id, room) => {
     focus = id

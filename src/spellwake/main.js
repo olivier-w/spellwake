@@ -83,7 +83,9 @@ const openManor = estate(
   (sound) => {
     kit.unlock()
     kit.play(sound)
-    if (sound === 'win') touch?.win()
+    if (['win', 'unlock', 'welcome'].includes(sound)) touch?.win()
+    if (sound === 'place') touch?.cast(5, false)
+    if (sound === 'purr') touch?.link(1)
   },
   seek,
 )

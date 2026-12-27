@@ -84,6 +84,22 @@ export function synth(kind, n = 0) {
     tone(0.042, win ? 396 : 339, 0.1, win ? 0.39 : 0.18, { pan: 0.21, rise: 0.039 })
     if (win) tone(0.065, 528, 0.08, 0.36, { pan: -0.12, rise: 0.063 })
     if (win) tone(0.11, 132, 0.13, 0.45, { rise: 0.085 })
+  } else if (kind === 'unlock') {
+    tone(0, 145, 0.19, 0.062, { bend: 98 })
+    mallet(0.11, 361, 0.175)
+    air(0.14, 0.35, 0.153, true)
+    tone(0.27, 188, 0.181, 0.17, { bend: -47, rise: 0.018 })
+    mallet(0.31, 376, 0.114, 0.15, 0.154)
+    tone(0.34, 564, 0.069, 0.148, { rise: 0.023 })
+  } else if (kind === 'place' || kind === 'welcome') {
+    air(0, 0.195, 0.139, true)
+    tone(0.302, 127, 0.196, 0.075, { bend: 113 })
+    mallet(0.33, kind === 'welcome' ? 390 : 302, 0.176)
+    tone(0.35, 453, 0.075, 0.127, { rise: 0.034 })
+    if (kind === 'welcome') mallet(0.46, 487, 0.124, 0.18)
+  } else if (kind === 'purr') {
+    for (let i = 0; i < 12; i++) tone(i * 0.029, 147, 0.084, 0.027, { bend: 88, rise: 0.005 })
+    tone(0.014, 353, 0.074, 0.094, { bend: -129, rise: 0.019 })
   } else if (kind === 'nova') {
     tone(0.003, 92, 0.21, 0.135, { bend: 129, rise: 0.005 })
     tone(0.029, 184, 0.095, 0.13, { bend: 54, rise: 0.014 })

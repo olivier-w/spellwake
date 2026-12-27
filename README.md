@@ -14,7 +14,11 @@ Start on the top left potion. Drag right, down, right, right and up. Release to 
 
 ## Starfall Manor
 
-Open **Manor** below the board. Each tower win gives you a key until you have enough to open all four rooms. Choose the order. The first room costs one key. The others cost two, three, and four keys.
+Open **Manor** below the board. Tap a room to enter it. Drag to turn and tilt the house. Pinch or use the zoom buttons to look closer, then drag to pan. Tap the center button to reset the view. The square button hides the controls.
+
+Tap a bookcase, a plant, the telescope, or the fireplace. Tap a cat to pet it, or tap the floor to call it over. Tap **Decorate** to place a piece or tap a piece in the room to change it.
+
+Each tower win gives you a key until you have enough to open all four rooms. Choose the order. The first room costs one key. The others cost two, three, and four keys.
 
 - Each win also gives you one new treasure from the tower. After you collect all four designs from that tower, you can still win pieces from other towers. There are 20 treasures.
 - Pick a chair, painting, relic, or rug. Tap **Place** to keep it in the room. You can move it to another room later.
