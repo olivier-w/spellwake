@@ -1,0 +1,12 @@
+{
+  "name": "Spellwake",
+  "short_name": "Spellwake",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101131",
+  "theme_color": "#101131",
+  "icons": [
+    { "src": "./icon.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}

@@ -1,0 +1,11 @@
+node_modules/
+checks/
+.env*
+Original Puzzles.html
+Pocket Puzzles.html
+Spellwake.html
+Preview.png
+Original concepts.md
+src/picker.*
+src/main.js
+src/style.css

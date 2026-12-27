@@ -1,0 +1,14 @@
+{
+  "name": "pocket-puzzles",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build.js",
+    "start": "bun build.js serve"
+  },
+  "dependencies": {
+    "three": "0.188.0",
+    "@fontsource-variable/fraunces": "^5",
+    "@fontsource-variable/dm-sans": "^5"
+  }
+}
