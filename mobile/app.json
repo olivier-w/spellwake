@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Spellwake",
+    "slug": "spellwake",
+    "platforms": ["ios"],
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#101131"
+  }
+}

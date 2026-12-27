@@ -10,6 +10,7 @@ import {
 import { center, keycap } from '../board.js'
 import { itemTexture } from './paint.js'
 import { range } from '../rules.js'
+import { drawMarkers } from './marks.js'
 
 const clamp = (x) => Math.min(1, Math.max(0, x))
 const points = range(25).map((i) => center(i, 5).map((v) => v * 1000))
@@ -80,10 +81,11 @@ export function table(el) {
       intro = 1,
       shake = [],
       recoil = 0,
+      previous,
     } = {},
   ) {
     pen.clearRect(0, 0, 1000, 1000)
-    const affected = hit?.cleared || []
+    const affected = previous ? [] : hit?.cleared || []
     for (let i = 0; i < 25; i++) {
       const p = meshes[i]
       const [cx, cy] = points[i]
@@ -127,6 +129,7 @@ export function table(el) {
         pen.stroke()
       }
     }
+    drawMarkers(pen, s, hit, remove, drop, previous)
     if (path.length > 1 && !remove) {
       pen.lineJoin = 'round'
       pen.lineCap = 'round'

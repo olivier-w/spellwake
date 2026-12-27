@@ -9,3 +9,6 @@ Original concepts.md
 src/picker.*
 src/main.js
 src/style.css
+mobile/.expo/
+mobile/dist/
+mobile/game.json

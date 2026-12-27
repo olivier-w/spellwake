@@ -1,9 +1,11 @@
 import { trace } from '../rules.js'
-import { towers, begin, charms, cast, preview, status, hint } from './game.js'
+import { towers, begin, charms, cast, preview, status, hint, progress, upgrade } from './game.js'
 import { palette, wizard } from './paint.js'
 import { sky } from './sky.js'
 import { table } from './table.js'
 import { soundKit } from './sound.js'
+import { objectiveIcons, glyphs } from './marks.js'
+import { hapticKit, strengths, preference } from './haptics.js'
 
 const $ = (q) => document.querySelector(q)
 const art = {
@@ -31,17 +33,31 @@ let { state, past, medals, sound, night } = saved ?? {
   night: 1,
 }
 const kit = soundKit(sound)
+const slots = saved?.slots ?? {}
+state = upgrade(state)
+past = past.map(upgrade)
+let strength = preference(saved)
+const icons = objectiveIcons()
+const symbols = glyphs()
+const touch = process.env.SPELLWAKE_IPHONE
+  ? hapticKit((cue) => window.ReactNativeWebView?.postMessage(cue), strength)
+  : null
+if (touch) {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) touch.cancel()
+  })
+}
 const portrait = wizard()
 const excited = wizard(true)
 const root = $('#stage')
 root.innerHTML = `<section>
 <header>${button('book', 'Spellbook and rules')}
-<div class="brand"><h1>Spellwake</h1><div id="chapter"></div></div>
+<div class="brand"><h1>Spellwake</h1><button id="chapter" aria-label="Tower map"></button></div>
 ${button('sound', 'Sound')}</header>
-<button id="mission" aria-label="Tower quest">
+<button id="mission" aria-label="Tower map and objectives">
 <img id="mage" src="${portrait}" alt="" draggable="false">
 <div class="stats"><div class="title"><b id="goal"></b><span>${svg('spark')}<span id="score"></span></span></div>
-<div id="bar"><i id="forecast"></i><i id="fill"></i></div></div>
+<div id="bar"><i id="forecast"></i><i id="fill"></i></div><div id="tokens"></div></div>
 </button>
 <div id="tray"><div id="board" role="application" aria-label="Drag through three or more matching items. After three you can change items."><svg id="tail" viewBox="0 0 1000 1000" aria-hidden="true"><path stroke="#ffac23" stroke-width="17"/><path stroke="#fffbd5" stroke-width="9"/></svg></div></div>
 <footer>${button('undo', 'Undo')}<output aria-live="polite"></output>${button('hint', 'Show a chain')}</footer>
@@ -58,14 +74,23 @@ let drag,
   lastSky = -1,
   hintFrame,
   returnToIdle
+function scene() {
+  return state.tower * 2 + Number(status(state) === 'win')
+}
+const themes = ['#101131', '#06284e', '#072f2e', '#171b38', '#702d58']
 function paint() {
-  lastSky = state.tower + (status(state) === 'win' ? 1 : 0)
-  sky($('#world'), lastSky)
+  lastSky = scene()
+  document.body.dataset.tower = towers[state.tower].name
+  $('meta[name=theme-color]').content = themes[state.tower]
+  sky($('#world'), state.tower, status(state) === 'win')
 }
 window.addEventListener('resize', paint)
 function save() {
   try {
-    localStorage.setItem('spellwake-1', JSON.stringify({ state, past, medals, sound, night }))
+    localStorage.setItem(
+      'spellwake-1',
+      JSON.stringify({ state, past, medals, sound, night, strength, slots }),
+    )
   } catch {}
 }
 function motion(el, keys, ms, delay = 0) {
@@ -99,15 +124,20 @@ function animate(ms, render, end = () => {}) {
 }
 function showScore(hit) {
   const tower = towers[state.tower]
+  const value = progress(state)
   $('#forecast').style.transform =
-    'scaleX(' + Math.min(1, (state.energy + (hit?.points || 0)) / tower.target) + ')'
+    'scaleX(' + Math.min(1, (value + (hit?.gain ?? 0)) / tower.target) + ')'
   $('#goal').textContent = hit
-    ? hit.count + ' linked  +' + hit.points
+    ? hit.count + ' linked' + (hit.gain ? '  +' + hit.gain : '')
     : status(state) === 'win'
       ? tower.name + ' Tower lit'
-      : 'Light ' + tower.name + ' Tower'
+      : tower.goal
+  for (const [k, el] of [...$('#tokens').children].entries()) {
+    el.classList.toggle('ready', k >= value && k < value + (hit?.gain ?? 0))
+  }
   $('#mission').classList.toggle('charged', !!hit)
-  if (hit?.count >= 6) {
+  tray.classList.toggle('combo', hit?.count >= 5)
+  if (hit?.count >= 5) {
     clearTimeout(returnToIdle)
     if (mage.src !== excited) {
       mage.src = excited
@@ -123,9 +153,20 @@ function showScore(hit) {
 function render() {
   const tower = towers[state.tower],
     win = status(state) === 'win'
-  $('#chapter').textContent = 'TOWER ' + (state.tower + 1) + ' / 5'
-  $('#score').textContent = state.energy + ' / ' + tower.target
-  $('#fill').style.transform = 'scaleX(' + Math.min(1, state.energy / tower.target) + ')'
+  const value = progress(state)
+  $('#chapter').textContent = tower.name.toUpperCase() + '  ·  ' + (state.tower + 1) + ' / 5  ▾'
+  $('#score').textContent = value + ' / ' + tower.target
+  $('#bar').hidden = state.tower !== 0
+  $('#tokens').hidden = state.tower === 0
+  $('#tokens').innerHTML =
+    state.tower === 0
+      ? ''
+      : Array.from({ length: tower.target }, (_, i) => {
+          const url = state.tower === 4 ? symbols[state.spell[i]] : icons[state.tower - 1]
+          const cls = i < value ? 'won' : i === value ? 'now' : ''
+          return '<img class="' + cls + '" src="' + url + '" alt="">'
+        }).join('')
+  $('#fill').style.transform = 'scaleX(' + Math.min(1, value / tower.target) + ')'
   showScore(null)
   $('output').innerHTML =
     '<strong>' + state.moves + '</strong> ' + (state.moves === 1 ? 'MOVE' : 'MOVES') + ' LEFT'
@@ -136,12 +177,12 @@ function render() {
   $('#challenge span').textContent =
     tower.quest + (state.tower === 2 && !state.star ? ' · ' + state.triggered + '/4' : '')
   $('#challenge').classList.toggle('earned', state.star)
-  if (lastSky !== state.tower + (win ? 1 : 0)) paint()
+  if (lastSky !== scene()) paint()
   save()
 }
 function popup(heading, html, actions, canClose = true) {
   dialog.innerHTML = `<h2 id="heading" tabindex="-1" autofocus>${heading}</h2>${html}<div class="actions">${actions.map(([name]) => '<button>' + name + '</button>').join('')}</div>`
-  dialog.querySelectorAll('button').forEach(
+  dialog.querySelectorAll('.actions button').forEach(
     (b, i) =>
       (b.onclick = () => {
         dialog.close()
@@ -155,21 +196,36 @@ function popup(heading, html, actions, canClose = true) {
   dialog.showModal()
 }
 function restart(tower) {
+  delete slots[tower]
   state = begin(tower)
   past = []
   render()
   animate(310, (t) => draw(state, { intro: t }))
 }
 function journal(index) {
-  return `<div class="log">${towers.map((t, i) => `<span class="${medals[i] ? 'lit' : index === i ? 'here' : ''}">${svg(medals[i] === 2 ? 'star' : 'spark')}${t.name}</span>`).join('')}</div><p>${towers[index].story}</p>`
+  return '<p>' + towers[index].story + ' ' + towers[index].rule + '</p>'
+}
+function travel(index) {
+  if (index === state.tower) return
+  if (!status(state)) slots[state.tower] = { state, past }
+  const destination = slots[index]
+  if (!destination) {
+    restart(index)
+    return
+  }
+  state = destination.state
+  past = destination.past
+  delete slots[index]
+  render()
+  animate(310, (t) => draw(state, { intro: t }))
 }
 function rules() {
   popup(
     'Spellbook',
-    `<p>Drag through three or more matching items. Diagonals count. After three, you can switch items and start another group.</p><p>Release to turn complete groups into sparks. Link ${state.tower === 2 ? 'five' : 'six'} for a charm. Clear a marked tile to use its charm.</p><div class="legend"><span>↔</span>Clear a row<span>✷</span>Blast nearby items<span>⌛︎</span>Get two more moves</div>`,
+    `<p>${towers[state.tower].rule}</p><p>Drag through 3 matching items. Diagonals count. Keep going or start a new group.</p><p>Release to cast. Link ${state.tower === 2 ? '5' : '6'} to earn a charm. Clear its tile to use it.</p><div class="legend"><span>↔</span>Clear a row<span>✷</span>Blast nearby items<span>⌛︎</span>Get two more moves</div>`,
     [
       ['Play'],
-      ['Tower quest', quest],
+      ['Tower map', quest],
       [
         'Restart tower',
         () =>
@@ -180,13 +236,63 @@ function rules() {
       ],
     ],
   )
+  if (touch) {
+    const row = document.createElement('fieldset')
+    row.className = 'strength'
+    row.innerHTML =
+      '<legend>Haptics</legend>' +
+      strengths
+        .map((level) => '<button aria-pressed="' + (level === strength) + '">' + level + '</button>')
+        .join('')
+    row.querySelectorAll('button').forEach(
+      (btn) =>
+        (btn.onclick = () => {
+          strength = btn.textContent
+          touch.setStrength(strength)
+          for (const b of row.querySelectorAll('button')) b.setAttribute('aria-pressed', b === btn)
+          save()
+        }),
+    )
+    dialog.querySelector('.actions').before(row)
+  }
 }
+const views = []
 function quest() {
-  popup(
-    'Night ' + night,
-    journal(state.tower) +
-      `<p class="extra">${svg('star')} ${towers[state.tower].quest}</p><p>Complete the extra challenge to earn a gold star. You can light the tower without it.</p>`,
-    [['Play'], ['How to play', rules]],
+  const map = towers
+    .map((t, i) => {
+      const label = state.tower === i ? 'Playing' : slots[i] ? 'Resume' : medals[i] ? 'Replay' : 'Visit'
+      if (!views[i]) {
+        const canvas = document.createElement('canvas')
+        sky(canvas, i, false, true)
+        views[i] = canvas.toDataURL()
+      }
+      return (
+        '<button data-place="' +
+        i +
+        '" aria-current="' +
+        (i === state.tower) +
+        '"><img alt="" src="' +
+        views[i] +
+        '">' +
+        (medals[i] ? svg(medals[i] === 2 ? 'star' : 'spark') : '') +
+        '<b>' +
+        t.name +
+        '</b><span>' +
+        label +
+        '</span></button>'
+      )
+    })
+    .join('')
+  popup('Tower map', '<div class="map">' + map + '</div><p>' + towers[state.tower].rule + '</p>', [
+    ['Play'],
+  ])
+  dialog.querySelectorAll('[data-place]').forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        dialog.close()
+        kit.play('tap')
+        travel(i)
+      }),
   )
 }
 function outcome(celebrate = true) {
@@ -196,7 +302,7 @@ function outcome(celebrate = true) {
     kit.play('miss')
     popup(
       'Out of moves',
-      '<p>' + (towers[state.tower].target - state.energy) + ' more sparks will light the tower.</p>',
+      journal(state.tower),
       [
         ['Undo', undo],
         ['Try again', () => restart(state.tower)],
@@ -205,26 +311,27 @@ function outcome(celebrate = true) {
     )
     return
   }
-  const last = state.tower === 4
-  medals[state.tower] = state.star ? 2 : 1
+  medals[state.tower] = Math.max(medals[state.tower] || 0, state.star ? 2 : 1)
+  const next = towers.map((_, i) => (state.tower + i + 1) % towers.length).find((i) => !medals[i])
+  const last = next === undefined
   save()
   if (celebrate) {
+    touch?.win()
     kit.play('win')
     for (let i = 0; i < 18; i++) burst(Math.random(), Math.random(), palette[i % 4])
   }
   const finish = () =>
     popup(
       last ? 'Dawn returns' : towers[state.tower].name + ' Tower lit',
-      `<div class="medal">${svg(state.star ? 'star' : 'spark')}</div><p>${towers[state.tower].ending}</p>
+      `<div class="medal">${svg(state.star ? 'star' : 'spark')}</div><p>${last ? 'All five towers shine. The sun wakes, and the city opens its gates.' : towers[state.tower].ending}</p>
  <div class="summary">${state.longest} linked · ${state.triggered} charms · ${state.turn} casts</div>` +
-        (last
-          ? `<p>${medals.filter((m) => m === 2).length} of 5 gold stars</p>`
-          : journal(state.tower + 1)),
+        (last ? `<p>${medals.filter((m) => m === 2).length} of 5 gold stars</p>` : journal(next)),
       last
         ? [
             [
               'Start another night',
               () => {
+                for (const key of Object.keys(slots)) delete slots[key]
                 night++
                 medals = []
                 restart(0)
@@ -232,14 +339,13 @@ function outcome(celebrate = true) {
             ],
           ]
         : [
-            ['Light ' + towers[state.tower + 1].name + ' Tower', () => restart(state.tower + 1)],
-            ...(state.star
+            ['Visit ' + towers[next].name + ' Tower', () => travel(next)],
+            ...(medals[state.tower] === 2
               ? []
               : [
                   [
                     'Try for a star',
                     () => {
-                      medals.length = state.tower
                       restart(state.tower)
                     },
                   ],
@@ -295,6 +401,7 @@ control('#sound', () => {
 })
 control('#book', rules)
 control('#mission', quest)
+control('#chapter', quest)
 control('#challenge', quest)
 control('#hint', suggest)
 control('#undo', undo)
@@ -334,17 +441,33 @@ function point(i) {
 }
 function fly(hit) {
   if (reduced.matches) return
-  const bar = $('#bar').getBoundingClientRect()
+  const bar = $(state.tower ? '#tokens' : '#bar').getBoundingClientRect()
   const box = board.getBoundingClientRect()
+  if (state.tower) {
+    const old = past.at(-1)
+    // Show what changed, including the first cut and partial pearl drops.
+    hit.objective.moves.forEach((dest, k) => {
+      const from = old.marks[k]
+      if (dest < 0 || (old.thorns.includes(from) && !state.thorns.includes(from))) {
+        const [x, y] = point(from)
+        burst(x, y, state.tower === 2 ? '#a7f070' : '#99dbff')
+      }
+      if (state.tower === 1 && dest > from) {
+        const [x, y] = point(dest)
+        setTimeout(() => burst(x, y, '#a2f7ff'), 285)
+      }
+    })
+  }
   for (const [k, i] of hit.cleared.entries()) {
     const [x, y] = point(i)
+    burst(x, y, palette[past.at(-1).board[i]])
+    if (state.tower) continue
     const dx =
       bar.left +
-      bar.width * Math.min(1, state.energy / towers[state.tower].target) -
+      bar.width * Math.min(1, progress(state) / towers[state.tower].target) -
       box.left -
       x * box.width
     const dy = bar.top - box.top - y * box.height
-    burst(x, y, palette[past.at(-1).board[i]])
     particle(
       x,
       y,
@@ -363,18 +486,21 @@ function fly(hit) {
 function complete(path) {
   const hit = cast(state, path)
   if (!hit) {
+    touch?.cancel()
     showScore(null)
     kit.play('miss')
     animate(162, (t) => draw(state, { shake: path, recoil: Math.sin(t * Math.PI * 2) * (1 - t) }))
     return
   }
   const old = state
+  touch?.cast(hit.count, hit.magic.length > 0)
   past.push(old)
   state = hit.state
   save()
-  kit.play('cast', Math.min(12, hit.count))
-  hit.magic.forEach(({ type }, j) => kit.play(charms[type].toLowerCase(), 0, 0.062 + 0.075 * j))
-  kit.play('land', 0, hit.magic.length ? 0.382 : 0.321)
+  kit.cast(
+    hit.count,
+    hit.magic.map(({ type }) => charms[type].toLowerCase()),
+  )
   fly(hit)
   if (hit.magic.length || hit.count >= 6) {
     const el = document.createElement('div')
@@ -401,11 +527,15 @@ function complete(path) {
     () => {
       animate(
         244,
-        (t) => draw(state, { drops: hit.drops, drop: t, spawn: hit.spawn }),
+        (t) => draw(state, { drops: hit.drops, drop: t, spawn: hit.spawn, previous: old, hit }),
         () => {
           render()
           bounce(mage)
-          bounce($('#score'), 1.2)
+          if (hit.gain) {
+            bounce($('#score'), 1.2)
+            const tokens = Array.from($('#tokens').children)
+            for (const el of tokens.slice(progress(old), progress(state))) bounce(el, 1.45)
+          }
           if (state.star && !old.star) bounce($('#challenge'))
           if (hit.time) bounce($('output'))
           outcome()
@@ -438,6 +568,7 @@ board.onpointerdown = (e) => {
   if (x < 0 || y < 0 || x >= 1 || y >= 1) return
   drag = { id: e.pointerId, path: [cell(x, y)], x, y }
   board.setPointerCapture(e.pointerId)
+  touch?.link(1)
   kit.play('link', 1)
   draw(state, drag)
 }
@@ -457,6 +588,8 @@ function move(e) {
     const next = trace(state.board, d.path, i)
     if (next === d.path) continue
     const forward = next.length > d.path.length
+    if (forward) touch?.link(next.length)
+    else touch?.back()
     kit.play(forward ? 'link' : 'back', forward ? next.length : 0)
     if (forward && next.length >= 3) burst(a, b, '#ffc454')
     d.path = next
@@ -473,6 +606,7 @@ function move(e) {
 board.onpointermove = move
 board.onlostpointercapture = board.onpointercancel = (e) => {
   if (e.pointerId === drag?.id) {
+    touch?.cancel()
     tip.style.visibility = 'hidden'
     drag = null
     showScore(null)

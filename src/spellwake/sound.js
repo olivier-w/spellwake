@@ -1,11 +1,10 @@
 import { random } from '../rules.js'
 export const rate = 24000
 const tau = 2 * Math.PI
-export const linkHz = (n) =>
-  n < 3 ? 265 + n * 50 : 487 * 2 ** (((n - 3) * 0.161) / (1 + 0.035 * (n - 3)))
+// A small jump on five, then progressively smaller steps within the same octave.
+export const linkHz = (n) => (n < 5 ? 238 + 28 * (n - 1) : 370 + 76 * (1 - Math.exp(-(n - 5) / 4)))
+const charge = (n) => Math.min(1, Math.max(0, (n - 5) / 7))
 
-// Cues use a glass strike, an elastic low thump and a short stereo reflection.
-// One sample per link length keeps the feedback in step with fast gestures.
 export function synth(kind, n = 0) {
   const length = Math.ceil(rate * (kind === 'win' ? 1.85 : kind === 'cast' ? 1.06 : 0.72))
   const left = new Float32Array(length),
@@ -31,76 +30,83 @@ export function synth(kind, n = 0) {
       speed *= sweep
     }
   }
-  function bell(at, f, vol, pan = 0, life = 0.131) {
-    tone(at, f, vol, life, { pan, bend: f * 0.011 })
-    tone(at + 0.004, f * 2.006, vol * 0.46, life * 0.61, { pan: -pan, bend: 19 })
-    tone(at, f * 3.98, vol * 0.21, life * 0.34, { pan, rise: 0.0008 })
-    tone(at + 0.002, f * 2.71, vol * 0.115, life * 0.76, { pan: -pan, rise: 0.001 })
-    tone(at + 0.011, f * 1.5, vol * 0.14, life * 1.4, { pan: -pan, rise: 0.006 })
-    tone(at + 0.009, f * 0.996, vol * 0.36, life * 1.2, { pan: -pan, rise: 0.009 })
+  function mallet(t, f, v, pan = 0, life = 0.107) {
+    tone(t, f, v, life, { pan, bend: f * 0.009, rise: 0.003 })
+    tone(t + 0.004, f * 2.008, v * 0.24, life * 0.45, { pan: -pan, rise: 0.003 })
+    tone(t, f * 3.11, v * 0.073, 0.022, { pan, rise: 0.0018 })
+    tone(t + 0.008, f * 0.998, v * 0.21, life * 1.26, { pan: -pan, rise: 0.012 })
   }
-  function click(f, v) {
-    tone(0, f, v, 0.023, { bend: f * 1.7, noise: 0.28, rise: 0.0007 })
+  function air(t, duration, v, sweep = false) {
+    let smooth = 0,
+      slow = 0
+    for (let i = 0; i < duration * rate; i++) {
+      const u = i / (duration * rate)
+      smooth += (rng() - 0.5 - smooth) * 0.3
+      slow += (smooth - slow) * 0.046
+      const sample = (smooth - slow) * Math.sin(u * Math.PI) ** 2 * v
+      const j = Math.floor(t * rate) + i
+      left[j] += sample * (sweep ? 1.5 - u : 1)
+      right[j + 17] += sample * (sweep ? 0.5 + u : 1)
+    }
   }
   if (kind === 'link') {
-    const charge = Math.min(1, Math.max(0, n - 2) / 8)
+    const power = charge(n)
     const f = linkHz(n)
-    click(121 + charge * 59, 0.151)
-    bell(0.003, f, 0.16 + 0.049 * charge, n % 2 ? 0.115 : -0.115, n < 3 ? 0.084 : 0.158)
-    if (n >= 3) {
-      tone(0.01, f / 2, 0.118, 0.105, { bend: -15 })
-      tone(0, 2700 + f, 0.045, 0.045, { bend: 20, noise: 0.43 })
-      bell(0.038, f * 1.501, 0.035 + 0.066 * charge, -0.35)
+    tone(0, 153, 0.177, 0.021, { bend: 180, rise: 0.001 })
+    air(0, 0.023, 0.19)
+    mallet(0.003, f, n >= 5 ? 0.213 : 0.185, n % 2 ? 0.09 : -0.09, 0.075)
+    if (n >= 3)
+      tone(0.006, f / 2, n >= 5 ? 0.132 + power * 0.035 : 0.071, 0.084, { bend: 8, rise: 0.005 })
+    if (n >= 5) {
+      // A rounded pop on the fifth contact. Later hits widen and gain a lower resonance.
+      tone(0.002, f * 1.5, 0.092, 0.056, { bend: -125, rise: 0.004, pan: 0.14 })
+      tone(0.012, f * 0.75, 0.058 + power * 0.055, 0.105, { pan: -0.14, rise: 0.009 })
+      if (n >= 8) tone(0.009, f * 1.25, 0.048, 0.074, { rise: 0.014, pan: 0.22 })
+      if (n === 5 || n % 4 === 0) tone(0.009, f * 2, 0.073, 0.09, { rise: 0.009, pan: -0.14 })
     }
-    if (n >= 5) bell(0.072, f * 2, 0.038 + 0.032 * charge, 0.34, 0.078)
-    if (n >= 6 && n % 3 === 0) bell(0.119, f * 1.5, 0.082, -0.35, 0.114)
+  } else if (kind === 'cast' && n >= 5) {
+    const power = charge(n)
+    const f = 252 + power * 36
+    // One soft impact opening into a chord. Length and fullness carry the reward.
+    tone(0, f / 2, 0.208, 0.105, { bend: 94, rise: 0.003 })
+    air(0, 0.18, 0.14, true)
+    mallet(0.007, f, 0.185, -0.12, 0.135 + power * 0.055)
+    tone(0.015, f * 1.5, 0.126, 0.195 + power * 0.05, { pan: 0.15, rise: 0.017, bend: -32 })
+    mallet(0.057, f * 2, 0.116, -0.13, 0.164 + power * 0.044)
+    tone(0.067, f * 3, 0.038, 0.117, { rise: 0.023, pan: 0.11 })
+    if (n >= 8) tone(0.023, f * 1.25, 0.082, 0.21, { rise: 0.023, pan: 0.2 })
+    if (n >= 12) tone(0.035, f * 0.75, 0.085, 0.25, { rise: 0.026, pan: -0.08 })
   } else if (kind === 'cast' || kind === 'win') {
     const win = kind === 'win'
-    tone(0, 106, 0.32, 0.092, { bend: 165 })
-    tone(0, 58, 0.15, 0.15, { bend: 36 })
-    const coins = win ? 16 : Math.min(12, Math.max(3, n))
-    for (let j = 0; j < coins; j++) {
-      const t = 0.018 + j * (win ? 0.052 : 0.028) + rng() * 0.012
-      const f = 1100 * 2 ** ((j / coins) * 0.76) * (0.82 + rng() * 0.42)
-      bell(t, f, 0.076, j % 2 ? 0.4 : -0.4, 0.113)
-      tone(t, f * 2, 0.042, 0.025, { noise: 0.65, bend: 60 })
-      tone(t, f * 0.34, 0.076, 0.021, { bend: 80 })
-    }
-    if (win) {
-      bell(0.44, 519, 0.156, -0.25, 0.32)
-      bell(0.48, 779, 0.132, 0.24, 0.32)
-      bell(0.52, 1040, 0.136, 0, 0.32)
-    }
-  } else if (kind === 'nova' || kind === 'gale' || kind === 'time') {
-    const type = kind === 'nova' ? 1 : kind === 'gale' ? 2 : 3
-    tone(0, 68, 0.22, 0.091, { bend: 321 })
-    for (let j = 0; j < 13; j++) {
-      const u = j / 12,
-        pan = type === 2 ? u * 1.6 - 0.8 : Math.sin(j * 2) * 0.48
-      tone(0.006 * j, 202 + u * 134, 0.026, 0.042, { bend: 290, pan, rise: 0.013, noise: 2.7 })
-    }
-    if (type === 1)
-      for (let j = 0; j < 5; j++) bell(0.025 * j, 880 + rng() * 1450, 0.087, rng() - 0.5, 0.102)
-    if (type === 3) {
-      bell(0.04, 919, 0.21, -0.2)
-      bell(0.17, 1380, 0.18, 0.2)
-    }
+    tone(0, 112, 0.16, 0.096, { bend: 36, rise: 0.006 })
+    air(0, 0.23, 0.13)
+    mallet(0.012, win ? 264 : 226, 0.147, -0.18, win ? 0.27 : 0.16)
+    tone(0.042, win ? 396 : 339, 0.1, win ? 0.39 : 0.18, { pan: 0.21, rise: 0.039 })
+    if (win) tone(0.065, 528, 0.08, 0.36, { pan: -0.12, rise: 0.063 })
+    if (win) tone(0.11, 132, 0.13, 0.45, { rise: 0.085 })
+  } else if (kind === 'nova') {
+    tone(0.003, 92, 0.21, 0.135, { bend: 129, rise: 0.005 })
+    tone(0.029, 184, 0.095, 0.13, { bend: 54, rise: 0.014 })
+    air(0.008, 0.24, 0.192)
+  } else if (kind === 'gale') {
+    air(0, 0.255, 0.27, true)
+    tone(0, 236, 0.064, 0.096, { bend: -87, rise: 0.042 })
+  } else if (kind === 'time') {
+    mallet(0, 335, 0.132, -0.15)
+    mallet(0.146, 252, 0.11, 0.15)
   } else if (kind === 'land') {
-    for (let j = 0; j < 4; j++) {
-      tone(j * 0.021, 191 + rng() * 96, 0.095, 0.015, { bend: 79, noise: 0.63, pan: rng() - 0.5 })
-      tone(j * 0.021, 1302 + rng() * 450, 0.038, 0.021, { pan: rng() - 0.5 })
+    for (let j = 0; j < 3; j++) {
+      tone(j * 0.027, 175 + rng() * 58, 0.087, 0.019, { bend: 32, pan: rng() - 0.5 })
+      tone(j * 0.027, 517 + rng() * 93, 0.036, 0.016, { pan: rng() - 0.5 })
     }
   } else if (kind === 'back') {
-    tone(0, 188, 0.18, 0.058, { bend: 288 })
+    tone(0, 185, 0.143, 0.042, { bend: 65 })
   } else if (kind === 'miss') {
-    tone(0, 115, 0.21, 0.08, { bend: 114, noise: 0.08 })
-  } else {
-    click(254, 0.19)
-    bell(0, 774, 0.16, 0.12, 0.071)
-  }
+    tone(0, 129, 0.15, 0.078, { bend: 39 })
+  } else mallet(0, 324, 0.155, 0, 0.06)
   for (let i = 0; i < length; i++) {
-    if (i > 1567) left[i] += right[i - 1567] * 0.139
-    if (i > 2371) right[i] += left[i - 2371] * 0.145
+    if (i > 1567) left[i] += right[i - 1567] * 0.086
+    if (i > 2371) right[i] += left[i - 2371] * 0.093
     const fade = Math.min(1, (length - i) / 420)
     left[i] = Math.tanh(left[i]) * fade
     right[i] = Math.tanh(right[i]) * fade
@@ -108,23 +114,61 @@ export function synth(kind, n = 0) {
   return [left, right]
 }
 
+// Leave ordinary sounds untouched. Round off combined peaks below full scale.
+export function mixSample(x) {
+  const level = Math.abs(x)
+  return level <= 0.52 ? x : Math.sign(x) * (0.52 + 0.26 * Math.tanh((level - 0.52) / 0.26))
+}
+export const masterGain = 0.83
+
+// The game and preview share the same timing. A new contact replaces a pending
+// contact, or fades the current one over 14 ms. A fast swipe never builds a queue.
+export function mixer(start) {
+  let contact
+  function play(now, kind, n = 0) {
+    if (kind === 'link' || kind === 'back') {
+      const at = contact && contact.at > now ? contact.at : Math.max(now, (contact?.at ?? -1) + 0.037)
+      contact?.fade(at, at === contact.at ? 0 : 0.014)
+      contact = { at, fade: start(at, kind, n, 1) }
+      return
+    }
+    if (kind === 'miss') {
+      contact?.fade(now, 0.014)
+      contact = null
+    }
+    start(now, kind, n, 1)
+  }
+  function cast(now, count, charms) {
+    const at = Math.max(now, (contact?.at ?? -1) + 0.045)
+    contact?.fade(at, 0.018)
+    contact = null
+    start(at, 'cast', Math.min(12, count), 1)
+    const unique = [...new Set(charms)]
+    unique.forEach((kind, i) =>
+      start(at + 0.085 + i * 0.067, kind, 0, (count >= 5 ? 0.57 : 0.82) / Math.sqrt(unique.length)),
+    )
+    start(at + (unique.length ? 0.382 : 0.321), 'land', 0, count >= 5 ? 0.68 : 1)
+  }
+  return { play, cast }
+}
+
 export function soundKit(enabled) {
-  let ctx,
-    output,
-    queue = 0
+  let ctx, output
   const cache = new Map()
+  const mix = mixer(start)
   function unlock() {
     if (!enabled || !window.AudioContext) return
     if (!ctx) {
       ctx = new AudioContext({ latencyHint: 'interactive' })
       output = ctx.createGain()
-      output.gain.value = 0.83
-      output.connect(ctx.destination)
+      output.gain.value = masterGain
+      const ceiling = ctx.createWaveShaper()
+      ceiling.curve = Float32Array.from({ length: 4097 }, (_, i) => mixSample(i / 2048 - 1))
+      output.connect(ceiling).connect(ctx.destination)
     }
     if (ctx.state !== 'running') ctx.resume().catch(() => {})
   }
-  function play(kind, n = 0, delay = 0) {
-    if (!enabled || !ctx) return
+  function start(at, kind, n, level) {
     const key = kind + n
     if (!cache.has(key)) {
       const data = synth(kind, n)
@@ -134,21 +178,31 @@ export function soundKit(enabled) {
     }
     const src = ctx.createBufferSource()
     src.buffer = cache.get(key)
-    src.connect(output)
-    let at = ctx.currentTime + delay
-    if (kind === 'link' || kind === 'cast') {
-      at = Math.max(at, queue)
-      queue = at + (kind === 'link' ? 0.041 : 0)
-    }
+    const voice = ctx.createGain()
+    voice.gain.value = level
+    src.connect(voice).connect(output)
     src.start(at)
+    return (when, duration) => {
+      if (duration) {
+        voice.gain.setValueAtTime(level, when)
+        voice.gain.linearRampToValueAtTime(0, when + duration)
+      }
+      src.stop(when + duration)
+    }
+  }
+  function play(kind, n) {
+    if (enabled && ctx) mix.play(ctx.currentTime, kind, n)
   }
   return {
     unlock,
     play,
+    cast(count, charms) {
+      if (enabled && ctx) mix.cast(ctx.currentTime, count, charms)
+    },
     toggle() {
       enabled = !enabled
       unlock()
-      if (ctx) output.gain.setTargetAtTime(enabled ? 0.83 : 0, ctx.currentTime, 0.008)
+      if (ctx) output.gain.setTargetAtTime(enabled ? masterGain : 0, ctx.currentTime, 0.008)
       play('tap')
       return enabled
     },

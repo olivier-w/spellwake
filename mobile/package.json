@@ -1,0 +1,13 @@
+{
+  "name": "spellwake-iphone",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "dependencies": {
+    "expo": "~58.1.1",
+    "expo-haptics": "~58.0.8",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-webview": "14.0.1"
+  }
+}

@@ -1,14 +1,17 @@
 import { random } from '../rules.js'
 import { circle, gradient, poly, haze, grain, pine } from '../landscape.js'
-export function sky(canvas, lit) {
+import { realm } from './realms.js'
+export function sky(canvas, tower, won, thumbnail = false) {
   const rng = random(58)
-  const w = (innerWidth * 1000) / innerHeight
-  const scale = Math.min(2, 2300 / w)
+  const w = thumbnail ? 1640 : (innerWidth * 1000) / innerHeight
+  const scale = thumbnail ? 0.12 : Math.min(2, 2300 / w)
   canvas.width = w * scale
   canvas.height = 1000 * scale
   const c = canvas.getContext('2d')
   c.scale(scale, scale)
-  const dawn = lit === 5
+  if (tower) return realm(c, w, tower, won)
+  const lit = won ? 1 : 0
+  const dawn = won
   c.fillStyle = dawn
     ? gradient(c, 0, 680, '#493793', '#d775b4', '#ffb260', '#fffabe')
     : gradient(c, 0, 640, '#101131', '#2c2272', '#7041b0', '#d977b0', '#ffb97a')

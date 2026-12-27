@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test'
-import { cast, preview, status, begin, hint, towers } from './game.js'
+import { cast, preview, status, begin, hint, towers, progress, upgrade } from './game.js'
 import { bloomHint, trace, range } from '../rules.js'
 import { synth, linkHz } from './sound.js'
 test('An incomplete group stays on the board. Preview and cast agree.', () => {
@@ -52,15 +52,66 @@ test('The last move can light a tower. Finishing blocks further casts.', () => {
   expect(status(win)).toBe('win')
   expect(cast(win, bloomHint(win.board))).toBeNull()
 })
-test('The five towers apply distinct bonuses and challenges', () => {
-  const s = begin(0, 3)
-  const hats = [10, 15, 16]
-  expect(preview({ ...s, tower: 1 }, hats).points).toBe(6)
-  expect(preview({ ...s, tower: 2, triggered: 3 }, [0, 1, 6]).star).toBe(true)
-  expect(preview({ ...s, tower: 3 }, [0, 1, 6]).points).toBe(11)
-  const two = [0, 1, 6, 7, 8, 3]
-  expect(preview({ ...s, tower: 4 }, two).points).toBe(21)
-  expect(preview({ ...s, tower: 1 }, two).star).toBe(true)
+function boardFor(tower) {
+  const s = begin(tower, 11)
+  s.board.fill(0)
+  s.bonuses.fill(0)
+  return s
+}
+test('Tide drops pearls over cleared tiles and starts a new wave only after all three reach bottom', () => {
+  const s = boardFor(1)
+  const path = [20, 21, 22, 23, 24]
+  expect(preview(s, [20, 21, 22]).objective.marks).toEqual([5, 7, 4])
+  expect(preview(s, path).objective.marks).toEqual([10, 12, 14])
+  s.marks = [15, 17, 19]
+  const wave = cast(s, path)
+  expect(wave.state.marks).toEqual([0, 2, 4])
+  expect(progress(wave.state)).toBe(3)
+  s.step = 3
+  expect(status(cast(s, path).state)).toBe('win')
+})
+test('Briar takes two cuts. Orthogonal neighbors count, diagonal neighbors do not.', () => {
+  const s = boardFor(2)
+  s.marks = s.thorns = [0, 1, 2]
+  const path = [6, 7, 8]
+  const first = cast(s, path)
+  expect(first.gain).toBe(0)
+  expect(first.state.thorns).toEqual([0])
+  const second = cast({ ...first.state, board: s.board, bonuses: s.bonuses }, path)
+  expect(second.gain).toBe(2)
+  expect(second.state.marks).toEqual([0])
+  expect(s.thorns).toEqual([0, 1, 2])
+})
+test('Storm strikes the charm column before clouds drift right. Long chains earn a strike.', () => {
+  const s = boardFor(3)
+  s.marks = [0, 5, 3, 9]
+  s.bonuses[20] = 3
+  expect(cast(s, [20, 21, 22]).state.marks).toEqual([4, 5])
+  expect(cast(s, [20, 21, 22, 23, 24]).state.marks).toEqual([5])
+})
+test('Dawn counts complete groups in order. Six unmatched links fill one symbol.', () => {
+  const s = boardFor(4)
+  s.spell = [0, 1, 2, 1, 0, 2]
+  s.board.fill(1, 3, 6)
+  const two = [0, 1, 2, 3, 4, 9]
+  s.board[9] = 1
+  expect(preview(s, two).gain).toBe(2)
+  expect(preview(s, two.slice(0, 5)).gain).toBe(1)
+  s.step = 5
+  expect(preview(s, two.slice(0, 5)).gain).toBe(0)
+  expect(status(cast(s, two).state)).toBe('win')
+})
+test('Older saves retain their board and proportional tower progress', () => {
+  for (const [tower, goal] of [75, 85, 95, 105, 120].entries()) {
+    const old = begin(tower, 7)
+    delete old.marks
+    old.energy = Math.floor(goal * 0.75)
+    const s = upgrade(old)
+    expect(s.board).toEqual(old.board)
+    expect(progress(s)).toBe(Math.floor((old.energy / goal) * towers[tower].target))
+    expect(upgrade(s)).toEqual(s)
+    expect(status(upgrade({ ...old, energy: goal }))).toBe('win')
+  }
 })
 test('Every tower can be completed with legal hints across sampled nights', () => {
   for (let seed = 1; seed <= 8; seed++)
@@ -77,14 +128,15 @@ test('Every tower can be completed with legal hints across sampled nights', () =
       expect(status(s)).toBe('win')
     }
 })
-test('Every link has a higher fundamental and a bounded stereo sample', () => {
+test('Links rise through eight, then stay below 450 Hz. Stereo samples do not clip.', () => {
   let prev = 0
   for (let i = 1; i <= 25; i++) {
     const [a, b] = synth('link', i)
     expect(a).not.toEqual(b)
-    expect(Math.max(...a)).toBeLessThan(1)
+    for (const channel of [a, b]) expect(channel.every((sample) => Math.abs(sample) < 1)).toBe(true)
     const freq = linkHz(i)
-    expect(freq).toBeGreaterThan(prev)
+    if (i <= 8) expect(freq).toBeGreaterThan(prev)
+    expect(freq).toBeLessThan(450)
     prev = freq
   }
 })

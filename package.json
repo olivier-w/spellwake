@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "bun build.js",
-    "start": "bun build.js serve"
+    "start": "bun build.js serve",
+    "iphone": "bun build.js iphone && cd mobile && bun expo start --go --lan --port 8081"
   },
   "dependencies": {
     "three": "0.188.0",
