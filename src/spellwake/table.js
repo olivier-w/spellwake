@@ -1,17 +1,9 @@
 import { towers } from './game.js'
 import { trialMarkers } from './trials.js'
 import { shapes } from './weaving.js'
-import {
-  Mesh,
-  MeshBasicMaterial,
-  Scene,
-  OrthographicCamera,
-  CanvasTexture,
-  SRGBColorSpace,
-  WebGLRenderer,
-} from 'three'
+import { Scene, OrthographicCamera, WebGLRenderer } from 'three'
 import { center, keycap } from '../board.js'
-import { itemTexture } from './paint.js'
+import { inlays } from './inlay.js'
 import { range } from '../rules.js'
 import { drawMarkers } from './marks.js'
 
@@ -27,18 +19,7 @@ export function table(el, color) {
   el.append(renderer.domElement, overlay)
   const pen = overlay.getContext('2d')
   pen.scale(1.2, 1.2)
-  const geo = keycap(false)
-  const paints = range(4).map((i) => {
-    const map = new CanvasTexture(itemTexture(i))
-    map.colorSpace = SRGBColorSpace
-    return new MeshBasicMaterial({ map, vertexColors: true })
-  })
-  let current = 0
-  const meshes = range(25).map(() => {
-    const m = new Mesh(geo, paints[0])
-    scene.add(m)
-    return m
-  })
+  const tiles = inlays(scene, keycap(false), renderer, camera)
   function size() {
     const width = Math.min(1440, Math.max(1, el.clientWidth * 2.7))
     renderer.setSize(width, width, false)
@@ -91,19 +72,13 @@ export function table(el, color) {
   ) {
     const chapter = Math.floor(s.tower / 5)
     const stroke = shapes[hit?.shape]?.color ?? (hit?.count >= 7 ? '#2af5ee' : color())
-    if (current !== chapter) {
-      current = chapter
-      for (const [id, material] of paints.entries()) {
-        material.map.image = itemTexture(id, chapter)
-        material.map.needsUpdate = true
-      }
-    }
+    tiles.prepare(chapter)
     pen.clearRect(0, 0, 1000, 1000)
     const affected = previous ? [] : hit?.cleared || []
     for (let i = 0; i < 25; i++) {
-      const p = meshes[i]
       const [cx, cy] = points[i]
       const selected = path.includes(i)
+      const p = tiles.piece(i, s.board[i], selected)
       const j = affected.indexOf(i)
       const transform = changed.includes(i) ? Math.sin(drop * Math.PI) : 0
       const pop = j < 0 || !remove ? 0 : clamp((remove - (0.32 * j) / affected.length) / 0.68)
@@ -117,7 +92,6 @@ export function table(el, color) {
       if (transform) size *= 1 - 0.21 * transform
       if (spawn.includes(i)) size *= 1 + 0.048 * Math.sin(f * Math.PI)
       p.visible = size > 0.005
-      p.material = paints[s.board[i]]
       p.position.set(x / 1000, 1 - y / 1000 + (selected ? 0.006 : 0), selected ? 0.09 : 0)
       p.scale.setScalar(size / 5)
       p.rotation.set(

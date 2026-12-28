@@ -1,3 +1,5 @@
+import { cabinet, pocket } from './cabinet.js'
+import { discover, names } from './relics.js'
 import { shapes, closed } from './weaving.js'
 import { trialCounter, updateTrial, spellGuide } from './trials.js'
 import { trail, ink } from './trail.js'
@@ -9,7 +11,7 @@ import { estate, prize, keyIcon } from './estate.js'
 import { icon } from './interior.js'
 import { extend } from './game.js'
 import { towers, begin, charms, cast, preview, status, hint, progress, upgrade } from './game.js'
-import { palette } from './paint.js'
+import { palette, sheets } from './paint.js'
 import { sky } from './sky.js'
 import { table } from './table.js'
 import { soundKit } from './sound.js'
@@ -52,6 +54,7 @@ manor.draw ??= Math.random()
 const icons = objectiveIcons()
 let symbols, symbolChapter
 manor.inks ??= []
+manor.relics ??= []
 const chapterStars = (i) => medals.slice(i * 5, i * 5 + 5).filter((n) => n === 2).length
 function earnInk() {
   const previous = manor.inks.length
@@ -125,7 +128,7 @@ function showHome() {
   }
 }
 let drag,
-  locked = false,
+  locked = true,
   lastSky = -1,
   hintFrame,
   returnToIdle
@@ -487,6 +490,16 @@ function rules() {
     `<p>${towers[state.tower].rule}</p><p>Drag through ${towers[state.tower].mode === 'duet' ? 2 : 3} matching items. Diagonals count. Keep going or start a new group.</p><p>Release to cast. Link ${state.tower === 2 ? '5' : '6'} to earn a charm. Link seven to charge your next cast.</p><div class="legend"><span>↔</span>Clear a row<span>✷</span>Blast nearby items<span>⌛︎</span>${clock.hidden ? 'Get two more moves' : 'Get four more seconds'}</div>`,
     [
       ['Play'],
+      [
+        'Relics · ' + manor.relics.length + ' / ' + names.length,
+        () =>
+          cabinet(dialog, popup, manor.relics, Math.floor(state.tower / 5), {
+            tap: () => kit.play('tap'),
+            motion,
+            quest,
+            rules,
+          }),
+      ],
       ['Shape spells & trails', magicBook],
       ['Tower map', quest],
       [
@@ -822,7 +835,9 @@ function complete(path) {
   touch?.cast(hit.count, hit.magic.length > 0)
   past.push(old)
   state = hit.state
+  const items = discover(manor.relics, old, hit.links)
   save()
+  if (items.length && !reduced.matches) pocket(items, board, $('#book'), motion, bounce)
   kit.cast(
     hit.count,
     hit.magic.map(({ type }) => charms[type].toLowerCase()),
@@ -980,9 +995,14 @@ board.onpointerup = (e) => {
   drag = null
   complete(path)
 }
-render()
-animate(
-  330,
-  (t) => draw(state, { intro: t }),
-  () => outcome(false),
+Promise.all(sheets().map((sheet) => sheet.decode())).then(
+  () => {
+    render()
+    animate(
+      330,
+      (t) => draw(state, { intro: t }),
+      () => outcome(false),
+    )
+  },
+  () => popup('Could not load the relics', '', [['Reload', () => location.reload()]], false),
 )

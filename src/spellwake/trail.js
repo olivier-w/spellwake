@@ -68,7 +68,9 @@ export function trail(board, reduced, color) {
     start = 0,
     release = 0,
     knots = []
-  function update(now) {
+  function update(timestamp) {
+    // A queued frame can predate the latest pointer event.
+    const now = Math.max(timestamp, start, release)
     frame = 0
     c.clearRect(0, 0, 1000, 1000)
     if (!path.length || reduced.matches) return

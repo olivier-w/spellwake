@@ -14,6 +14,10 @@ Start on the top left potion. Drag right, down, right, right and up. Release to 
 
 Every fifth level from 10 to 100 also has a time limit. The clock starts when you touch the board. Tap the clock to pause. The clock stops when you open a menu or leave the game. After a pause or reload, touch the board to continue.
 
+## Relic collection
+
+Link an item in a successful cast to keep it in your spellbook. Blasts do not count. Open **Spellbook → Relics** to inspect your finds. Swipe the large object or tap the arrows to change shelves. Select a missing piece and tap its level range to find it on the map. The 64 relics stay in your collection between nights.
+
 ## Starfall Manor
 
 Open **Manor** below the board. Tap a room to enter it. Drag to turn and tilt the house. Pinch or use the zoom buttons to look closer, then drag to pan. Tap the center button to reset the view. The square button hides the controls.

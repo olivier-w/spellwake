@@ -27,6 +27,12 @@ const imageURL = async (path) => {
   return `data:${file.type};base64,${Buffer.from(await file.bytes()).toString('base64')}`
 }
 const localIcon = `<link rel="icon" href="${await imageURL('docs/wizard-192.png')}">`
+const sheets = await Promise.all(
+  [1, 2, 3, 4].map(async (i) => {
+    const src = await imageURL(`src/spellwake/relics-${i}.webp`)
+    return `<img alt="" src="${src}">`
+  }),
+)
 const html = `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -41,6 +47,7 @@ ${await read('src/spellwake/style.css')}
 #mage { background-image: url('${await imageURL('src/spellwake/wizard.webp')}') }
 </style>
 <body>
+<div hidden id="relics">${sheets.join('')}</div>
 <canvas id="world" aria-hidden="true"></canvas>
 <main id="stage"></main>
 <script>${code.replaceAll(/<\/script/gi, '<\\/script')}</script>

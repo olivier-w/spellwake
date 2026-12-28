@@ -1725,3 +1725,126 @@ body #atlas[open] {
   background: #15092b;
   box-shadow: inset 0 0 0 1px var(--tone);
 }
+.pickup {
+  position: fixed;
+  pointer-events: none;
+  z-index: 8;
+  filter: drop-shadow(0 5px 4px #3e0e2694) drop-shadow(0 0 6px #fff0a4);
+}
+dialog:has(.cabinet) {
+  width: min(365px, 94vw);
+  padding: 18px 20px;
+  background: radial-gradient(ellipse at 50% 18%, #634382, #30204d 56%, #191433);
+}
+.cabinet {
+  margin-top: 8px;
+}
+.display-case {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--jewel) 55%, transparent),
+    transparent
+  );
+}
+.display-case button {
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  background: #180f3066;
+  color: #ffe295;
+  font-size: 30px;
+  line-height: 1;
+  border: 1px solid #efb96370;
+}
+.cabinet h3 {
+  font:
+    700 1.27em Fraunces,
+    serif;
+  margin: 0.35em auto 0;
+}
+.find-relic {
+  min-height: 40px;
+  color: #ffe39b;
+  font-size: 0.9em;
+  font-weight: 700;
+}
+.specimen {
+  touch-action: pan-y;
+  width: clamp(76px, 17dvh, 148px);
+  position: relative;
+}
+.specimen::before {
+  content: '';
+  position: absolute;
+  inset: 88% 1% -4%;
+  background: radial-gradient(closest-side, #11082494, transparent);
+}
+.specimen canvas,
+.shelf canvas {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 4px 3px #19042d8f);
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 8px;
+  gap: 6px;
+  border-radius: 18px;
+  background: #160b2d99;
+  box-shadow:
+    inset 0 2px 5px #160b2dba,
+    inset 0 -1px 0 #fff3;
+}
+.shelf button {
+  aspect-ratio: 1;
+  border-radius: 20%;
+  background: radial-gradient(ellipse at 50% 15%, #745892, #382450 93%);
+  box-shadow:
+    inset 0 1px 1px #ffc985ba,
+    0 2px 0 #120a26;
+  padding: 9%;
+}
+.shelf button.missing {
+  background: #1109236b;
+  box-shadow:
+    inset 0 2px 3px #0004,
+    0 1px 1px #fff2;
+}
+.shelf button.missing canvas {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+.shelf button[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 2px #ffdf85,
+    0 0 8px #ffda7952;
+}
+.cabinet + .actions {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 14px;
+}
+@media (max-height: 710px) {
+  .shelf {
+    max-width: clamp(214px, 41dvh, 276px);
+    margin: auto;
+  }
+  .cabinet {
+    margin-top: 0;
+  }
+  .specimen {
+    width: 14dvh;
+  }
+  dialog:has(.cabinet) {
+    padding: 12px 14px;
+  }
+  .cabinet h3 {
+    margin: 0;
+  }
+  .cabinet + .actions {
+    margin-top: 9px;
+  }
+}
