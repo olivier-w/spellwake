@@ -10,8 +10,8 @@ function board(number) {
   return s
 }
 test('Each chapter has five distinct levels. Hints can finish all of them within the move limit.', () => {
-  expect(towers.length).toBe(30)
-  expect(new Set(towers.map((t) => t.name)).size).toBe(30)
+  expect(towers.length).toBe(100)
+  expect(new Set(towers.map((t) => t.name)).size).toBe(100)
   const phases = new Set()
   for (const [i, t] of towers.entries()) {
     for (const seed of [1, 29, 57]) {
@@ -41,7 +41,9 @@ test('A hint cuts the last vine even when that activates a new wave of thorns', 
   expect(next.thorns).toEqual(next.marks)
 })
 test('Only the new chapter finales use clocks. A time charm adds four seconds. A late cast fails.', () => {
-  expect(towers.flatMap((t, i) => (t.seconds ? [i + 1] : []))).toEqual([10, 15, 20, 25, 30])
+  expect(towers.flatMap((t, i) => (t.seconds ? [i + 1] : []))).toEqual(
+    Array.from({ length: 19 }, (_, i) => 10 + i * 5),
+  )
   const s = board(10)
   s.bonuses[1] = 3
   const next = cast(s, [0, 1, 2]).state

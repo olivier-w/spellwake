@@ -52,7 +52,7 @@ const modes = ['energy', 'tide', 'vine', 'storm', 'spell']
 export const towers = [
   ...original.map((t, i) => ({ ...t, mode: modes[i], moves: 15 })),
   ...extension.map((t, i) => {
-    const starLength = 6 + Math.floor(i / 8)
+    const starLength = i < 25 ? 6 + Math.floor(i / 8) : 7 + Math.floor((i - 25) / 25)
     return { ...t, starLength, quest: 'Make a chain of ' + starLength }
   }),
 ]
@@ -223,7 +223,7 @@ export function preview(s, path) {
     objective.step = s.step + s.marks.length - objective.marks.length
     if (!objective.marks.length && objective.step < t.target) {
       objective.marks = t.encore
-      if (t.mode === 'vine') objective.thorns = t.encore
+      if (['vine', 'ice'].includes(t.mode)) objective.thorns = t.encore
     }
   }
   const gain =

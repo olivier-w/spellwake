@@ -1,6 +1,7 @@
-import { chapters, modeOf, vertical, chainTarget } from './campaign.js'
+import { atlas } from './atlas.js'
+import { modeOf, vertical, chainTarget } from './campaign.js'
 import { nova } from './nova.js'
-import { additions, manorFor, collect, treasures, towerOf, rooms } from './manor.js'
+import { plotOf, plots, unlockInfo, manorFor, collect, treasures, towerOf, rooms } from './manor.js'
 import { estate, prize, keyIcon } from './estate.js'
 import { icon } from './interior.js'
 import { trace } from '../rules.js'
@@ -44,6 +45,7 @@ state.started = false
 past = past.map(upgrade)
 let strength = preference(saved)
 const manor = manorFor(saved, status(state) === 'win' ? state : null)
+manor.draw ??= Math.random()
 const icons = objectiveIcons()
 const symbols = glyphs()
 const touch = process.env.SPELLWAKE_IPHONE
@@ -120,7 +122,10 @@ function scene() {
 const themes = ['#101131', '#06284e', '#072f2e', '#171b38', '#702d58']
 function paint() {
   lastSky = scene()
-  const theme = state.tower < 5 ? state.tower : [2, 3, 1, 4, 0][Math.floor(state.tower / 5) - 1]
+  const theme =
+    state.tower < 5
+      ? state.tower
+      : [2, 3, 1, 4, 0, 2, 0, 2, 4, 4, 2, 1, 1, 2, 3, 3, 0, 4, 0][Math.floor(state.tower / 5) - 1]
   document.body.dataset.tower = towers[theme].name
   $('meta[name=theme-color]').content = themes[theme]
   sky($('#world'), state.tower, status(state) === 'win')
@@ -185,7 +190,15 @@ function tick() {
   const now = performance.now()
   const dt = now - lastTick
   lastTick = now
-  if (!state.started || locked || document.hidden || dialog.open || $('#estate').open || status(state))
+  if (
+    !state.started ||
+    locked ||
+    document.hidden ||
+    map.open ||
+    dialog.open ||
+    $('#estate').open ||
+    status(state)
+  )
     return
   const before = Math.ceil(state.remaining / 1000)
   state.remaining = Math.max(0, state.remaining - dt)
@@ -240,7 +253,7 @@ function counter(t) {
         : 0
   const length =
     t.mode === 'crown'
-      ? [3, 8, 5][start === 0 ? 0 : start === 3 ? 1 : 2]
+      ? [3, 8, t.target - 11][start === 0 ? 0 : start === 3 ? 1 : 2]
       : t.encore && start === 0
         ? t.marks.length
         : t.target - start
@@ -354,7 +367,8 @@ function restart(tower) {
 }
 function journal(index) {
   const t = towers[index]
-  const time = index === state.tower && !status(state) ? state.remaining : slots[index]?.state.remaining
+  const checkpoint = index === state.tower && !status(state) ? state : slots[index]?.state
+  const time = checkpoint?.remaining
   return (
     '<p>' +
     t.story +
@@ -362,12 +376,12 @@ function journal(index) {
     t.rule +
     '</p>' +
     (index >= 5 && !manor.grounds.includes(index)
-      ? '<div class="extra">✦ ' + additions[manor.grounds.length] + '</div>'
+      ? '<div class="extra">✦ ' + unlockInfo(manor, index).name + '</div>'
       : '') +
     (t.seconds
       ? '<div class="extra">' +
         duration(time ?? t.seconds * 1000) +
-        (time ? ' · Touch to resume</div>' : ' · Touch to start</div>')
+        (checkpoint?.started || checkpoint?.turn ? ' · Touch to resume</div>' : ' · Touch to start</div>')
       : '')
   )
 }
@@ -393,6 +407,7 @@ function newNight(tower = 0) {
   restart(tower)
 }
 function seek(tower) {
+  if (map.open) map.close()
   if (dialog.open) dialog.close()
   if (status(state) === 'win' && towers.every((_, i) => medals[i])) newNight(tower)
   else if (tower !== state.tower) travel(tower)
@@ -436,62 +451,30 @@ function rules() {
     dialog.querySelector('.actions').before(row)
   }
 }
-const views = []
-function quest(page = Math.floor(state.tower / 5)) {
-  const start = page * 5
-  const map = towers
-    .slice(start, start + 5)
-    .map((t, k) => {
-      const i = start + k
-      const label =
-        state.tower === i && !status(state)
-          ? 'Playing'
-          : slots[i]
-            ? 'Resume'
-            : medals[i]
-              ? 'Replay'
-              : 'Visit'
-      if (!views[i]) {
-        const canvas = document.createElement('canvas')
-        sky(canvas, i, false, true)
-        views[i] = canvas.toDataURL()
-      }
-      return `<button data-place="${i}" aria-current="${i === state.tower}"><img src="${views[i]}" alt=""><b>${i + 1} · ${t.name}</b>${medals[i] ? svg(medals[i] === 2 ? 'star' : 'spark') : ''}<span>${t.seconds ? duration(i === state.tower && !status(state) ? state.remaining : (slots[i]?.state.remaining ?? t.seconds * 1000)) : label}</span></button>`
-    })
-    .join('')
-  const info = page === Math.floor(state.tower / 5) ? '<p>' + towers[state.tower].rule + '</p>' : ''
-  popup(
-    chapters[page],
-    `<div class="map-nav"><button id="earlier" aria-label="Previous chapter">‹</button>Chapter ${page + 1} / ${chapters.length}<button id="later" aria-label="Next chapter">›</button></div><div class="map">${map}</div>${info}`,
-    [[status(state) ? 'Back' : 'Return to ' + towers[state.tower].name, () => outcome(false)]],
-    !status(state),
-  )
-  for (const [id, delta] of [
-    ['#earlier', -1],
-    ['#later', 1],
-  ])
-    $(id).onclick = () => {
-      kit.play('tap')
-      quest((page + delta + chapters.length) % chapters.length)
-    }
-  dialog.querySelectorAll('[data-place]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const i = Number(b.dataset.place)
-        kit.play('tap')
-        const ready = () => seek(i)
-        if (i < 5 || (i === state.tower && !status(state))) ready()
-        else
-          popup(
-            i + 1 + ' · ' + towers[i].name,
-            journal(i),
-            [
-              [slots[i] ? 'Resume' : 'Play', ready],
-              ['Back', () => quest(page)],
-            ],
-            !status(state),
-          )
-      }),
+const map = atlas(manor, () => kit.play('tap'), openManor)
+function quest(selected = state.tower) {
+  map.visit(
+    selected,
+    state,
+    medals,
+    slots,
+    () => {
+      if (status(state)) outcome(false)
+    },
+    (i) => {
+      const go = () => seek(i)
+      if ((i === state.tower && !status(state)) || slots[i]) go()
+      else
+        popup(
+          i + 1 + ' · ' + towers[i].name,
+          journal(i),
+          [
+            ['Play', go],
+            ['Map', () => quest(i)],
+          ],
+          !status(state),
+        )
+    },
   )
 }
 function outcome(celebrate = true) {
@@ -524,7 +507,9 @@ function outcome(celebrate = true) {
     )
     return
   }
-  const loot = collect(manor, state)
+  const fresh = !state.loot
+  const loot = collect(manor, state, () => manor.draw)
+  if (fresh) manor.draw = Math.random()
   showHome()
   medals[state.tower] = Math.max(medals[state.tower] || 0, state.star ? 2 : 1)
   const next = towers.map((_, i) => (state.tower + i + 1) % towers.length).find((i) => !medals[i])
@@ -540,7 +525,7 @@ function outcome(celebrate = true) {
       ? [['Start another night', () => newNight()]]
       : [['Visit ' + towers[next].name + ' Tower', () => travel(next)]]
     const enter = loot.ground
-      ? 'View garden'
+      ? 'View ' + plots[plotOf(state.tower)].name
       : rooms[loot.destination]
         ? 'Decorate ' + rooms[loot.destination]
         : manor.rooms.some(Boolean)
@@ -550,11 +535,16 @@ function outcome(celebrate = true) {
       visited ? 'Visit manor' : enter,
       () => {
         finish(true)
-        openManor(visited ? null : loot.item, visited ? null : loot.ground ? 4 : loot.destination)
+        openManor(
+          visited ? null : loot.item,
+          visited ? null : loot.ground ? 4 : loot.destination,
+          plotOf(state.tower),
+        )
       },
     ]
     if (!visited && !loot.ground && (loot.item !== null || loot.key)) actions.unshift(visit)
     else actions.push(visit)
+    if (!last) actions.push(['World map', () => quest(next)])
     if (!last && medals[state.tower] !== 2) actions.push(['Try for a star', () => restart(state.tower)])
     popup(
       last ? 'Dawn returns' : towers[state.tower].name + ' Tower lit',

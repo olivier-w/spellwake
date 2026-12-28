@@ -7,12 +7,28 @@ const worlds = [
   ['#181552', '#4375bb', '#f6bcec', '#334991', '#111436', '#ffda91'],
   ['#381e60', '#bd6493', '#ffe5aa', '#652e6a', '#241838', '#ffe492'],
   ['#0f0926', '#63227a', '#ff9376', '#43135a', '#180d36', '#ffb345'],
+  ['#152847', '#3d8895', '#ffdd9b', '#286356', '#092e37', '#ffee96'],
+  ['#1c1340', '#75529a', '#ffae88', '#52357b', '#191438', '#ffe6b2'],
+  ['#293460', '#ac754e', '#ffe488', '#945442', '#352236', '#ffec89'],
+  ['#2f184b', '#c66b82', '#ffd585', '#723b59', '#351732', '#ffcd75'],
+  ['#41204e', '#b95487', '#ffcfbd', '#794876', '#351634', '#ffc4dc'],
+  ['#381847', '#b96642', '#ffe168', '#814159', '#241834', '#fff096'],
+  ['#0b2351', '#0872a0', '#a2ffec', '#1a6488', '#0b213d', '#ffda80'],
+  ['#071635', '#435bbc', '#f8a5db', '#253580', '#0e1337', '#fbdfab'],
+  ['#321451', '#8644a9', '#ffd3cf', '#513a7d', '#241636', '#ffbbde'],
+  ['#182849', '#468aba', '#c8edff', '#465d97', '#141c42', '#a9feff'],
+  ['#100934', '#4642c2', '#89ffff', '#482c86', '#150b38', '#74fbfa'],
+  ['#260e30', '#992d57', '#ffa552', '#6e2647', '#1d102a', '#ffd27b'],
+  ['#281047', '#84417d', '#f9ad68', '#643766', '#250e37', '#ffe398'],
+  ['#100931', '#47308f', '#ff9cb3', '#4f2170', '#110c30', '#ffe4a0'],
 ]
+export const atlasColors = [['#120c38', '#584794', '#ffb395', '#473678', '#151038', '#ffe890'], ...worlds]
 export function journey(c, w, tower, won) {
-  const chapter = Math.floor(tower / 5) - 1
+  const region = Math.floor(tower / 5) - 1
+  const chapter = [0, 1, 2, 3, 4, 0, 3, 0, 3, 0, 0, 2, 2, 0, 1, 1, 4, 3, 4][region]
   const part = tower % 5
   const rng = random(200 + tower)
-  const [top, middle, edge, hill, dark, glint] = worlds[chapter]
+  const [top, middle, edge, hill, dark, glint] = worlds[region]
   c.fillStyle = gradient(c, 0, 1000, top, middle, won ? '#fff6af' : edge, hill, dark)
   c.fillRect(0, 0, w, 1000)
   const narrow = w < 860

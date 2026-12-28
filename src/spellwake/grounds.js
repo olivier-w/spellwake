@@ -20,9 +20,7 @@ import { random } from '../rules.js'
 const stone = '#ffe2b6',
   shade = '#aa7592',
   jade = '#27876a'
-export function grounds(scene, home) {
-  const n = home.grounds.length,
-    style = home.style || 0
+export function grounds(scene, n, style) {
   const leaf = ['#75be61', '#b878d7', '#f69640'][style]
   const water = ['#27bfe0', '#986cf8', '#ff9870'][style]
   const gleam = ['#9bfeff', '#ffd7ff', '#fff29b'][style]
@@ -342,6 +340,7 @@ export function grounds(scene, home) {
   }
   return {
     g,
+    latest,
     n,
     style,
     update(t, f, arrival) {

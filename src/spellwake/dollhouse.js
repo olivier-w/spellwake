@@ -1,4 +1,4 @@
-import { grounds } from './grounds.js'
+import { buildPlot } from './outdoors.js'
 import {
   PCFShadowMap,
   WebGLRenderer,
@@ -153,12 +153,14 @@ export function dollhouse(view, home, action) {
   let garden,
     planted = -10
   function sync(preview) {
-    if (
-      index === 4 &&
-      (!garden || garden.n !== home.grounds.length || garden.style !== (home.style || 0))
-    ) {
-      if (garden) clearModel(garden.g)
-      garden = grounds(scene, home)
+    if (index === 4) {
+      const key = [preview.area, preview.id, preview.full, home.grounds.length, home.style || 0].join('/')
+      if (garden?.key !== key) {
+        if (garden) clearModel(garden.g)
+        garden = buildPlot(scene, home, preview.area, preview.id, preview.full)
+        garden.key = key
+        rest()
+      }
     }
     rooms.forEach((room, i) => {
       const ids = i === index && preview ? preview : home.rooms[i]

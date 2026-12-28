@@ -1,5 +1,6 @@
 import {
-  additions,
+  plots,
+  land,
   rooms,
   slots,
   cats,
@@ -41,9 +42,11 @@ export function estate(home, save, play, seek) {
   const panel = get('.panel')
   const tour = get('#tour')
   window.addEventListener('resize', () => {
-    if (el.open) sky(get('.night'), 0, false)
+    if (el.open) backdrop()
   })
   const labels = get('.signs')
+  let area = 0,
+    fromMap = false
   let focus = null,
     world,
     roomIndex = null,
@@ -104,6 +107,7 @@ export function estate(home, save, play, seek) {
   }
   function back() {
     if (el.classList.contains('inspect')) el.classList.remove('inspect')
+    else if (fromMap) close()
     else if (editing) explore(roomIndex)
     else if (roomIndex !== null) browse()
     else close()
@@ -112,10 +116,10 @@ export function estate(home, save, play, seek) {
     el.classList.remove('inspect')
     roomIndex = i
     editing = edit
-    const name = i === 4 ? 'Moon garden' : (rooms[i] ?? 'Starfall Manor')
+    const name = i === 4 ? plots[area].name : (rooms[i] ?? 'Starfall Manor')
     get('.estate-head').innerHTML =
       '<button class="return" aria-label="' +
-      (edit ? 'Explore room' : i === null ? 'Back to game' : 'Manor') +
+      (fromMap ? 'Back to map' : edit ? 'Explore room' : i === null ? 'Back to game' : 'Manor') +
       '">‹</button><h2 id="estate-title" tabindex="-1" autofocus>' +
       name +
       '</h2><b aria-label="' +
@@ -129,12 +133,18 @@ export function estate(home, save, play, seek) {
     panel.classList.toggle('editing', edit)
     panel.scrollTop = 0
   }
+  let lastSky
+  function backdrop() {
+    lastSky = roomIndex === 4 && area ? plots[area].start : 0
+    sky(get('.night'), lastSky, false)
+  }
   function show(preview, effect) {
     if (!el.open) {
       el.showModal()
-      sky(get('.night'), 0, false)
+      backdrop()
       world ??= dollhouse(tour, home, action)
     }
+    if (lastSky !== (roomIndex === 4 && area ? plots[area].start : 0)) backdrop()
     world.change(roomIndex, editing, preview, effect)
     get('#estate-title').focus({ preventScroll: true })
   }
@@ -164,45 +174,63 @@ export function estate(home, save, play, seek) {
       (cost <= rooms.length && home.keys < cost
         ? '<div class="earn">' + keyIcon + ' Win a tower to earn a key</div>'
         : '') +
-      '<div class="actions pair"><button class="garden">Garden · ' +
+      '<div class="actions pair"><button class="garden">Grounds · ' +
       home.grounds.length +
-      '/25</button><button class="game">Back to game</button></div>'
+      '/95</button><button class="game">Back to game</button></div>'
     click('.game', close)
-    click('.garden', () => garden())
+    click('.garden', () => {
+      const last = home.grounds.at(-1)
+      area =
+        last === undefined
+          ? 0
+          : plots.findIndex((p) => last >= p.start && last < p.start + p.items.length)
+      garden()
+    })
     show()
   }
-  function garden(reveal = false) {
+  function garden(reveal = false, id, selected, full = false) {
     header(4)
-    const count = home.grounds.length
-    const next = towers.findIndex((_, i) => i >= 5 && !home.grounds.includes(i))
+    const plot = plots[area]
+    const { items, wins } = land(home, area)
+    const count = items.length
+    const next = plot.items.findIndex((_, k) => !wins.includes(plot.start + k))
+    const preview = id !== undefined && !items.includes(id)
+    const target =
+      selected !== undefined && preview ? selected : plot.start + (area && preview ? id : next)
+    const name = plot.items[id ?? items.at(-1)]
     const styles = ['Jade', 'Amethyst', 'Amber']
-    panel.innerHTML =
-      '<div class="inventory">' +
-      (count
-        ? count + ' / 25 · ' + additions[count - 1]
-        : 'Win a level from 6 to 30 to open the garden') +
-      '</div>' +
-      '<div class="actions pair"><button class="grow">' +
-      (next >= 0 ? 'Earn ' + additions[count] : 'Back to game') +
-      '</button>' +
-      '<button class="style">' +
-      (count ? styles[home.style || 0] + ' ↻' : 'Manor') +
-      '</button></div>'
+    const prize = plot.items[area && preview ? id : area ? next : count]
+    panel.innerHTML = `<div class="plot-select"><button class="prev" aria-label="Previous grounds">‹</button><b>${full ? 'Full preview' : preview ? 'Preview · ' + name : count + ' / ' + plot.items.length + (name ? ' · ' + name : '')}</b><button class="next" aria-label="Next grounds">›</button></div>
+    <div class="actions pair"><button class="grow">${next < 0 ? (fromMap ? 'Return to map' : 'Back to game') : preview ? 'Play level ' + (target + 1) : 'Earn ' + prize}</button>
+    <button class="style">${fromMap ? (next < 0 ? 'Map' : full ? 'One reward' : 'Full preview') : preview ? 'My grounds' : count ? styles[home.style || 0] + ' ↻' : 'Preview'}</button></div>`
+    if (fromMap && next < 0) {
+      get('.style').hidden = true
+      get('.grow').style.gridColumn = '1 / -1'
+    }
+    const switchPlot = (dir) => {
+      area = (area + dir + plots.length) % plots.length
+      const other = land(home, area)
+      const missing = plots[area].items.findIndex((_, i) => !other.items.includes(i))
+      garden(false, (fromMap || !other.items.length) && missing >= 0 ? missing : undefined)
+    }
+    click('.prev', () => switchPlot(-1))
+    click('.next', () => switchPlot(1))
     click('.grow', () => {
       close()
-      if (next >= 0) seek(next)
+      if (next >= 0) seek(target)
     })
-    click(
-      '.style',
-      () => {
-        if (!count) return browse()
-        home.style = ((home.style || 0) + 1) % styles.length
-        save()
-        garden()
-      },
-      count ? 'place' : 'tap',
-    )
-    show(null, reveal ? 'grow' : null)
+    click('.style', () => {
+      if (fromMap) {
+        if (next < 0) return close()
+        return garden(false, id, selected, !full)
+      }
+      if (preview) return garden()
+      if (!count) return garden(false, 0)
+      home.style = ((home.style || 0) + 1) % styles.length
+      save()
+      garden()
+    })
+    show({ area, id, full }, reveal ? 'grow' : null)
   }
   function explore(i, effect) {
     header(i)
@@ -406,9 +434,11 @@ export function estate(home, save, play, seek) {
       )
     click('.done', () => explore(i))
   }
-  return (id, room) => {
+  return (id, room, plot = 0, preview, selected) => {
+    area = Math.max(plot, 0)
+    fromMap = preview !== undefined
     focus = id
-    if (room === 4) garden(true)
+    if (room === 4) garden(!fromMap, preview, selected)
     else if (home.rooms[room]) visit(room)
     else browse()
   }

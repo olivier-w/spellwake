@@ -6,6 +6,20 @@ export const chapters = [
   'Mirror coast',
   'Sky islands',
   'The last eclipse',
+  'Clover meadow',
+  'Silver ridge',
+  'Sunlit fields',
+  'Windmill hill',
+  'Pear orchard',
+  'Honey grove',
+  'Lantern bay',
+  'Sapphire sea',
+  'Heather pass',
+  'Cloud peaks',
+  'Crystal caves',
+  'Ruby forge',
+  'Royal gate',
+  'Starfall keep',
 ]
 const halo = [0, 1, 2, 3, 4, 9, 14, 19, 24, 23, 22, 21, 20, 15, 10, 5]
 const inner = [6, 7, 8, 13, 18, 17, 16, 11]
@@ -32,6 +46,9 @@ const twists = {
   flip: 'Each linked tile also clears its reflection across the center row.',
   sweep: 'Link five to sweep the last row you touch.',
   column: 'Link five to clear the last column you touch.',
+  burst: 'Link five to blast the tiles around the last one.',
+  wheel: 'Each tile also clears the tile a quarter turn clockwise around the center.',
+  cross: 'Link six to clear the last row and column you touch.',
   shift: 'The wind reverses after every cast.',
   alternate: 'Aim at rows and columns on alternate turns.',
   cycle: 'The mirror alternates between left to right and top to bottom.',
@@ -214,6 +231,161 @@ export const extension = [
     seconds: 120,
   }),
 ]
+
+// The estate routes each cover two chapters. The finale of each chapter is timed.
+const outer = [...halo, ...inner]
+const stars = [...diamond, ...ring]
+const all = range(25)
+const east = [...cross, 2, 7, 10, 14, 17, 22]
+const stream = [
+  [0, 2, 4],
+  [1, 2, 3],
+  [0, 1, 4],
+  [0, 3, 4],
+]
+const falls = [
+  [0, 1, 3, 4],
+  [1, 2, 3, 4],
+  [0, 1, 2, 4],
+  [0, 2, 3, 4],
+]
+const courses = [
+  ['Paddock', 'tiles', all, 'sweep', stars],
+  ['Canter', 'chain', '34545465'],
+  ['Thicket', 'vine', stars, 'column', outer],
+  ['Chestnut', 'wisp', halo, 'shift', outer],
+  ['Gallop', 'beam', stars, 'alternate'],
+  ['Ribbons', 'ice', outer, 'burst'],
+  ['Stirrup', 'spell', 9, 'sweep'],
+  ['Hayloft', 'storm', stars, 'mirror', halo],
+  ['Brook', 'tide', stream, 'flip'],
+  ['Pegasus', 'chain', '455646556'],
+
+  ['Furrow', 'tiles', outer, 'column', outer],
+  ['Sprout', 'vine', outer, 'flip', stars],
+  ['Drizzle', 'storm', halo, 'shift', east],
+  ['Bushel', 'beam', stars, 'vertical'],
+  ['Harvest', 'tide', falls, 'mirror'],
+  ['Husk', 'ice', all, 'sweep'],
+  ['Sickle', 'chain', '464546355'],
+  ['Chaff', 'wisp', outer, 'burst', halo],
+  ['Scythe', 'vine', outer, 'mirror', outer],
+  ['Windmill', 'spell', 10, 'wheel'],
+
+  ['Orchard', 'tiles', all, 'wheel', all],
+  ['Nectar', 'wisp', outer, 'wheel', stars],
+  ['Blossom', 'spell', 10, 'column'],
+  ['Apiary', 'beam', outer.slice(2), 'alternate'],
+  ['Honey', 'ice', stars, 'cycle', cross],
+  ['Cider', 'tide', stream, 'sweep'],
+  ['Pollen', 'chain', '545636545'],
+  ['Graft', 'vine', all, 'burst', all],
+  ['Sunburst', 'storm', all, 'flip', east],
+  ['Queen', 'crown', 17, 'sweep'],
+
+  ['Harbor', 'beam', stars, 'vertical'],
+  ['Foam', 'tiles', all, 'burst', outer],
+  ['Jetty', 'chain', '565456445'],
+  ['Current', 'tide', falls, 'wheel'],
+  ['Shoal', 'wisp', outer, 'shift', stars],
+  ['Oar', 'ice', all, 'mirror', ring],
+  ['Bell buoy', 'beam', outer.slice(4), 'alternate'],
+  ['Gull', 'storm', outer, 'cycle', outer],
+  ['Sail', 'spell', 11, 'mirror'],
+  ['Galleon', 'tide', falls, 'column'],
+
+  ['Fleece', 'chain', '556455654'],
+  ['Fallow', 'tiles', outer, 'cycle', all],
+  ['Bramble', 'vine', outer, 'sweep', all],
+  ['Shepherd', 'wisp', stars, 'column', outer],
+  ['Summit', 'ice', all, 'wheel', diamond],
+  ['Rainfall', 'tide', stream, 'burst'],
+  ['Crag', 'beam', outer.slice(3), 'alternate'],
+  ['Echo', 'spell', 11, 'burst'],
+  ['Gust', 'storm', all, 'wheel', outer],
+  ['Ram', 'crown', 18, 'wheel'],
+
+  ['Kiln', 'ice', all, 'burst', ring],
+  ['Opal', 'tiles', all, 'cross', all],
+  ['Forge', 'chain', '565456565'],
+  ['Spark', 'wisp', outer, 'cycle', outer],
+  ['Anvil', 'beam', outer.slice(3), 'vertical'],
+  ['Ironroot', 'vine', all, 'wheel', outer],
+  ['Quartz', 'tide', falls, 'flip'],
+  ['Flare', 'storm', outer, 'cross', outer],
+  ['Magnet', 'spell', 11, 'cross'],
+  ['Ruby', 'ice', all, 'cycle', stars],
+
+  ['Rampart', 'tiles', all, 'mirror', all],
+  ['Sigil', 'spell', 12, 'wheel'],
+  ['Turret', 'beam', outer, 'alternate'],
+  ['Moat', 'tide', falls, 'cycle'],
+  ['Empress', 'chain', '5656545656'],
+  ['Cloak', 'wisp', outer, 'cross', outer],
+  ['Scepter', 'ice', all, 'cross', outer],
+  ['Thunder', 'storm', all, 'cycle', all],
+  ['Throne', 'vine', all, 'cycle', all],
+  ['Starfall', 'crown', 20, 'cycle'],
+]
+const goals = {
+  tiles: 'Paint the path',
+  chain: 'Ring the bells',
+  vine: 'Cut the vines',
+  wisp: 'Catch fireflies',
+  beam: 'Light the rows',
+  ice: 'Break the ice',
+  spell: 'Trace symbols',
+  storm: 'Strike clouds',
+  tide: 'Sink the pearls',
+  crown: 'Ring the bells',
+}
+const stories = [
+  'Open the meadow for the first horses.',
+  'Follow the hoofprints up to the ridge.',
+  'Bring rain to the fields.',
+  'Turn the sails before the grain spoils.',
+  'Wake the orchard from its winter sleep.',
+  'Guide the bees home to their queen.',
+  'Light the harbor for the fishing fleet.',
+  'Sail past the last reef.',
+  'Bring the flock down from the pass.',
+  'Lead the ram across the summit.',
+  'Find the seam of star metal.',
+  'Forge a key for the royal gate.',
+  'Break the spell on the old keep.',
+  'Return the stars to the manor sky.',
+]
+for (const [i, [name, mode, layout, twist, encore]] of courses.entries()) {
+  const chapter = Math.floor(i / 5)
+  const opts = { twist, encore }
+  let target = layout
+  if (mode === 'chain') {
+    opts.beats = Array.from(layout, Number)
+    target = layout.length
+  }
+  if (mode === 'tide') {
+    opts.waves = layout
+    target = layout.flat().length
+  }
+  if (mode === 'crown') opts.beats = [5, 6, 6]
+  const timed = i % 5 === 4
+  const amount = typeof target === 'number' ? target : target.length
+  const limits = {
+    tiles: 12,
+    chain: 13,
+    vine: 11,
+    wisp: 14,
+    beam: Math.ceil(amount / 2) + 4,
+    ice: encore ? 18 : 12,
+    spell: amount + 4,
+    storm: 14,
+    tide: 16,
+    crown: amount + 2,
+  }
+  if (timed) opts.seconds = mode === 'crown' ? 135 : chapter < 6 ? 105 : 95
+  extension.push(level(name, mode, goals[mode], target, limits[mode], stories[chapter], opts))
+}
+
 export function modeOf(t, s) {
   if (t.mode !== 'crown') return t.mode
   return s.step < 3 ? 'chain' : s.step < 11 ? 'wisp' : 'spell'
@@ -234,10 +406,17 @@ export function expand(t, s, links) {
   if (flip || ['cycle', 'mirror'].includes(t.twist)) {
     for (const i of links) clear.add(flip ? 20 - i + (i % 5) * 2 : i + 4 - (i % 5) * 2)
   }
+  if (t.twist === 'wheel') for (const i of links) clear.add((i % 5) * 5 + 4 - Math.floor(i / 5))
+  if (t.twist === 'burst' && links.length >= 5)
+    for (const i of all) {
+      if (Math.abs((i % 5) - (end % 5)) <= 1 && Math.abs(Math.floor(i / 5) - Math.floor(end / 5)) <= 1)
+        clear.add(i)
+    }
+  const crossfire = t.twist === 'cross' && links.length >= 6
   if (links.length >= 5) {
     for (let i = 0; i < 5; i++) {
-      if (t.twist === 'sweep') clear.add(end - (end % 5) + i)
-      if (t.twist === 'column') clear.add((end % 5) + i * 5)
+      if (crossfire || t.twist === 'sweep') clear.add(end - (end % 5) + i)
+      if (crossfire || t.twist === 'column') clear.add((end % 5) + i * 5)
     }
   }
   return [...clear]

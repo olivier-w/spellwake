@@ -25,6 +25,139 @@ export const additions = [
   'Crescent shrine',
   'Crown of stars',
 ]
+export const plots = [
+  { name: 'Moon garden', start: 5, items: additions },
+  {
+    name: 'Stables',
+    start: 30,
+    items: [
+      'Red barn',
+      'Paddock fence',
+      'Chestnut mare',
+      'Hay bales',
+      'Water trough',
+      'Jump rails',
+      'Pinto foal',
+      'Apple cart',
+      'Saddle rack',
+      'Winged stallion',
+    ],
+  },
+  {
+    name: 'Farm',
+    start: 40,
+    items: [
+      'Farmhouse',
+      'Wheat field',
+      'Pumpkin patch',
+      'Henhouse',
+      'Hens',
+      'Scarecrow',
+      'Corn rows',
+      'Milk cow',
+      'Grain silo',
+      'Windmill',
+    ],
+  },
+  {
+    name: 'Orchard',
+    start: 50,
+    items: [
+      'Pear trees',
+      'Beehives',
+      'Cherry grove',
+      'Berry baskets',
+      'Queen bees',
+      'Cider press',
+      'Peach trees',
+      'Picnic table',
+      'Honey stall',
+      'Crystal tree',
+    ],
+  },
+  {
+    name: 'Harbor',
+    start: 60,
+    items: [
+      'Boat shed',
+      'Wooden pier',
+      'Rowboat',
+      'Harbor lights',
+      'Sailboat',
+      'Reed beds',
+      'Fish barrels',
+      'Sea gulls',
+      'Lighthouse',
+      'Royal ship',
+    ],
+  },
+  {
+    name: 'Pasture',
+    start: 70,
+    items: [
+      'Stone cottage',
+      'Woolly lamb',
+      'Dry stone wall',
+      'Black sheep',
+      'Shepherd dog',
+      'Duck pond',
+      'Ducks',
+      'Shearing cart',
+      'Pine grove',
+      'Golden ram',
+    ],
+  },
+  {
+    name: 'Forge',
+    start: 80,
+    items: [
+      'Smithy',
+      'Opal seam',
+      'Anvil',
+      'Lava spring',
+      'Bellows',
+      'Timber pile',
+      'Quartz cluster',
+      'Mine cart',
+      'Ruby arch',
+      'Magic hammer',
+    ],
+  },
+  {
+    name: 'Royal court',
+    start: 90,
+    items: [
+      'Great hall',
+      'Rose beds',
+      'Twin towers',
+      'Royal pool',
+      'White swan',
+      'Silk banners',
+      'Moon obelisk',
+      'Guardian lions',
+      'Golden throne',
+      'Star beacon',
+    ],
+  },
+]
+export function plotOf(tower) {
+  return plots.findIndex((p) => tower >= p.start && tower < p.start + p.items.length)
+}
+export function land(home, area) {
+  const p = plots[area]
+  const wins = home.grounds.filter((i) => plotOf(i) === area)
+  const items = wins.map((i, k) => (area === 0 ? k : i - p.start))
+  return { wins, items }
+}
+export function unlockInfo(home, tower) {
+  const area = plotOf(tower)
+  if (area < 0) return null
+  const { wins } = land(home, area)
+  const plot = plots[area]
+  const owned = wins.includes(tower)
+  const id = area ? tower - plot.start : owned ? wins.indexOf(tower) : wins.length
+  return { area, id, name: plot.items[id], owned }
+}
 export const rooms = ['Library', 'Glasshouse', 'Observatory', 'Hearth']
 export const cats = ['Inky', 'Clover', 'Cosmo', 'Cinder']
 export const slots = ['Chair', 'Art', 'Relic', 'Rug']
@@ -82,11 +215,14 @@ export function findTreasure(home, id, room) {
   home.destination = room
   return true
 }
-function reward(home, tower, rng) {
+export function nextItem(home, tower, rng = () => home.draw ?? 0) {
   const unowned = treasures.map((_, i) => i).filter((i) => !home.items.includes(i))
   const local = unowned.filter((id) => towerOf(id) === tower)
   const pool = local.length ? local : unowned
-  const item = pool.includes(home.wish) ? home.wish : (pool[Math.floor(rng() * pool.length)] ?? null)
+  return pool.includes(home.wish) ? home.wish : (pool[Math.floor(rng() * pool.length)] ?? null)
+}
+function reward(home, tower, rng) {
+  const item = nextItem(home, tower, rng)
   if (item !== null) home.items.push(item)
   const destination = item !== null && item === home.wish ? home.destination : null
   if (item === home.wish) {
@@ -131,8 +267,9 @@ export function manorFor(saved, winningBoard = null) {
 export function collect(home, state, rng = Math.random) {
   if (!state.loot) {
     state.loot = reward(home, state.tower % 5, rng)
-    if (state.tower >= 5 && !home.grounds.includes(state.tower)) {
-      state.loot.ground = additions[home.grounds.length]
+    const upgrade = unlockInfo(home, state.tower)
+    if (upgrade && !upgrade.owned) {
+      state.loot.ground = upgrade.name
       home.grounds.push(state.tower)
     }
   }
