@@ -1,6 +1,7 @@
 import { random, range, trace, bloomHint, runLength } from '../rules.js'
 
-export const towers = [
+import { extension, expand, resolveNew, modeOf, drift } from './campaign.js'
+const original = [
   {
     name: 'Ember',
     goal: 'Light Ember Tower',
@@ -47,26 +48,40 @@ export const towers = [
     ending: 'A ribbon of sunlight spills over the city walls.',
   },
 ]
+const modes = ['energy', 'tide', 'vine', 'storm', 'spell']
+export const towers = [
+  ...original.map((t, i) => ({ ...t, mode: modes[i], moves: 15 })),
+  ...extension.map((t, i) => {
+    const starLength = 6 + Math.floor(i / 8)
+    return { ...t, starLength, quest: 'Make a chain of ' + starLength }
+  }),
+]
 export const charms = ['', 'Gale', 'Nova', 'Time']
 const oldTargets = [75, 85, 95, 105, 120]
 function mission(tower, seed) {
   const rng = random(seed + 423)
   const spell = []
-  if (tower === 4) {
+  const t = towers[tower]
+  if (t.mode === 'spell' || t.mode === 'crown') {
     let type = Math.floor(rng() * 4)
     for (let i = 0; i < towers[tower].target; i++) {
       spell.push(type)
       type = (type + 1 + Math.floor(rng() * 3)) % 4
     }
   }
-  const marks = [
-    [],
-    [0, 2, 4],
-    [0, 1, 3, 4, 5, 9, 11, 12, 13, 15, 19, 20, 22, 24],
-    [0, 3, 6, 14, 17, 20, 23],
-    [],
-  ][tower]
-  return { marks, spell, step: 0, thorns: tower === 2 ? marks : [] }
+  const marks =
+    t.waves?.[0] ??
+    t.marks ??
+    [[], [0, 2, 4], [0, 1, 3, 4, 5, 9, 11, 12, 13, 15, 19, 20, 22, 24], [0, 3, 6, 14, 17, 20, 23], []][
+      tower
+    ]
+  return {
+    marks,
+    spell,
+    step: 0,
+    thorns: ['vine', 'ice'].includes(t.mode) ? marks : [],
+    ...(t.seconds ? { remaining: t.seconds * 1000, started: false } : {}),
+  }
 }
 
 // Retain the player's tower, board and equivalent progress from the spark-only game.
@@ -89,23 +104,33 @@ export function upgrade(s) {
 
 export function progress(s) {
   if (s.tower === 0) return s.energy
-  if (s.tower === 4 || s.tower === 1) return s.step
+  if (towers[s.tower].encore || ['spell', 'tide', 'crown', 'chain'].includes(towers[s.tower].mode))
+    return s.step
   return towers[s.tower].target - s.marks.length
 }
 
 function resolve(s, links, cleared, magic, groups) {
   let { marks, step, thorns } = s
   let moves = []
-  if (s.tower === 1) {
+  const t = towers[s.tower]
+  const mode = modeOf(t, s)
+  if (['tiles', 'beam', 'wisp', 'chain', 'ice'].includes(mode)) return resolveNew(t, s, links, cleared)
+  if (mode === 'tide') {
     moves = marks.map((i) => {
       const below = cleared.filter((j) => j > i && j % 5 === i % 5).length
       return Math.min(i + 5 * (below + (links.length >= 5 ? 1 : 0)), 20 + (i % 5))
     })
     marks = moves.filter((i) => i < 20)
     step += s.marks.length - marks.length
-    if (step === 3 && !marks.length) marks = [0, 2, 4]
+    if (!marks.length && step < t.target) {
+      const waves = t.waves ?? [
+        [0, 2, 4],
+        [0, 2, 4],
+      ]
+      marks = waves[step / waves[0].length]
+    }
   }
-  if (s.tower === 2) {
+  if (mode === 'vine') {
     const cut = marks.filter((i) =>
       cleared.some(
         (j) => Math.abs((i % 5) - (j % 5)) + Math.abs(Math.floor(i / 5) - Math.floor(j / 5)) <= 1,
@@ -116,16 +141,16 @@ function resolve(s, links, cleared, magic, groups) {
     thorns = thorns.filter((i) => !cut.includes(i))
     marks = moves.filter((i) => i >= 0)
   }
-  if (s.tower === 3) {
+  if (mode === 'storm') {
     moves = marks.map((i) => {
       const struck = magic.some((m) => m.i % 5 === i % 5)
-      return struck ? -1 : i % 5 === 4 ? i - 4 : i + 1
+      return struck ? -1 : drift(t, s, i, mode)
     })
     const extra = moves.findIndex((i) => i >= 0)
     if (links.length >= 5 && extra >= 0) moves[extra] = -1
     marks = moves.filter((i) => i >= 0)
   }
-  if (s.tower === 4) {
+  if (mode === 'spell') {
     for (const group of groups) if (s.spell[step] === group) step++
     if (step === s.step && links.length >= 6) step++
   }
@@ -150,7 +175,7 @@ export function begin(tower = 0, seed = Math.floor(Math.random() * 4294967296)) 
     board,
     bonuses,
     energy: 0,
-    moves: 15,
+    moves: towers[tower].moves,
     turn: 0,
     longest: 0,
     triggered: 0,
@@ -158,7 +183,13 @@ export function begin(tower = 0, seed = Math.floor(Math.random() * 4294967296)) 
   }
 }
 export function status(s) {
-  return progress(s) >= towers[s.tower].target ? 'win' : s.moves <= 0 ? 'loss' : ''
+  return progress(s) >= towers[s.tower].target
+    ? 'win'
+    : s.remaining <= 0
+      ? 'timeout'
+      : s.moves <= 0
+        ? 'loss'
+        : ''
 }
 
 // Only full groups cast. Each bonus can fire once, including those in the blast.
@@ -168,7 +199,8 @@ export function preview(s, path) {
   const count = links.length
   if (!count) return null
   const groups = links.filter((i, k) => s.board[i] !== s.board[links[k - 1]]).map((i) => s.board[i])
-  const cleared = links.slice()
+  const t = towers[s.tower]
+  const cleared = expand(t, s, links)
   const magic = []
   let time = 0
   for (const i of cleared) {
@@ -187,19 +219,25 @@ export function preview(s, path) {
   }
   const points = cleared.length + Math.floor((count - 2) ** 2 * 0.45)
   const objective = resolve(s, links, cleared, magic, groups)
+  if (t.encore) {
+    objective.step = s.step + s.marks.length - objective.marks.length
+    if (!objective.marks.length && objective.step < t.target) {
+      objective.marks = t.encore
+      if (t.mode === 'vine') objective.thorns = t.encore
+    }
+  }
   const gain =
     s.tower === 0
       ? points
-      : s.tower === 4 || s.tower === 1
+      : t.encore || ['spell', 'chain', 'crown', 'tide'].includes(t.mode)
         ? objective.step - s.step
         : s.marks.length - objective.marks.length
-  const star = [
-    count >= 6,
-    groups.length >= 2,
-    s.triggered + magic.length >= 4,
-    magic.length >= 2,
-    count >= 9,
-  ][s.tower]
+  const star =
+    s.tower >= 5
+      ? count >= t.starLength
+      : [count >= 6, groups.length >= 2, s.triggered + magic.length >= 4, magic.length >= 2, count >= 9][
+          s.tower
+        ]
   return { cleared, magic, points, count, time, star, objective, gain }
 }
 
@@ -260,7 +298,9 @@ export function cast(s, path) {
       marks: hit.objective.marks,
       step: hit.objective.step,
       thorns: hit.objective.thorns,
-      moves: s.moves - 1 + time,
+      moves: s.moves - 1 + (s.remaining === undefined ? time : 0),
+      ...(s.remaining !== undefined ? { remaining: s.remaining + time * 2000 } : {}),
+      misses: hit.gain ? 0 : (s.misses || 0) + 1,
       turn: s.turn + 1,
       longest: Math.max(s.longest, count),
       triggered: s.triggered + magic.length,
@@ -275,11 +315,13 @@ export function hint(s) {
   function visit(path) {
     const hit = preview(s, path)
     const fall =
-      s.tower === 1 && hit ? hit.objective.moves.reduce((n, i, k) => n + (i - s.marks[k]) / 5, 0) : 0
+      towers[s.tower].mode === 'tide' && hit
+        ? hit.objective.moves.reduce((n, i, k) => n + (i - s.marks[k]) / 5, 0)
+        : 0
     const score = hit
       ? hit.gain * 50 +
         fall * 10 +
-        (s.thorns.length - hit.objective.thorns.length) * 15 +
+        Math.max(0, s.thorns.length - hit.objective.thorns.length) * 15 +
         hit.count +
         hit.time * 2
       : 0

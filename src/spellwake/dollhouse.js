@@ -1,3 +1,4 @@
+import { grounds } from './grounds.js'
 import {
   PCFShadowMap,
   WebGLRenderer,
@@ -149,7 +150,16 @@ export function dollhouse(view, home, action) {
     travel,
     dirty = true
   const hands = new Map()
+  let garden,
+    planted = -10
   function sync(preview) {
+    if (
+      index === 4 &&
+      (!garden || garden.n !== home.grounds.length || garden.style !== (home.style || 0))
+    ) {
+      if (garden) clearModel(garden.g)
+      garden = grounds(scene, home)
+    }
     rooms.forEach((room, i) => {
       const ids = i === index && preview ? preview : home.rooms[i]
       for (let j = 0; j < 4; j++) {
@@ -188,19 +198,30 @@ export function dollhouse(view, home, action) {
   })
   function rest() {
     yaw = index === null ? -0.044 : -0.147
-    pitch = index === null ? 0.105 : 0.329
+    pitch = index === null ? 0.105 : index === 4 ? 0.62 : 0.329
     zoom = 1
     pan = zero()
     velocity = zero()
   }
   function bounds() {
     const wide = index === null
-    const span = wide ? Math.max(19.4, (21.7 * width) / height) : Math.max(9.65, (7.91 * width) / height)
+    const span =
+      index === 4
+        ? Math.max(10.56, (10.22 * width) / height)
+        : wide
+          ? Math.max(19.4, (21.7 * width) / height)
+          : Math.max(9.65, (7.91 * width) / height)
     return span / zoom
   }
   function target() {
     const center = rooms[index]?.g.position
-    return { x: center?.x ?? 0, y: center ? center.y + 2.31 : 7.53, yaw, pitch, w: bounds() }
+    return {
+      x: center?.x ?? 0,
+      y: index === 4 ? 1.15 : center ? center.y + 2.31 : 7.53,
+      yaw,
+      pitch,
+      w: bounds(),
+    }
   }
   function change(next, decorating, preview, effect) {
     const moving = next !== index
@@ -224,6 +245,8 @@ export function dollhouse(view, home, action) {
     }
     edit = decorating
     sync(preview)
+    planted = effect === 'grow' ? now() : -10
+    if (index === 4) travel = null
     shadows = ''
     if (effect === 'unlock' && !reduced.matches) {
       rest()
@@ -297,11 +320,11 @@ export function dollhouse(view, home, action) {
     camera.updateMatrixWorld()
     const unlocked = unlock !== null && idle ? cap((time - unlock) / 1.05) : 1
     if (unlocked === 1) unlock = null
-    const night = !wide && !home.rooms[index] ? 0 : settle(cap((unlocked - 0.21) / 0.57))
+    const night = !wide && index !== 4 && !home.rooms[index] ? 0 : settle(cap((unlocked - 0.21) / 0.57))
     sky.intensity = 1.51 + night * 0.19
     sun.intensity = 0.52 + night * 1.54
     fill.intensity = 1.36 - night * 0.44
-    outside.g.visible = wide || opening < 0.32
+    outside.g.visible = wide || (opening < 0.32 && index !== 4)
     const clock = idle ? time : 0
     const spell = idle ? cap((time - magic) / 1.85) : 1
     if (outside.g.visible) {
@@ -327,11 +350,19 @@ export function dollhouse(view, home, action) {
     }
     arrival.visible = false
     spray(1)
+    if (garden) {
+      garden.g.visible = index === 4
+      if (index === 4) {
+        const f = idle ? cap((time - planted) / 0.82) : 1
+        garden.update(clock, Math.sin(pi * spell), (1 - f) ** 3 - 0.062 * Math.sin(f * pi * 2))
+        if (f < 1 && f > 0.36) spray((f - 0.36) / 0.64, 0, 1.16, 0, 4.28)
+      }
+    }
     const fall = drop && idle ? cap((time - drop.start) / 0.725) : 1
     if (fall === 1) drop = null
     for (const [i, r] of rooms.entries()) {
       const here = i === index
-      r.g.visible = wide || here || opening < 0.32
+      r.g.visible = wide || here || (opening < 0.32 && index !== 4)
       r.lock.visible = here && (!home.rooms[i] || unlock !== null)
       if (!r.g.visible) continue
       if (r.lock.visible) {
@@ -431,7 +462,7 @@ export function dollhouse(view, home, action) {
       shadows = shadowKey
       sun.target.position.set(
         rooms[index]?.g.position.x ?? 0,
-        wide ? 7.4 : rooms[index].g.position.y + 2,
+        wide ? 7.4 : index === 4 ? 1 : rooms[index].g.position.y + 2,
         0,
       )
       sun.position.copy(sun.target.position).add(new Vector3(-8, 16, 12))
@@ -459,7 +490,8 @@ export function dollhouse(view, home, action) {
   const cast = new Raycaster()
   function tap(x, y) {
     cast.setFromCamera(new Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), camera)
-    const pool = index === null ? [outside.g, ...rooms.map((r) => r.g)] : [rooms[index].g]
+    const pool =
+      index === 4 ? [garden.g] : index === null ? [outside.g, ...rooms.map((r) => r.g)] : [rooms[index].g]
     const hit = cast.intersectObjects(pool).find((hit) => {
       let node = hit.object
       if (node.isSprite || node.material.transparent) return false
@@ -470,6 +502,12 @@ export function dollhouse(view, home, action) {
       return true
     })
     if (!hit) return
+    if (index === 4) {
+      magic = now()
+      reaction = { ...hit.point, start: magic }
+      action('charm')
+      return
+    }
     let current = hit.object
     while (current) {
       const { room, cat, slot } = current.userData

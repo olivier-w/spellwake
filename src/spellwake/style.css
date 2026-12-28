@@ -355,8 +355,8 @@ output strong {
   top: 44%;
   left: 0;
   width: 100%;
-  z-index: 2;
-  font-size: 1.66em;
+  z-index: 5;
+  font-size: 1.54em;
   color: #fff8d1;
   letter-spacing: -0.02em;
   -webkit-text-stroke: 0.2em #391756;
@@ -551,15 +551,15 @@ body:not([data-tower='Ember']) {
 #tokens .ready {
   transform: scale(1.18);
 }
-body[data-tower='Dawn'] #tokens img {
+#tokens.spell img {
   opacity: 1;
   filter: none;
   border-radius: 24%;
 }
-body[data-tower='Dawn'] #tokens .won {
+#tokens.spell .won {
   opacity: 0.32;
 }
-body[data-tower='Dawn'] #tokens :is(.now, .ready) {
+#tokens.spell :is(.now, .ready) {
   outline: 2px solid #ffe478;
   outline-offset: 1px;
 }
@@ -1150,4 +1150,107 @@ body #estate[open] {
     transition: none !important;
     animation: none !important;
   }
+}
+#chapter {
+  letter-spacing: 0.12em;
+  gap: 0.48em;
+}
+#tokens.chain b {
+  display: grid;
+  place-items: center;
+  font-size: 0.87em;
+  width: 1.43em;
+  height: 1.43em;
+  border-radius: 50%;
+  border: 1px solid #ffe2a178;
+}
+#tokens.chain .won {
+  opacity: 0.4;
+}
+#tokens.chain :is(.now, .ready) {
+  color: #391f4a;
+  background: #ffdc80;
+}
+footer:has(#clock:not([hidden])) {
+  width: 96%;
+}
+footer:has(#clock:not([hidden])) output {
+  padding: 0 0.8em;
+  letter-spacing: 0.05em;
+  gap: 0.42em;
+}
+#clock {
+  font-size: max(15px, 1em);
+  font-weight: 850;
+  background: #201733bd;
+  color: #ffe9a5;
+  border: 1px solid #ffdc7d;
+  border-radius: 30px;
+  padding: 0 0.7em;
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+#clock.urgent {
+  background: #902740;
+  color: white;
+  border-color: #ffb37e;
+}
+.map-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0.5em 0;
+  color: #ffe2a4;
+  font-weight: 800;
+}
+.map-nav button {
+  background: #ffffff12;
+  border-radius: 50%;
+  font: bold 28px/44px system-ui;
+  width: 44px;
+}
+.map button {
+  gap: 6px;
+  font-size: clamp(13px, 3.8vw, 16px);
+  padding-right: 8px;
+}
+.map img {
+  width: 24%;
+}
+.map b {
+  white-space: nowrap;
+}
+.map-nav + .map {
+  margin-top: 5px;
+}
+.bounty {
+  margin-top: 14px;
+  color: #ffdf93;
+  font-weight: 800;
+}
+#tokens.compact i {
+  display: block;
+  width: 100%;
+  height: 0.57em;
+  background: #110d2e;
+  border: 1px solid #ffffff24;
+  border-radius: 3px;
+  transform: skew(-14deg);
+}
+#tokens.compact i.won {
+  background: linear-gradient(#fff8b3, #ffa927);
+}
+#tokens.compact i.ready {
+  background: #d7bcff;
+}
+.nova {
+  position: absolute;
+  width: 120%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 4;
+}
+#estate .actions.pair {
+  grid-template-columns: 1fr 1fr;
 }

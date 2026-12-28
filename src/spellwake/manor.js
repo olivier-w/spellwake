@@ -1,3 +1,30 @@
+export const additions = [
+  'Moon garden',
+  'Star lanterns',
+  'Apple tree',
+  'Moon pool',
+  'Water lilies',
+  'Rose hedge',
+  'Marble steps',
+  'Koi',
+  'Sun bed',
+  'Silk parasol',
+  'Cypress grove',
+  'Sapphire crystals',
+  'Fountain',
+  'Stone path',
+  'Starlight arch',
+  'Lavender',
+  'Garden bench',
+  'Ivy',
+  'Floating candles',
+  'Wishing well',
+  'Sunstone spire',
+  'Pixie lights',
+  'Cherry tree',
+  'Crescent shrine',
+  'Crown of stars',
+]
 export const rooms = ['Library', 'Glasshouse', 'Observatory', 'Hearth']
 export const cats = ['Inky', 'Clover', 'Cosmo', 'Cinder']
 export const slots = ['Chair', 'Art', 'Relic', 'Rug']
@@ -74,8 +101,19 @@ function reward(home, tower, rng) {
   return { item, key, destination }
 }
 export function manorFor(saved, winningBoard = null) {
-  if (saved?.manor) return saved.manor
-  const home = { rooms: rooms.map(() => null), items: [], keys: 0, cats: [], pet: null, wish: null }
+  if (saved?.manor) {
+    saved.manor.grounds ??= []
+    return saved.manor
+  }
+  const home = {
+    grounds: [],
+    rooms: rooms.map(() => null),
+    items: [],
+    keys: 0,
+    cats: [],
+    pet: null,
+    wish: null,
+  }
   if (saved) {
     // Old saves only record completed nights and medals from this night.
     for (let n = 1; n < saved.night && home.items.length < treasures.length; n++) {
@@ -91,6 +129,12 @@ export function manorFor(saved, winningBoard = null) {
   return home
 }
 export function collect(home, state, rng = Math.random) {
-  if (!state.loot) state.loot = reward(home, state.tower, rng)
+  if (!state.loot) {
+    state.loot = reward(home, state.tower % 5, rng)
+    if (state.tower >= 5 && !home.grounds.includes(state.tower)) {
+      state.loot.ground = additions[home.grounds.length]
+      home.grounds.push(state.tower)
+    }
+  }
   return state.loot
 }

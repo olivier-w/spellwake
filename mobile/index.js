@@ -1,5 +1,6 @@
 import { registerRootComponent } from 'expo'
-import { StatusBar } from 'react-native'
+import { useEffect, useRef } from 'react'
+import { AppState, StatusBar } from 'react-native'
 import { WebView } from 'react-native-webview'
 import {
   impactAsync,
@@ -27,10 +28,19 @@ function onMessage({ nativeEvent }) {
 function ignoreUnavailable() {}
 
 function Spellwake() {
+  const view = useRef(null)
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active')
+        view.current?.injectJavaScript("window.dispatchEvent(new Event('blur'));true;")
+    })
+    return () => subscription.remove()
+  }, [])
   return (
     <>
       <StatusBar hidden />
       <WebView
+        ref={view}
         source={source}
         originWhitelist={['*']}
         onShouldStartLoadWithRequest={({ url }) => url === source.baseUrl || url === 'about:blank'}

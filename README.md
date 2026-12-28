@@ -2,15 +2,17 @@
 
 [Play Spellwake](https://olivier-w.github.io/spellwake/) in a browser with WebGL 2.
 
-Light five towers to bring back dawn. Tap the wizard to open the map. You can switch towers and keep your board and undo history in each one. Tap the book for rules and restart options. The wand shows a possible chain.
+Light 30 towers across six chapters. Bring the sun back to Starfall Manor. Tap the wizard to open the map. You can switch towers and keep your board and undo history in each one. Tap the book for rules and restart options. The wand shows a possible chain.
 
 ![Spellwake](Spellwake.png)
 
 Start on the top left potion. Drag right, down, right, right and up. Release to clear three potions and three stars. The blue charm clears the rest of the row. This move earns 15 sparks and the first gold star.
 
 - Connect at least three matching items. Move diagonally or trace back to correct a slip. After three matches, you can start another group in the same drag.
-- Charms appear on new tiles at random. A chain of six guarantees a charm. In Briar Tower, five items suffice. Gale clears a row. Nova clears the surrounding square. Time adds two moves. One charm can trigger another.
-- Each tower starts with 15 moves. You can earn a gold star for the extra challenge or advance without it. The browser saves your place after each cast. Another night starts a fresh run.
+- Charms appear on new tiles at random. A chain of six guarantees a charm. In Briar Tower, five items suffice. Gale clears a row. Nova clears the surrounding square. Time adds two moves or four seconds on a timed level. One charm can trigger another.
+- Each tower has a move limit. You can earn a gold star for the extra challenge or advance without it. The browser saves your place after each cast. Another night starts a fresh run.
+
+Levels 10, 15, 20, 25, and 30 also have a time limit. The clock starts when you touch the board. Tap the clock to pause. The clock stops when you open a menu or leave the game. After a pause or reload, touch the board to continue.
 
 ## Starfall Manor
 
@@ -25,7 +27,9 @@ Each tower win gives you a key until you have enough to open all four rooms. Cho
 - To get a specific piece, preview it and tap **Find in**. Win that tower to get the piece. You can select one piece at a time.
 - Fill all four spots in a room to meet its cat. Tap the cat in a furnished room to bring it to the board.
 
-Your manor, cats, and collection stay with you when a new night starts. The game saves them on this device.
+Open **Manor** and select **Garden**. Each first win on levels 6 through 30 adds one permanent garden feature. You can play these levels in any order. Your fourth different win opens the pool. Tap the water to make the koi jump. Use the color button to switch between Jade, Amethyst, and Amber.
+
+Your manor, garden, cats, and collection stay with you when a new night starts. The game saves them on this device.
 
 ## Tower goals
 
@@ -34,6 +38,14 @@ Your manor, cats, and collection stay with you when a new night starts. The game
 - **Briar**. Clear a tile on a vine or next to it to remove the thorns. Do this again to cut the vine.
 - **Storm**. Trigger a charm to clear clouds in its column. Link five for a free strike. Clouds move right after each cast.
 - **Dawn**. Match the symbols from left to right. A chain of six fills the next symbol if no group matches.
+
+## New chapters
+
+- **Firefly vale, 6–10**. Catch moving fireflies and paint the path. End a chain in a row with a lantern. For the bells, follow the numbers from left to right. Each number gives the minimum chain length.
+- **The ice road, 11–15**. Hit each ice crystal twice. Link five items to crack an extra crystal. Aim at columns in Beacon.
+- **Mirror coast, 16–20**. Each link in Prism and Undertow clears its reflection. Watch for a second wave of targets. In Drift, the fireflies reverse direction after each cast.
+- **Sky islands, 21–25**. Aim at rows and columns in turn in Zenith. Glacier reflects each link across the middle row. A chain of five in Aether clears the last row you touch.
+- **The last eclipse, 26–30**. Watch the mirror change direction in Veil. To finish Eclipse, ring the bells, catch eight fireflies, then match five symbols before time runs out.
 
 The [sound preview](Spellwake.wav) uses the same sounds that play in the game. Run `bun sound-check.js` to render the preview again. Compare chains of 3, 5, 8, and 18 tiles. The last two casts also trigger charms.
 

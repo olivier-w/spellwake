@@ -1,4 +1,5 @@
 import {
+  additions,
   rooms,
   slots,
   cats,
@@ -111,7 +112,7 @@ export function estate(home, save, play, seek) {
     el.classList.remove('inspect')
     roomIndex = i
     editing = edit
-    const name = rooms[i] ?? 'Starfall Manor'
+    const name = i === 4 ? 'Moon garden' : (rooms[i] ?? 'Starfall Manor')
     get('.estate-head').innerHTML =
       '<button class="return" aria-label="' +
       (edit ? 'Explore room' : i === null ? 'Back to game' : 'Manor') +
@@ -163,9 +164,45 @@ export function estate(home, save, play, seek) {
       (cost <= rooms.length && home.keys < cost
         ? '<div class="earn">' + keyIcon + ' Win a tower to earn a key</div>'
         : '') +
-      '<div class="actions"><button>Back to game</button></div>'
-    click('.actions button', close)
+      '<div class="actions pair"><button class="garden">Garden · ' +
+      home.grounds.length +
+      '/25</button><button class="game">Back to game</button></div>'
+    click('.game', close)
+    click('.garden', () => garden())
     show()
+  }
+  function garden(reveal = false) {
+    header(4)
+    const count = home.grounds.length
+    const next = towers.findIndex((_, i) => i >= 5 && !home.grounds.includes(i))
+    const styles = ['Jade', 'Amethyst', 'Amber']
+    panel.innerHTML =
+      '<div class="inventory">' +
+      (count
+        ? count + ' / 25 · ' + additions[count - 1]
+        : 'Win a level from 6 to 30 to open the garden') +
+      '</div>' +
+      '<div class="actions pair"><button class="grow">' +
+      (next >= 0 ? 'Earn ' + additions[count] : 'Back to game') +
+      '</button>' +
+      '<button class="style">' +
+      (count ? styles[home.style || 0] + ' ↻' : 'Manor') +
+      '</button></div>'
+    click('.grow', () => {
+      close()
+      if (next >= 0) seek(next)
+    })
+    click(
+      '.style',
+      () => {
+        if (!count) return browse()
+        home.style = ((home.style || 0) + 1) % styles.length
+        save()
+        garden()
+      },
+      count ? 'place' : 'tap',
+    )
+    show(null, reveal ? 'grow' : null)
   }
   function explore(i, effect) {
     header(i)
@@ -231,7 +268,7 @@ export function estate(home, save, play, seek) {
     const pending = home.items.includes(focus) ? focus : null
     const first = pending ?? home.items.find((id) => owner(home, id) < 0 && room[id % 4] === null)
     slot ??= first != null ? first % 4 : Math.max(0, room.indexOf(null))
-    const choices = towers.map((_, t) => 4 * t + slot)
+    const choices = towers.slice(0, 5).map((_, t) => 4 * t + slot)
     const id =
       selected ??
       (pending !== null && pending % 4 === slot ? pending : null) ??
@@ -371,7 +408,8 @@ export function estate(home, save, play, seek) {
   }
   return (id, room) => {
     focus = id
-    if (home.rooms[room]) visit(room)
+    if (room === 4) garden(true)
+    else if (home.rooms[room]) visit(room)
     else browse()
   }
 }

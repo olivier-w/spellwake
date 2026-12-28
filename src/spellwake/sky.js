@@ -1,3 +1,4 @@
+import { journey } from './journey.js'
 import { random } from '../rules.js'
 import { circle, gradient, poly, haze, grain, pine } from '../landscape.js'
 import { realm } from './realms.js'
@@ -9,6 +10,7 @@ export function sky(canvas, tower, won, thumbnail = false) {
   canvas.height = 1000 * scale
   const c = canvas.getContext('2d')
   c.scale(scale, scale)
+  if (tower >= 5) return journey(c, w, tower, won)
   if (tower) return realm(c, w, tower, won)
   const lit = won ? 1 : 0
   const dawn = won
