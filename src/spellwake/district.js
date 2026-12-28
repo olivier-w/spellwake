@@ -1,5 +1,8 @@
+import { landscapeBase, surface } from './surfaces.js'
 import {
   group,
+  canopy,
+  shadow,
   box,
   ball,
   drum,
@@ -31,6 +34,24 @@ function house(p, color, roof, barn = false) {
   for (const i of sides) {
     for (const j of sides) box(p, cream, 1.48 * i, 0.95, j, 0.12, 1.86, 0.13)
     box(p, roof, i * 0.87, 2.26, 0, 2.05, 0.18, 2.61, 0, 0, -i * 0.62)
+    for (let row = 0; row < 6; row++) {
+      const a = 0.153 + row * 0.273
+      for (let j = -3; j <= 3; j++) {
+        box(
+          p,
+          row % 2 ? roof : '#473455',
+          i * (a + 0.066),
+          2.978 - a * 0.714,
+          j * 0.369,
+          0.419,
+          0.086,
+          0.355,
+          0,
+          0,
+          -i * 0.62,
+        )
+      }
+    }
     box(p, gold, i * 0.87, 2.26, 1.32, 2.06, 0.11, 0.09, 0, 0, -i * 0.62)
     for (let j = -1; j <= 1; j++) {
       box(p, iron, 1.54 * i, 1, j * 0.54, 0.034, 0.68, 0.42)
@@ -45,8 +66,18 @@ function house(p, color, roof, barn = false) {
     box(p, '#ffd179', 1.1 * i, 1, 1.13, 0.35, 0.55, 0.06)
     box(p, cream, 1.1 * i, 1, 1.19, 0.055, 0.6, 0.04)
     box(p, cream, 1.1 * i, 0.99, 1.18, 0.43, 0.06, 0.04)
+    glow(p, 1.1 * i, 1, 1.24, 1.28, '#ffac4c', 0.53)
+    box(p, roof, 1.1 * i, 0.6, 1.18, 0.67, 0.13, 0.29)
+    for (let j = -1; j <= 1; j++) {
+      ball(p, leaf, 1.1 * i + j * 0.18, 0.72, 1.23, 0.25, 0.21, 0.25)
+      ball(p, j ? cream : '#ff7185', 1.1 * i + j * 0.2, 0.8, 1.275, 0.117)
+    }
+    ball(p, gold, i * 0.118, 0.83, 1.23, 0.086)
     if (barn) box(p, white, 0, 0.8, 1.22, 0.089, 1.9, 0.06, 0, 0, i * 0.73)
   }
+  for (let j = 0; j < 3; j++)
+    box(p, stone, 0, 0.24 - j * 0.083, 1.28 + j * 0.218, 1.6 + j * 0.178, 0.103, 0.29)
+  drum(p, gold, 0, 2.947, 0, 0.152, 2.75, 0.152, pi / 2)
   drum(p, cream, 0, 2.11, 1.08, 0.52, 0.14, 0.52, pi / 2)
   drum(p, slate, 0, 2.11, 1.16, 0.39, 0.09, 0.39, pi / 2)
   box(p, stone, 0.91, 2.56, -0.52, 0.43, 1.43, 0.44)
@@ -130,6 +161,7 @@ function animal(p, kind, dance) {
   dance.push((t, f) => (head.rotation.z = -0.26 + 0.29 * Math.sin(t * 1.7) + f * 0.67))
 }
 function tree(p, fruit) {
+  canopy(p, 0, 2.07, 0, 1.12, fruit === '#ff93b0')
   drum(p, oak, 0, 0.86, 0, 0.28, 1.7)
   for (let k = 0; k < 8; k++) {
     const a = (pi * k) / 4
@@ -181,6 +213,7 @@ function bird(p, color, dance) {
 function pool(p, w, d) {
   drum(p, stone, 0, 0.08, 0, w, 0.16, d)
   drum(p, blue, 0, 0.17, 0, w - 0.22, 0.05, d - 0.22)
+  surface(p, 10, 0, 0.198, 0, w - 0.24, d - 0.24, true)
   hoop(p, '#8eeffe', 0, 0.21, 0, w * 0.61, d * 0.63, 0.16, pi / 2)
 }
 function ship(p, big, dance) {
@@ -306,8 +339,32 @@ function furnish(p, a, i, dance, accent) {
     q.rotation.y = angle
     return q
   }
-  if (i === 0 && a !== 3)
-    house(p, [null, red, '#ffaa58', null, '#56aeab', '#ddddad', '#8b5b67', stone][a], accent, a === 1)
+  if (i === 0 && a !== 3) {
+    const roofing = [null, '#5d4168', '#cc5133', null, '#16768f', '#356e56', '#893945', '#3f478b'][a]
+    house(p, [null, red, '#ffaa58', null, '#56aeab', '#ddddad', '#8b5b67', stone][a], roofing, a === 1)
+    if (a === 6) {
+      box(p, iron, 0, 0.82, 1.26, 1.49, 1.46, 0.12)
+      for (let k = -3; k <= 3; k++)
+        light(p, k % 2 ? gold : '#ff5b1b', 0.157 * k, 0.71, 1.33, 0.18, 1.06 - 0.081 * Math.abs(k), 0.12)
+      glow(p, 0, 0.65, 1.68, 3, '#ff922e', 0.87)
+    }
+    if (a === 7) {
+      for (let j = -3; j <= 3; j++) box(p, gold, j * 0.41, 1.72, 1.24, 0.076, 0.11, 0.15, 0, 0, pi / 4)
+      for (const j of sides) {
+        drum(p, cream, 1.4 * j, 0.94, 1.29, 0.191, 1.69)
+        for (const y of [0.16, 1.73]) drum(p, gold, 1.4 * j, y, 1.29, 0.28, 0.16)
+      }
+    }
+    for (let j = 0; j < 5; j++) {
+      const puff = glow(p, 0.91, 3.35, -0.52, 0.8, '#ffd5a4', 0.32)
+      dance.push((t) => {
+        const f = (t * 0.37 + j / 5) % 1
+        puff.position.set(0.91 + f * 0.73 + 0.115 * Math.sin(t * 2 - j), 3.35 + f * 1.66, -0.52)
+        puff.scale.setScalar(0.47 + f)
+        puff.material.opacity = (1 - f) * 0.38
+      })
+    }
+  }
   const barn = a === 1
   if (barn) {
     if (i === 1) fence(p)
@@ -373,6 +430,8 @@ function furnish(p, a, i, dance, accent) {
           blade.rotation.z = (k * pi) / 2
           box(blade, oak, 0, 0.91, 0, 0.11, 1.82, 0.13)
           box(blade, cream, 0.2, 1.24, 0, 0.38, 1.13, 0.093)
+          box(blade, oak, 0.38, 1.24, 0.053, 0.037, 1.16, 0.038)
+          for (let j = 0; j < 6; j++) box(blade, chestnut, 0.2, 0.69 + j * 0.22, 0.051, 0.4, 0.031, 0.039)
         }
         ball(wheel, gold, 0, 0, 0.13, 0.37)
         dance.push((t) => (wheel.rotation.z = t * 0.74))
@@ -463,6 +522,15 @@ function furnish(p, a, i, dance, accent) {
       for (let k = 0; k < 6; k++)
         drum(p, k % 2 ? red : white, 0, 0.24 + k * 0.47, 0, 1.51 - k * 0.11, 0.48)
       light(p, cream, 0, 3, 0, 0.71, 0.84, 0.74)
+      drum(p, iron, 0, 2.72, 0, 1.49, 0.128)
+      for (let j = 0; j < 6; j++) {
+        const a = (j * pi) / 3
+        drum(p, gold, 0.49 * Math.sin(a), 3.09, 0.49 * Math.cos(a), 0.067, 0.72)
+        box(p, iron, 0.565 * Math.sin(a), 1.96, 0.565 * Math.cos(a), 0.23, 0.42, 0.09, 0, a)
+      }
+      const lamp = group(p, 0, 3.16, 0)
+      for (let j = 1; j < 6; j++) glow(lamp, 0, 0, 0.39 * j, 0.57 + j * 0.18, '#fff3a4', 0.61 - j * 0.086)
+      dance.push((t) => (lamp.rotation.y = t * 0.95))
       cone(p, accent, 0, 3.63, 0, 1.45, 0.7)
       glow(p, 0, 3, 0, 2.5, '#ffe85c', 0.8)
     }
@@ -543,8 +611,19 @@ function furnish(p, a, i, dance, accent) {
         drum(p, stone, j * 2.34, 1.69, 0, 1.36, 3.38)
         for (const y of [0.26, 2.25, 3.24]) drum(p, gold, j * 2.34, y, 0, 1.42, 0.16)
         box(p, iron, j * 2.34, 2.76, 0.66, 0.27, 0.64, 0.1)
-        cone(p, accent, j * 2.34, 4.07, 0, 1.82, 1.7)
-        ball(p, gold, j * 2.34, 4.97, 0, 0.21)
+        for (let i = 0; i < 4; i++) {
+          const r = 1.9 - i * 0.409
+          cone(p, accent, j * 2.34, 3.85 + i * 0.364, 0, r, 1.15)
+          drum(p, gold, j * 2.34, 3.3 + i * 0.364, 0, r, 0.057)
+        }
+        for (let i = 0; i < 7; i++) {
+          const angle = i * 0.898
+          const x = j * 2.34 + Math.sin(angle) * 0.684,
+            z = Math.cos(angle) * 0.684
+          box(p, iron, x, 2.73, z, 0.295, 0.657, 0.04, 0, angle)
+          box(p, '#ffca56', x * 1.009, 2.74, z * 1.02, 0.174, 0.496, 0.052, 0, angle)
+        }
+        ball(p, gold, j * 2.34, 5.49, 0, 0.21)
       }
     if (i === 3) pool(p, 3.15, 2.27)
     if (i === 4) {
@@ -598,7 +677,9 @@ export function district(scene, area, items, style) {
   vase(g, '#472e50', 0, -0.62, 0, 9.42, 1.03, 9.42)
   drum(g, gold, 0, -0.24, 0, 9.52, 0.12)
   drum(g, ground, 0, -0.11, 0, 9.48, 0.22)
+  landscapeBase(g, area, style, dance)
   if (area === 4) {
+    surface(g, 9, -1.1, 0.3, -1.86, 5.08, 3.19, true)
     drum(g, stone, -1.1, 0.15, -1.86, 5.12, 0.29, 3.24)
     for (let i = 0; i < 19; i++)
       ball(g, '#8beaff', Math.cos(i * 2) * 3.25, 0.013, Math.sin(i * 2) * 3.41, 0.55, 0.028, 0.08)
@@ -629,6 +710,8 @@ export function district(scene, area, items, style) {
       p.rotation.y = -0.41
     p.scale.setScalar(s)
     furnish(p, area, id, dance, accent)
+    if (area !== 4 || id === 0)
+      shadow(p, 0, 0.018, 0, id === 0 ? 4.33 : 2.56, id === 0 ? 3.12 : 1.85, 0.87)
   }
   return {
     g,

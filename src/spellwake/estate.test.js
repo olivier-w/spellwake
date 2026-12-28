@@ -6,11 +6,16 @@ import { finish, clearModel } from './craft.js'
 import { expand } from './campaign.js'
 import { begin, cast, towers } from './game.js'
 
-// Only the radial glow texture needs a 2D drawing surface for this geometry test.
+// Stand in for the decoded texture atlas and glow canvas in geometry tests.
 const previous = globalThis.document
 globalThis.document ??= {
+  getElementById: () => ({ naturalWidth: 1024 }),
   createElement: () => ({
-    getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }),
+    getContext: () => ({
+      createRadialGradient: () => ({ addColorStop() {} }),
+      fillRect() {},
+      drawImage() {},
+    }),
   }),
 }
 afterAll(() => {

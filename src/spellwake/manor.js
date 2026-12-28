@@ -143,6 +143,17 @@ export const plots = [
 export function plotOf(tower) {
   return plots.findIndex((p) => tower >= p.start && tower < p.start + p.items.length)
 }
+export const gardenStyles = ['Jade', 'Amethyst', 'Amber']
+export function gardenStyle(home, area) {
+  // Old saves have one color for the whole estate.
+  return home.colors?.[area] ?? home.style ?? 0
+}
+export function recolor(home, area) {
+  if (!land(home, area).items.length) return false
+  home.colors ??= {}
+  home.colors[area] = (gardenStyle(home, area) + 1) % gardenStyles.length
+  return true
+}
 export function land(home, area) {
   const p = plots[area]
   const wins = home.grounds.filter((i) => plotOf(i) === area)
@@ -193,6 +204,20 @@ export function unlock(home, index) {
   if (!rooms[index] || home.rooms[index] || home.keys < cost) return false
   home.rooms[index] = slots.map(() => null)
   home.keys -= cost
+  return true
+}
+export function finishes(home, index) {
+  return home.finishes?.[index]?.slice() ?? [index, index]
+}
+export function redecorate(home, index, choices) {
+  if (
+    !home.rooms[index] ||
+    choices.length !== 2 ||
+    !choices.every((n) => Number.isInteger(n) && n >= 0 && n < 4)
+  )
+    return false
+  home.finishes ??= {}
+  home.finishes[index] = choices.slice()
   return true
 }
 export function place(home, index, id) {

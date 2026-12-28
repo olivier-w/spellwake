@@ -1,4 +1,7 @@
+import { landscapeBase, surface } from './surfaces.js'
 import {
+  canopy,
+  shadow,
   group,
   box,
   ball,
@@ -42,10 +45,13 @@ export function grounds(scene, n, style) {
     drum(p, gold, x, h, z, 0.36, 0.09)
     light(p, cream, x, h + 0.19, z, 0.3, 0.39, 0.3)
     cone(p, oak, x, h + 0.49, z, 0.48, 0.3)
+    for (const side of [-1, 1]) box(p, gold, x + side * 0.15, h + 0.2, z, 0.033, 0.46, 0.033)
     jewel(p, gold, x, h + 0.66, z, 0.14, 0.25)
     glow(p, x, h + 0.2, z, 1.15, '#ffc552', 0.53)
   }
   function tree(p, x, z, pink = false) {
+    shadow(p, x, 0.033, z, 3.21, 2.45)
+    canopy(p, x, 2.58, z, 1.5, pink)
     drum(p, oak, x, 1, z, 0.36, 2)
     for (const j of [-1, 1]) drum(p, oak, x + j * 0.33, 1.53, z, 0.19, 1.2, 0.19, 0, 0, -j * 0.74)
     around(8, 1, (u, v, a, i) => {
@@ -63,7 +69,7 @@ export function grounds(scene, n, style) {
       for (let j = 0; j < 3; j++)
         ball(p, pink ? '#ffe2ee' : '#f83d42', x + 1.4 * u, y - 0.3 + j * 0.19, z + 1.32 * v, 0.19)
     })
-    ball(p, pink ? '#ffbaca' : leaf, x, 2.82, z, 2.18, 1.9, 1.89)
+    ball(p, pink ? '#ffbaca' : leaf, x, 2.82, z, 2.01, 1.42, 1.81)
   }
   function flower(p, x, y, z, color) {
     around(5, 0.108, (u, v) => ball(p, color, x + u, y, z + v, 0.17, 0.12, 0.17))
@@ -74,6 +80,7 @@ export function grounds(scene, n, style) {
   drum(g, oak, 0, -0.23, 0, 9.55, 0.29)
   drum(g, gold, 0, -0.08, 0, 9.65, 0.08)
   drum(g, n ? '#338363' : '#564468', 0, -0.02, 0, 9.54, 0.08)
+  landscapeBase(g, 0, style, dance)
   around(32, 4.44, (x, z, a, i) => {
     box(g, i % 2 ? shade : stone, x, 0.04, z, 0.82, 0.16, 0.43, 0, a)
     if (i % 2) jewel(g, gold, x, -0.78, z, 0.29, 0.62, 0.29)
@@ -122,6 +129,7 @@ export function grounds(scene, n, style) {
   if (n >= 3) tree(part(3), -2.67, -1.51)
   if (n >= 4) {
     const p = part(4)
+    shadow(p, 1.28, 0.029, 0.64, 5.28, 5.17)
     for (const [col, r, y] of [
       [shade, 4.29, 0.15],
       [gold, 4.31, 0.22],
@@ -131,6 +139,10 @@ export function grounds(scene, n, style) {
     ]) {
       drum(p, col, 1.28, y, 0.64, r, y === 0.15 ? 0.3 : 0.093, r)
     }
+    const pool = surface(p, 10, 1.28, 0.37, 0.64, 3.61, 3.61, true)
+    pool.material.transparent = true
+    pool.material.opacity = style ? 0.41 : 0.89
+    pool.material.depthWrite = false
     around(24, 2, (x, z, a, i) =>
       box(p, i % 3 ? stone : cream, 1.28 + x, 0.345, 0.64 + z, 0.5, 0.11, 0.29, 0, a),
     )

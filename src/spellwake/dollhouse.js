@@ -1,9 +1,11 @@
+import { finishes, gardenStyle } from './manor.js'
 import { buildPlot } from './outdoors.js'
 import {
   PCFShadowMap,
   WebGLRenderer,
   Scene,
   OrthographicCamera,
+  PointLight,
   HemisphereLight,
   DirectionalLight,
   Vector3,
@@ -108,7 +110,10 @@ export function dollhouse(view, home, action) {
   let shadows = ''
   const fill = new DirectionalLight(0xb3ceff, 0.93)
   fill.position.set(4, 3, 2)
-  scene.add(sky, sun, fill)
+  const lamp = new PointLight(0xffab49, 0, 7, 1.65)
+  const rim = new DirectionalLight(0xb3deff, 1.42)
+  rim.position.set(4, 7, -6)
+  scene.add(sky, sun, fill, lamp, rim)
   const rooms = home.rooms.map((_, i) => {
     const room = chamber(scene, i)
     room.g.userData.room = i
@@ -154,16 +159,25 @@ export function dollhouse(view, home, action) {
     planted = -10
   function sync(preview) {
     if (index === 4) {
-      const key = [preview.area, preview.id, preview.full, home.grounds.length, home.style || 0].join('/')
+      const key = [
+        preview.area,
+        preview.id,
+        preview.full,
+        home.grounds.length,
+        gardenStyle(home, preview.area),
+      ].join('/')
       if (garden?.key !== key) {
+        if (garden?.area !== preview.area) rest()
         if (garden) clearModel(garden.g)
         garden = buildPlot(scene, home, preview.area, preview.id, preview.full)
         garden.key = key
-        rest()
+        garden.area = preview.area
       }
     }
     rooms.forEach((room, i) => {
-      const ids = i === index && preview ? preview : home.rooms[i]
+      room.finish(i === index && preview?.finishes ? preview.finishes : finishes(home, i))
+      const ids = i === index && Array.isArray(preview) ? preview : home.rooms[i]
+      room.furnished = !!ids
       for (let j = 0; j < 4; j++) {
         const id = ids?.[j]
         const before = room.items[j]
@@ -199,8 +213,8 @@ export function dollhouse(view, home, action) {
     dirty = true
   })
   function rest() {
-    yaw = index === null ? -0.044 : -0.147
-    pitch = index === null ? 0.105 : index === 4 ? 0.62 : 0.329
+    yaw = index === null ? -0.05 : index === 4 ? -0.36 : -0.24
+    pitch = index === null ? 0.13 : index === 4 ? 0.63 : 0.39
     zoom = 1
     pan = zero()
     velocity = zero()
@@ -322,15 +336,25 @@ export function dollhouse(view, home, action) {
     camera.updateMatrixWorld()
     const unlocked = unlock !== null && idle ? cap((time - unlock) / 1.05) : 1
     if (unlocked === 1) unlock = null
-    const night = !wide && index !== 4 && !home.rooms[index] ? 0 : settle(cap((unlocked - 0.21) / 0.57))
-    sky.intensity = 1.51 + night * 0.19
-    sun.intensity = 0.52 + night * 1.54
-    fill.intensity = 1.36 - night * 0.44
+    const night =
+      !wide && index !== 4 && !rooms[index].furnished ? 0 : settle(cap((unlocked - 0.21) / 0.57))
+    sky.intensity = 0.73 + night * 0.42
+    sun.intensity = 0.46 + night * 1.74
+    fill.intensity = 0.92 - night * 0.41
+    lamp.intensity = 0
+    if (rooms[index]) {
+      lamp.position.copy(rooms[index].g.position)
+      lamp.position.y += index === 3 ? 1.05 : 3.35
+      lamp.position.z = index === 3 ? -0.62 : 1.23
+      lamp.color.set([0xffb562, 0xffdf92, 0x9eddff, 0xff822b][index])
+      lamp.intensity =
+        night * (4.4 + (idle ? 0.35 * Math.sin(time * 4.5) + 0.18 * Math.sin(time * 7) : 0))
+    }
     outside.g.visible = wide || (opening < 0.32 && index !== 4)
     const clock = idle ? time : 0
     const spell = idle ? cap((time - magic) / 1.85) : 1
     if (outside.g.visible) {
-      outside.hand.rotation.z = -clock * 0.2
+      outside.tick(clock)
       stray.update(clock, idle)
     }
     dust.visible = idle
@@ -365,7 +389,7 @@ export function dollhouse(view, home, action) {
     for (const [i, r] of rooms.entries()) {
       const here = i === index
       r.g.visible = wide || here || (opening < 0.32 && index !== 4)
-      r.lock.visible = here && (!home.rooms[i] || unlock !== null)
+      r.lock.visible = here && (!r.furnished || unlock !== null)
       if (!r.g.visible) continue
       if (r.lock.visible) {
         const f = unlock === null ? 0 : unlocked
@@ -409,6 +433,7 @@ export function dollhouse(view, home, action) {
         g.position.set(...anchors[k])
         g.rotation.set(0, k === 0 ? 0.33 : 0, 0)
         g.scale.setScalar(1)
+        g.userData.tick?.(clock, energy)
         if (drop?.slot === k && here) {
           const lift = cap(fall / 0.235),
             land = cap((fall - 0.235) / 0.306),

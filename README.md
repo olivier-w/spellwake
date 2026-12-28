@@ -20,9 +20,9 @@ Link an item in a successful cast to keep it in your spellbook. Blasts do not co
 
 ## Starfall Manor
 
-Open **Manor** below the board. Tap a room to enter it. Drag to turn and tilt the house. Pinch or use the zoom buttons to look closer, then drag to pan. Tap the center button to reset the view. The square button hides the controls.
+Open **Manor** below the board. Tap a room to enter it. In a locked room, tap **Preview furnished room** to look inside without using a key. Drag to turn and tilt the house. Pinch or use the zoom buttons to look closer, then drag to pan. Tap the center button to reset the view. The square button hides the controls.
 
-Tap a bookcase, a plant, the telescope, or the fireplace. Tap a cat to pet it, or tap the floor to call it over. Tap **Decorate** to place a piece or tap a piece in the room to change it.
+Tap a bookcase, a plant, the telescope, or the fireplace. Tap a cat to pet it, or tap the floor to call it over. Tap **Decorate** to place a piece or tap a piece in the room to change it. Select **Style** to try wall and floor finishes. Tap **Save** to keep the combination for this room.
 
 Each tower win gives you a key until you have enough to open all four rooms. Choose the order. The first room costs one key. The others cost two, three, and four keys.
 
@@ -31,7 +31,7 @@ Each tower win gives you a key until you have enough to open all four rooms. Cho
 - To get a specific piece, preview it and tap **Find in**. Win that tower to get the piece. You can select one piece at a time.
 - Fill all four spots in a room to meet its cat. Tap the cat in a furnished room to bring it to the board.
 
-Open **Manor** and select **Grounds**. Each first win on levels 6 through 30 adds one permanent garden feature. You can play these levels in any order. Your fourth different win opens the pool. Tap the water to make the koi jump. Use the color button to switch between Jade, Amethyst, and Amber.
+Open **Manor** and select **Grounds**. Each first win on levels 6 through 30 adds one permanent garden feature. You can play these levels in any order. Your fourth different win opens the pool. Tap the water to make the koi jump. Use the color button to choose Jade, Amethyst, or Amber for each area. In an empty area, tap **Full preview** to see all its rewards.
 
 Use the arrows in **Grounds** to visit the other areas. Each level from 31 to 100 has its own permanent reward. Replays keep the same collection.
 

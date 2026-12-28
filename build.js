@@ -56,6 +56,7 @@ ${await read('src/spellwake/style.css')}
 <body>
 <div hidden id="relics">${sheets.join('')}</div>
 <div hidden id="lands">${lands.join('')}<img id="waypoints" alt="" src="${waypoints}"></div>
+<div hidden id="decor"><img id="materials" alt="" src="${await imageURL('src/spellwake/materials.webp')}"><img id="keepsakes" alt="" src="${await imageURL('src/spellwake/keepsakes.webp')}"><img id="valley" alt="" src="${await imageURL('src/spellwake/valley.webp')}"></div>
 <canvas id="world" aria-hidden="true"></canvas>
 <canvas id="breeze" aria-hidden="true"></canvas>
 <main id="stage"></main>

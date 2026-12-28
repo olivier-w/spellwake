@@ -1000,7 +1000,7 @@ board.onpointerup = (e) => {
   complete(path)
 }
 Promise.all(
-  [...sheets(), ...document.querySelectorAll('#lands img')].map((sheet) => sheet.decode()),
+  [...sheets(), ...document.querySelectorAll('#lands img, #decor img')].map((sheet) => sheet.decode()),
 ).then(
   () => {
     render()

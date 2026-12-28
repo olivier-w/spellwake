@@ -7,7 +7,7 @@ import {
   Box3,
   Vector3,
 } from 'three'
-import { plots, land } from './manor.js'
+import { plots, land, gardenStyle } from './manor.js'
 import { grounds } from './grounds.js'
 import { district } from './district.js'
 import { finish, clearModel } from './craft.js'
@@ -15,7 +15,7 @@ import { finish, clearModel } from './craft.js'
 export function buildPlot(scene, home, area, id, full = false) {
   const items = full ? plots[area].items.map((_, k) => k) : land(home, area).items
   if (id !== undefined && !items.includes(id)) items.push(id)
-  const style = home.style || 0
+  const style = gardenStyle(home, area)
   return area ? district(scene, area, items, style) : grounds(scene, items.length, style)
 }
 
@@ -23,14 +23,14 @@ export function buildPlot(scene, home, area, id, full = false) {
 let renderer
 const snapshots = new Map()
 export function souvenir(home, { area, id }) {
-  const key = [area, id, home.style || 0].join('/')
+  const key = [area, id, gardenStyle(home, area)].join('/')
   if (snapshots.has(key)) return snapshots.get(key)
   renderer ??= new WebGLRenderer({ alpha: true, antialias: true })
   renderer.setSize(192, 192, false)
   const scene = new Scene()
   const model = area
-    ? district(scene, area, [id], home.style || 0)
-    : grounds(scene, id + 1, home.style || 0)
+    ? district(scene, area, [id], gardenStyle(home, area))
+    : grounds(scene, id + 1, gardenStyle(home, area))
   finish()
   const obj = model.latest
   scene.add(obj)

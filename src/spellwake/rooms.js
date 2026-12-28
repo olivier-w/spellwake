@@ -19,49 +19,18 @@ import {
   umber,
   walnut,
 } from './craft.js'
+import { lining } from './surfaces.js'
+import { drawPlace } from './sky.js'
 import { random } from '../rules.js'
 const trim = '#bf643e'
 const walls = ['#9f4951', '#238271', '#49447f', '#ba5336']
 const colors = ['#c7404a', '#379a86', '#f7a93b', '#5a4cb2', '#429ccb', '#ede288']
 const sides = [-1, 1]
-function night() {
-  return draw(210, 352, (c) => {
-    const bg = c.createLinearGradient(0, 0, 0, 352)
-    ;['#141144', '#504ab6', '#f187af', '#ffce7a'].forEach((col, i) => bg.addColorStop(i / 3, col))
-    c.fillStyle = bg
-    c.fillRect(0, 0, 210, 352)
-    const rng = random(19)
-    c.fillStyle = '#fffcd2'
-    for (let i = 0; i < 67; i++) {
-      const x = rng() * 210,
-        y = rng() * 270,
-        r = 1 + 2 * rng() ** 5
-      c.fillRect(x - r, y - r, r * 2, r * 2)
-    }
-    c.shadowBlur = 17
-    c.shadowColor = '#fff9b4'
-    c.beginPath()
-    c.arc(61, 105, 34, 0, pi * 2)
-    c.fill()
-    c.shadowBlur = 0
-    for (let j = 0; j < 3; j++) {
-      c.fillStyle = ['#593974', '#302354', '#16132f'][j]
-      for (let i = 0; i < 17; i++) {
-        const x = i * 14,
-          y = 226 + j * 41 + rng() * 35
-        c.beginPath()
-        c.moveTo(x - 55, 352)
-        c.lineTo(x, y)
-        c.lineTo(x + 55, 352)
-        c.fill()
-      }
-    }
-  })
-}
-function pane(g, x, w) {
+function pane(g, x, w, index) {
   const z = -2.31
   box(g, umber, x, 2.8, z, w + 0.24, 3.47, 0.19)
-  decal(g, 'night', night, x, 2.8, z + 0.1, w, 3.27)
+  const page = index === 1 ? (x < 0 ? 1 : 10) : index === 2 ? (x < 0 ? 19 : 16) : 2
+  decal(g, 'view' + page, () => draw(444, 660, (c) => drawPlace(c, page)), x, 2.8, z + 0.1, w, 3.27)
   for (const s of sides) {
     box(g, gold, x + (s * w) / 2, 2.8, z + 0.14, 0.064, 3.36, 0.09)
     box(g, walnut, x, 2.8 + s * 1.18, z + 0.17, w, 0.085, 0.08)
@@ -95,9 +64,19 @@ function shelf(g, x, rng) {
       ball(g, gold, x + 0.32, y + 0.61, -1.827, 0.24)
     } else books(g, x - 0.87, y + 0.056, -1.856, rng, 13)
   }
+  for (const s of sides) {
+    box(g, gold, x + s * 0.983, 2.23, -1.555, 0.038, 4.33, 0.061)
+    for (const h of [0.16, 0.31, 4.19, 4.34]) box(g, trim, x + s * 0.98, h, -1.72, 0.24, 0.096, 0.48)
+  }
   for (const s of sides) box(g, oak, x + s * 0.992, 2.23, -1.9, 0.13, 4.44, 0.67)
   box(g, trim, x, 4.397, -1.89, 2.23, 0.16, 0.85)
   box(g, gold, x, 4.468, -1.89, 2.28, 0.046, 0.83)
+  box(g, walnut, x, 4.56, -1.86, 2.31, 0.134, 0.846)
+  for (let i = -5; i <= 5; i++) jewel(g, gold, x + i * 0.185, 4.53, -1.417, 0.102, 0.147, 0.066)
+  for (const side of sides) {
+    drum(g, oak, x + 0.706 * side, 4.699, -1.811, 0.28, 0.144)
+    ball(g, gold, x + 0.706 * side, 4.809, -1.811, 0.203)
+  }
 }
 function plant(g, x, y, z, s, rng) {
   const pot = group(g, x, y, z)
@@ -159,43 +138,12 @@ export function chamber(scene, index) {
   box(g, walnut, 0, -0.26, 0, 8, 0.46, 5.45)
   box(g, trim, 0, -0.49, 0, 8.12, 0.127, 5.56)
   box(g, gold, 0, -0.089, 0, 8.07, 0.074, 5.55)
-  for (let j = 0; j < 12; j++) {
-    let start = -3.93
-    for (let k = 0; k < 3; k++) {
-      const end = k === 2 ? 3.93 : -1.9 + k * 2.8 + rng()
-      const x = (start + end) / 2,
-        z = j * 0.438 - 2.41
-      box(
-        g,
-        ['#a85440', '#b75c44', '#c6774a', '#a74c32'][Math.floor(rng() * 4)],
-        x,
-        -0.034,
-        z,
-        end - start - 0.019,
-        0.06,
-        0.423,
-      )
-      for (const side of sides)
-        box(g, walnut, x + side * ((end - start) / 2 - 0.107), 0, z, 0.036, 0.01, 0.036)
-      start = end
-    }
+  box(g, oak, 0, -0.04, 0, 7.95, 0.07, 5.33)
+  for (const side of sides) {
+    box(g, gold, side * 3.75, 0.008, 0, 0.035, 0.012, 5.1)
+    box(g, gold, 0, 0.008, side * 2.46, 7.54, 0.012, 0.035)
   }
   box(g, wall, 0, 2.51, -2.565, 8, 5.1, 0.26)
-  for (let i = -19; i <= 19; i++) {
-    box(g, wall, i * 0.2, 2.58, -2.416, 0.053, 4.92, 0.065)
-    if (!(i % 2))
-      for (const h of [1.3, 2.03, 2.76, 3.49, 4.22])
-        jewel(
-          g,
-          index === 1 ? '#50b896' : '#d5845e',
-          i * 0.2,
-          h + (i % 4 ? 0.22 : 0),
-          -2.369,
-          0.089,
-          0.19,
-          0.032,
-        )
-  }
   box(g, walnut, 0, 0.48, -2.33, 8, 1, 0.19)
   for (let j = -9; j <= 9; j++) box(g, oak, j * 0.42, 0.49, -2.202, 0.36, 0.69, 0.11)
   for (const h of [0.095, 1, 4.91]) {
@@ -207,7 +155,6 @@ export function chamber(scene, index) {
     const side = group(g, 3.91 * s, 0, 0)
     wings.push(side)
     box(side, wall, 0, 2.485, 0, 0.178, 5.066, 5.24)
-    for (let j = 0; j < 13; j++) box(side, oak, -0.103 * s, 2.52, j * 0.411 - 2.43, 0.048, 4.94, 0.043)
     for (let j = 0; j < 4; j++) {
       box(side, oak, -0.135 * s, 0.54, j * 1.28 - 1.89, 0.11, 0.86, 1.12)
       jewel(side, gold, -0.195 * s, 2.5, j * 1.28 - 1.89, 0.085, 0.48, 0.26)
@@ -260,9 +207,9 @@ export function chamber(scene, index) {
     }
     plant(g, 3.37, 0, 1.69, 0.69, rng)
   } else {
-    pane(g, -2.45, 2.21)
+    pane(g, -2.45, 2.21, index)
     if (index === 3) shelf(g, 2.49, rng)
-    else pane(g, 2.45, 2.21)
+    else pane(g, 2.45, 2.21, index)
   }
   if (index === 1) {
     for (let j = 0; j < 15; j++) plant(g, -3.5 + j * 0.49, 0, -1.59, 0.4 + rng() * 0.63, rng)
@@ -353,6 +300,34 @@ export function chamber(scene, index) {
     for (let j = 0; j < 4; j++) glass(g, -0.72 + j * 0.49, 1.343, -1.912, j + 1)
   }
   for (const s of sides) candle(g, s * 1.626, 0.016, 2.05, s > 0 ? 0.427 : 0.672)
+  // Crown molding and ivy frame the open side of the room.
+  for (const side of sides) {
+    for (const y of [0.13, 4.72]) {
+      box(g, walnut, 3.72 * side, y, -2.14, 0.33, 0.244, 0.33)
+      jewel(g, gold, 3.72 * side, y, -1.955, 0.16, 0.25, 0.12)
+    }
+    box(g, walnut, 3.71 * side, 2.43, -2.18, 0.19, 4.92, 0.23)
+    box(g, gold, 3.71 * side, 2.43, -2.05, 0.03, 4.78, 0.057)
+    for (let i = 0; i < 7; i++) {
+      const h = 4.896 - i * 0.136
+      ball(
+        g,
+        index === 1 ? '#88b54b' : '#286151',
+        side * (3.655 + 0.118 * Math.sin(i * 3)),
+        h,
+        -1.818,
+        0.143,
+        0.328,
+        0.103,
+        0,
+        0,
+        side * 0.85 * Math.cos(i * 3),
+      )
+    }
+  }
+  box(g, walnut, 0, 4.969, -2.513, 8.12, 0.24, 0.74)
+  box(g, gold, 0, 4.878, -2.133, 8.13, 0.055, 0.047)
+  for (const side of sides) box(g, gold, 0, -0.28, side * 2.73, 7.82, 0.033, 0.046)
   function enchant(t) {
     const rise = Math.sin(pi * t) ** 2
     if (index === 0)
@@ -370,7 +345,7 @@ export function chamber(scene, index) {
     if (index === 2) charms[0].rotation.z = -1.07 + 0.88 * rise
     return rise
   }
-  return { g, wings, orbit, flames, enchant, items: [] }
+  return { g, finish: lining(g, wings, index), wings, orbit, flames, enchant, items: [] }
 }
 
 export function facade(scene) {
@@ -378,6 +353,8 @@ export function facade(scene) {
   const plum = '#38225b',
     berry = '#734398'
   const rng = random(942)
+  const wisps = []
+  const lanterns = []
   box(g, umber, 0, 10.925, 0, 16.81, 0.496, 5.87)
   box(g, gold, 0, 10.786, 0, 16.891, 0.097, 5.93)
   for (const s of sides) {
@@ -400,6 +377,34 @@ export function facade(scene) {
           )
     }
     drum(g, trim, 0, 13, 0, 0.37, 16.98, 0.37, 0, 0, pi / 2)
+    for (let j = 0; j < 7; j++) {
+      const cloud = glow(g, s * 3.85, 15, -1.51, 1, '#ccc3ff', 0.21)
+      wisps.push({ cloud, j, s })
+    }
+    for (let i = 0; i < 12; i++) {
+      const x = s * (1.87 + i * 0.552),
+        y = 11.15 - 0.38 * Math.sin(i * 0.28)
+      ball(g, '#14534f', x, y, 3.075, 0.756, 0.345, 0.389)
+      for (let k = 0; k < 3; k++)
+        ball(
+          g,
+          k === 0 ? '#227b58' : '#399855',
+          x + k * 0.15 * s,
+          y - 0.12 - 0.19 * Math.sin(i * k),
+          3.16,
+          0.235,
+          0.53,
+          0.18,
+          0,
+          0,
+          k - 1,
+        )
+      if (i % 2 === 0) {
+        const yy = y - 0.286
+        light(g, cream, x, yy, 3.29, 0.154)
+        lanterns.push(glow(g, x, yy, 3.41, 1.13, '#ffae38', 0.74))
+      } else ball(g, '#da637d', x, y, 3.3, 0.226)
+    }
     // Turrets and little brass finials.
     const x = s * 6.92
     drum(g, oak, x, 12.22, 2.03, 2.36, 2.2, 2.36)
@@ -414,6 +419,35 @@ export function facade(scene) {
     for (let k = 0; k < 4; k++) {
       const d = 3.38 - k * 0.68
       cone(g, k % 2 ? berry : plum, x, 13.85 + k * 0.696, 2.03, d, 2.09, d)
+      for (let j = 0; j < 14; j++) {
+        const a = (j * pi) / 7
+        const r = d * 0.47
+        ball(
+          g,
+          k % 2 ? '#6d3b91' : '#493071',
+          x + r * Math.sin(a),
+          12.957 + k * 0.696,
+          2.03 + r * Math.cos(a),
+          d * 0.247,
+          0.367,
+          0.265,
+          -0.44,
+          a,
+        )
+        if (!(j % 2))
+          jewel(
+            g,
+            gold,
+            x + (r + 0.134) * Math.sin(a),
+            12.959 + k * 0.696,
+            2.03 + (r + 0.134) * Math.cos(a),
+            0.123,
+            0.219,
+            0.135,
+            0,
+            a,
+          )
+      }
       drum(g, k === 0 ? gold : '#96629e', x, 12.83 + k * 0.696, 2.03, d, 0.088, d)
     }
     ball(g, gold, x, 16.946, 2.03, 0.359)
@@ -438,6 +472,38 @@ export function facade(scene) {
   drum(clock, walnut, 0, 0.28, 0.57, 3.287, 0.391, 3.287, pi / 2)
   drum(clock, '#223359', 0, 0.28, 0.798, 2.951, 0.181, 2.951, pi / 2)
   hoop(clock, gold, 0, 0.28, 0.891, 3.09)
+  hoop(clock, '#bf6b39', 0, 0.28, 0.926, 2.77, 2.77, 0.35)
+  for (let i = 0; i < 60; i++) {
+    const a = (i * pi) / 30
+    if (i % 5)
+      box(
+        clock,
+        '#fecc6c',
+        Math.sin(a) * 1.166,
+        0.28 + Math.cos(a) * 1.166,
+        0.92,
+        0.033,
+        0.091,
+        0.036,
+        0,
+        0,
+        -a,
+      )
+    if (i % 5 === 0)
+      jewel(
+        clock,
+        '#366987',
+        Math.sin(a) * 0.63,
+        0.28 + Math.cos(a) * 0.63,
+        0.904,
+        0.191,
+        0.87,
+        0.028,
+        0,
+        0,
+        -a,
+      )
+  }
   for (let i = 0; i < 12; i++) {
     const a = (i * pi) / 6
     jewel(
@@ -499,5 +565,23 @@ export function facade(scene) {
         )
     }
   }
-  return { g, hand }
+  box(g, gold, 0, -1.535, 0.55, 17.18, 0.095, 8.87)
+  for (let i = -10; i <= 10; i++) {
+    const x = i * 0.79
+    jewel(g, i % 2 ? '#65c6a8' : gold, x, -1.76, 4.76, 0.24, 0.38, 0.16)
+  }
+  return {
+    g,
+    tick(t) {
+      hand.rotation.z = -t * 0.2
+      for (const { cloud, s, j } of wisps) {
+        const f = (j / 7 + t * 0.235) % 1
+        cloud.position.x = s * 3.85 + f * (1.1 + 0.36 * Math.sin(t * 1.45 - j))
+        cloud.position.y = 15.04 + f * 2.86
+        cloud.material.opacity = 0.28 * (1 - f)
+        cloud.scale.setScalar(0.64 + 1.66 * f)
+      }
+      lanterns.forEach((m, i) => (m.material.opacity = 0.65 + 0.33 * Math.sin(i * 1.5 + t * 2.77)))
+    },
+  }
 }

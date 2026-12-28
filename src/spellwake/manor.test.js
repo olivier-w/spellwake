@@ -1,5 +1,9 @@
 import { test, expect } from 'bun:test'
 import {
+  finishes,
+  redecorate,
+  recolor,
+  gardenStyle,
   manorFor,
   collect,
   unlock,
@@ -108,4 +112,36 @@ test('Every order of opening rooms costs ten wins', () => {
   }
   check(manorFor(), [0, 1, 2, 3], 0)
   expect(orders).toBe(24)
+})
+test('Changing one room only saves the wall and floor on confirmation', () => {
+  const h = manorFor()
+  h.keys = 3
+  expect(redecorate(h, 1, [1, 2])).toBe(false)
+  unlock(h, 0)
+  unlock(h, 1)
+  h.items.push(0)
+  place(h, 1, 0)
+  const before = structuredClone(h)
+  const sample = finishes(h, 1)
+  sample[0] = 3
+  expect(h).toEqual(before)
+  expect(redecorate(h, 1, [9, 2])).toBe(false)
+  expect(redecorate(h, 1, sample)).toBe(true)
+  sample[0] = 0
+  const saved = manorFor({ manor: JSON.parse(JSON.stringify(h)) })
+  expect(finishes(saved, 1)).toEqual([3, 1])
+  expect(finishes(saved, 0)).toEqual([0, 0])
+  expect(saved.rooms).toEqual(before.rooms)
+  expect(saved.keys).toBe(before.keys)
+})
+test('Grounds inherit the old estate color until the player changes that plot', () => {
+  const h = manorFor()
+  h.style = 2
+  h.grounds.push(5, 32)
+  expect(recolor(h, 2)).toBe(false)
+  expect(gardenStyle(h, 0)).toBe(2)
+  expect(recolor(h, 0)).toBe(true)
+  expect(gardenStyle(h, 0)).toBe(0)
+  expect(gardenStyle(h, 1)).toBe(2)
+  expect(h.grounds).toEqual([5, 32])
 })

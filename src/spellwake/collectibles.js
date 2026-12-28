@@ -1,4 +1,5 @@
 import {
+  cushion,
   pi,
   group,
   box,
@@ -44,7 +45,8 @@ export function furniture(parent, id) {
       }
     box(g, lo, 0, 0.47, 0, 1.82, 0.24, 1.56)
     box(g, gold, 0, 0.4, 0, 1.86, 0.055, 1.58)
-    ball(g, mid, 0, 0.71, 0, 1.96, 0.57, 1.76)
+    cushion(g, mid, 0, 0.718, 0, 1.84, 0.52, 1.66)
+    cushion(g, gold, 0, 0.639, 0.004, 1.85, 0.046, 1.675)
     ball(g, lo, 0, 1.39, -0.62, 1.98, 2.06, 0.54)
     for (let i = -2; i <= 2; i++) {
       const x = i * 0.35
@@ -70,20 +72,99 @@ export function furniture(parent, id) {
       ball(g, mid, x, 1.09, 0.87, 0.35, 0.35, 0.1)
       ball(g, hi, x, 1.09, 0.935, 0.1)
     }
-    ball(g, hi, -0.17, 1.19, -0.05, 0.9, 0.76, 0.47, -0.2, 0.19, 0.25)
-    jewel(g, gold, -0.18, 1.2, 0.21, 0.22, 0.3, 0.075)
+    cushion(g, '#ffefc7', -0.17, 1.29, -0.012, 0.81, 0.75, 0.38, -0.17, 0.19, 0.25)
+    jewel(g, gold, -0.16, 1.3, 0.21, 0.22, 0.3, 0.075)
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 8; i++)
+        ball(
+          g,
+          gold,
+          side * 0.84 + 0.187 * Math.cos((i * pi) / 4),
+          1.09 + 0.187 * Math.sin((i * pi) / 4),
+          0.881,
+          0.046,
+        )
+      for (let j = 0; j < 4; j++) ball(g, gold, side * (0.11 + j * 0.18), 0.476, 0.789, 0.049)
+    }
+    if (t === 1 || t === 2) {
+      for (let j = -3; j <= 3; j++) {
+        const a = j * 0.32
+        const x = Math.sin(a) * 0.91
+        ball(
+          g,
+          t === 1 ? '#50d9e0' : '#66b831',
+          x,
+          1.98 + 0.235 * Math.cos(a * 2),
+          -0.422,
+          0.48,
+          0.88,
+          0.275,
+          0,
+          0,
+          -a,
+        )
+        ball(g, t === 1 ? cream : gold, x, 2.31 + 0.235 * Math.cos(a * 2), -0.344, 0.086)
+      }
+    }
+    if (t === 0 || t === 4) {
+      for (let j = -4; j <= 4; j++) {
+        const a = j * 0.29
+        const x = Math.sin(a) * 0.93,
+          y = 1.72 + Math.cos(a) * 0.76
+        ball(g, gold, x, y, -0.54, 0.34, 0.16, 0.22, 0, 0, -a)
+        if (t === 4 || !(j % 2))
+          jewel(
+            g,
+            t === 0 ? gold : hi,
+            x * 1.1,
+            y + 0.2,
+            -0.55,
+            0.19,
+            t === 4 ? 0.64 : 0.35,
+            0.19,
+            0,
+            0,
+            -a,
+          )
+      }
+      jewel(g, lo, 0, 2.58, -0.395, 0.18, 0.27, 0.12)
+    }
   }
   if (slot === 1) {
     box(g, umber, 0, 0, 0, 2.1, 1.65, 0.16)
     box(g, gold, 0, 0, 0.09, 2.04, 1.59, 0.1)
     decal(g, 'art' + id, () => textile(id), 0, 0, 0.146, 2.04, 1.59)
+    for (const s of [-1, 1]) {
+      box(g, oak, 0, s * 0.789, 0.167, 2.16, 0.14, 0.14)
+      box(g, gold, 0, s * 0.74, 0.24, 2.06, 0.041, 0.04)
+      box(g, gold, s * 1.02, 0, 0.17, 0.112, 1.69, 0.136)
+      box(g, umber, s * 0.957, 0, 0.201, 0.025, 1.45, 0.049)
+      box(g, gold, s * 0.296, 1.054, 0.036, 0.032, 0.779, 0.028, 0, 0, s * 0.881)
+    }
     for (const x of [-0.98, 0.98]) for (const y of [-0.76, 0.76]) jewel(g, cream, x, y, 0.19, 0.14)
     jewel(g, gold, 0, 0.89, 0.07, 0.36, 0.36, 0.22)
   }
   if (slot === 2) {
     drum(g, walnut, 0, 0.065, 0, 0.88, 0.13, 0.88)
     drum(g, gold, 0, 0.15, 0, 0.82, 0.08, 0.82)
+    const orbit = group(g, 0, 0.81, 0)
+    for (let k = 0; k < 7; k++) {
+      const a = (k * pi * 2) / 7
+      light(orbit, cream, 0.69 * Math.sin(a), 0.43 * Math.sin(a * 3), 0.69 * Math.cos(a), 0.051)
+      jewel(g, gold, 0.41 * Math.sin(a), 0.186, 0.41 * Math.cos(a), 0.098, 0.172, 0.089)
+    }
+    g.userData.tick = (clock, pulse) => {
+      orbit.rotation.y = clock * 0.67 + pulse * 2.8
+      orbit.position.y = 0.89 + 0.12 * Math.sin(2 * clock) + pulse * 0.37
+    }
     if (t === 0) {
+      hoop(g, gold, 0.462, 0.518, 0, 0.44, 0.525, 0.61)
+      ball(g, gold, -0.471, 0.618, 0, 0.184, 0.638, 0.173, 0, 0, 0.448)
+      ball(g, gold, -0.611, 0.887, 0, 0.27, 0.19, 0.196)
+      cone(g, cream, -0.775, 0.88, 0, 0.124, 0.206, 0.12, 0, 0, pi / 2)
+      ball(g, umber, -0.628, 0.91, 0.093, 0.066)
+      for (let j = 0; j < 3; j++)
+        ball(g, '#c23c22', -0.453 + j * 0.111, 0.392, 0.219, 0.146, 0.42, 0.153, 0, 0, 0.55)
       vase(g, gold, 0, 0.32, 0, 0.97, 0.3, 0.97)
       for (let i = -1; i <= 1; i++)
         ball(g, i ? '#ff7825' : cream, i * 0.19, 0.76, 0, 0.3, i ? 0.71 : 1.13, 0.33, 0, 0, -i * 0.24)
@@ -91,6 +172,7 @@ export function furniture(parent, id) {
       ball(g, mid, 0, 0.73, 0, 1.09)
       hoop(g, gold, 0, 0.73, 0, 1.31, 1.31, 1.31, 1.25, 0, 0.27)
       light(g, cream, -0.23, 1.02, 0.39, 0.19)
+      jewel(g, gold, 0.561, 0.823, 0.216, 0.19, 0.331, 0.125)
       ball(g, hi, 0.18, 0.55, 0.48, 0.16)
     } else if (t === 2) {
       vase(g, '#ffb853', 0, 0.54, 0, 0.84, 0.76, 0.81)
@@ -124,7 +206,12 @@ export function furniture(parent, id) {
   }
   if (slot === 3) {
     shadow(g, 0, -0.006, 0, 6.6, 3.45)
-    drum(g, lo, 0, 0, 0, 5.55, 0.04, 2.48)
+    box(g, lo, 0, 0, 0, 5.94, 0.04, 2.82)
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 27; i++)
+        box(g, cream, side * 3.026, 0, i * 0.1 - 1.3, 0.24, 0.018, 0.043, 0, 0.09 * Math.cos(i))
+      box(g, gold, 0, 0.024, side * 1.414, 6, 0.01, 0.043)
+    }
     decal(g, 'rug' + id, () => textile(id), 0, 0.025, 0, 6.03, 2.85, true)
   }
   return g
@@ -149,8 +236,19 @@ export function kitten(parent, i, x, y, z) {
     ball(body, milk, side * 0.19, 0.12, 0.32, 0.29, 0.22, 0.32)
     cone(head, fur, side * 0.39, 0.38, 0.018, 0.52, 0.66, 0.44, 0, 0, -side * 0.31)
     cone(head, '#f6818b', side * 0.41, 0.39, 0.11, 0.31, 0.44, 0.31, 0, 0, -side * 0.31)
-    ball(eyes, ink, side * 0.226, 0, 0.414, 0.188, 0.229, 0.097)
-    ball(eyes, '#fffbea', side * 0.226 - 0.029, 0.053, 0.464, 0.068)
+    ball(
+      eyes,
+      ['#ad62f8', '#94c826', '#238ce7', '#88cb45'][i],
+      side * 0.226,
+      0,
+      0.419,
+      0.224,
+      0.26,
+      0.123,
+    )
+    ball(eyes, ink, side * 0.226, 0.016, 0.447, 0.17, 0.214, 0.095)
+    light(eyes, '#fffbea', side * 0.226 - 0.029, 0.053, 0.492, 0.068)
+    light(eyes, cream, side * 0.226 + 0.046, -0.024, 0.49, 0.031)
     ball(head, '#ff9281', side * 0.34, -0.124, 0.357, 0.135, 0.064, 0.056)
     ball(head, milk, side * 0.071, -0.119, 0.44, 0.189, 0.145, 0.072)
     for (let j = 0; j < 2; j++)

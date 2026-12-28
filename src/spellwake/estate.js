@@ -1,4 +1,9 @@
 import {
+  finishes,
+  redecorate,
+  gardenStyles,
+  gardenStyle,
+  recolor,
   plots,
   land,
   rooms,
@@ -14,13 +19,11 @@ import {
 } from './manor.js'
 import { icon } from './interior.js'
 import { dollhouse } from './dollhouse.js'
-import { sky } from './sky.js'
 import { towers } from './game.js'
 
 export const keyIcon =
   '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="7.5" cy="7.5" r="5"/><path d="M11 11l10 10m-2-2 3-3m-7-1 2-2"/></svg>'
-const padlock =
-  '<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></svg>'
+const padlock = '<i class="padlock" aria-hidden="true"></i>'
 const picture = (id) => '<img src="' + icon(id) + '" alt="">'
 export function prize(loot) {
   return (
@@ -38,12 +41,11 @@ export function estate(home, save, play, seek) {
   document.body.append(el)
   const get = (selector) => el.querySelector(selector)
   el.innerHTML =
-    '<canvas class="night"></canvas><div class="estate-head"></div><div id="tour"><canvas aria-label="Drag to turn. Pinch to zoom."></canvas><div class="signs"></div></div><div class="lens"><button aria-label="Zoom out">−</button><button aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg></button><button aria-label="Zoom in">+</button><button aria-label="Hide controls" class="expand"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div><button class="collapse" aria-label="Show controls"><svg viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></svg></button><div class="panel"></div>'
+    '<div class="night"></div><div class="estate-head"></div><div id="tour"><canvas aria-label="Drag to turn. Pinch to zoom."></canvas><div class="signs"></div></div><div class="lens"><button aria-label="Zoom out">−</button><button aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg></button><button aria-label="Zoom in">+</button><button aria-label="Hide controls" class="expand"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div><button class="collapse" aria-label="Show controls"><svg viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></svg></button><div class="panel"></div>'
+  el.style.setProperty('--keepsakes', 'url(' + document.getElementById('keepsakes').src + ')')
   const panel = get('.panel')
   const tour = get('#tour')
-  window.addEventListener('resize', () => {
-    if (el.open) backdrop()
-  })
+  get('.night').style.backgroundImage = 'url(' + document.querySelector('#valley').src + ')'
   const labels = get('.signs')
   let area = 0,
     fromMap = false
@@ -124,8 +126,7 @@ export function estate(home, save, play, seek) {
       name +
       '</h2><b aria-label="' +
       home.keys +
-      ' keys">' +
-      keyIcon +
+      ' keys"><i class="key" aria-hidden="true"></i>' +
       home.keys +
       '</b>'
     click('.return', back)
@@ -133,18 +134,11 @@ export function estate(home, save, play, seek) {
     panel.classList.toggle('editing', edit)
     panel.scrollTop = 0
   }
-  let lastSky
-  function backdrop() {
-    lastSky = roomIndex === 4 && area ? plots[area].start : 0
-    sky(get('.night'), lastSky, false)
-  }
   function show(preview, effect) {
     if (!el.open) {
       el.showModal()
-      backdrop()
       world ??= dollhouse(tour, home, action)
     }
-    if (lastSky !== (roomIndex === 4 && area ? plots[area].start : 0)) backdrop()
     world.change(roomIndex, editing, preview, effect)
     get('#estate-title').focus({ preventScroll: true })
   }
@@ -198,11 +192,10 @@ export function estate(home, save, play, seek) {
     const target =
       selected !== undefined && preview ? selected : plot.start + (area && preview ? id : next)
     const name = plot.items[id ?? items.at(-1)]
-    const styles = ['Jade', 'Amethyst', 'Amber']
     const prize = plot.items[area && preview ? id : area ? next : count]
     panel.innerHTML = `<div class="plot-select"><button class="prev" aria-label="Previous grounds">‹</button><b>${full ? 'Full preview' : preview ? 'Preview · ' + name : count + ' / ' + plot.items.length + (name ? ' · ' + name : '')}</b><button class="next" aria-label="Next grounds">›</button></div>
     <div class="actions pair"><button class="grow">${next < 0 ? (fromMap ? 'Return to map' : 'Back to game') : preview ? 'Play level ' + (target + 1) : 'Earn ' + prize}</button>
-    <button class="style">${fromMap ? (next < 0 ? 'Map' : full ? 'One reward' : 'Full preview') : preview ? 'My grounds' : count ? styles[home.style || 0] + ' ↻' : 'Preview'}</button></div>`
+    <button class="style">${fromMap ? (next < 0 ? 'Map' : full ? 'One reward' : 'Full preview') : full || preview ? 'My grounds' : count ? gardenStyles[gardenStyle(home, area)] + ' ↻' : 'Full preview'}</button></div>`
     if (fromMap && next < 0) {
       get('.style').hidden = true
       get('.grow').style.gridColumn = '1 / -1'
@@ -211,7 +204,7 @@ export function estate(home, save, play, seek) {
       area = (area + dir + plots.length) % plots.length
       const other = land(home, area)
       const missing = plots[area].items.findIndex((_, i) => !other.items.includes(i))
-      garden(false, (fromMap || !other.items.length) && missing >= 0 ? missing : undefined)
+      garden(false, fromMap && missing >= 0 ? missing : undefined, undefined, !fromMap && full)
     }
     click('.prev', () => switchPlot(-1))
     click('.next', () => switchPlot(1))
@@ -224,15 +217,15 @@ export function estate(home, save, play, seek) {
         if (next < 0) return close()
         return garden(false, id, selected, !full)
       }
-      if (preview) return garden()
-      if (!count) return garden(false, 0)
-      home.style = ((home.style || 0) + 1) % styles.length
+      if (full || preview) return garden()
+      if (!count) return garden(false, undefined, undefined, true)
+      recolor(home, area)
       save()
       garden()
     })
     show({ area, id, full }, reveal ? 'grow' : null)
   }
-  function explore(i, effect) {
+  function explore(i, effect, preview = false) {
     header(i)
     const room = home.rooms[i],
       cost = roomCost(home)
@@ -258,7 +251,9 @@ export function estate(home, save, play, seek) {
             ' · ' +
             room.filter((v) => v !== null).length +
             '/4'
-        : padlock + ' Locked') +
+        : '<button class="furnish">' +
+          (preview ? 'Exit preview' : 'Preview furnished room') +
+          '</button>') +
       '</div><div class="actions wander">' +
       main +
       '<button class="prev" aria-label="Previous room">‹</button><button class="next" aria-label="Next room">›</button></div>'
@@ -277,7 +272,8 @@ export function estate(home, save, play, seek) {
           },
           'purr',
         )
-    } else
+    } else {
+      click('.furnish', () => explore(i, null, !preview))
       click(
         '.unlock',
         () => {
@@ -287,7 +283,97 @@ export function estate(home, save, play, seek) {
         },
         'unlock',
       )
-    show(null, effect)
+    }
+    const set = [0, 2, 3, 4][i]
+    show(preview ? slots.map((_, slot) => set * 4 + slot) : null, effect)
+  }
+  function tabs(room, slot) {
+    return (
+      '<div class="places">' +
+      [...slots, 'Style']
+        .map(
+          (s, k) =>
+            '<button data-slot="' +
+            k +
+            '" aria-pressed="' +
+            (slot === k) +
+            '">' +
+            s +
+            (k < 4 && room[k] !== null ? ' ✓' : '') +
+            '</button>',
+        )
+        .join('') +
+      '</div>'
+    )
+  }
+  function selectSlot(i) {
+    for (const [k, b] of panel.querySelectorAll('[data-slot]').entries()) {
+      b.onclick = () => {
+        play('tap')
+        focus = null
+        if (k === 4) design(i)
+        else visit(i, k)
+      }
+    }
+  }
+  function design(i) {
+    header(i, true)
+    const choices = finishes(home, i)
+    const names = [
+      ['Crimson oak', 'Ivy', 'Constellations', 'Brick'],
+      ['Parquet', 'Terracotta', 'Sapphire marble', 'Honey oak'],
+    ]
+    panel.innerHTML =
+      tabs(home.rooms[i], 4) +
+      names
+        .map(
+          (row, k) =>
+            '<div class="samples" role="group" aria-label="' +
+            (k ? 'Floor' : 'Walls') +
+            '"><b>' +
+            (k ? 'Floor' : 'Walls') +
+            '</b>' +
+            row
+              .map(
+                (name, j) =>
+                  '<button aria-label="' +
+                  name +
+                  '" aria-pressed="' +
+                  (j === choices[k]) +
+                  '" style="background-position:' +
+                  (j * 100) / 3 +
+                  '% ' +
+                  (k * 100) / 3 +
+                  '%"></button>',
+              )
+              .join('') +
+            '</div>',
+        )
+        .join('') +
+      '<div class="actions pair"><button class="save-style">Save</button><button class="cancel-style">Cancel</button></div>'
+    panel.style.setProperty('--materials', 'url(' + document.getElementById('materials').src + ')')
+    selectSlot(i)
+    for (const [k, row] of panel.querySelectorAll('.samples').entries()) {
+      const buttons = row.querySelectorAll('button')
+      for (const [j, button] of buttons.entries())
+        button.onclick = () => {
+          play('tap')
+          choices[k] = j
+          for (const b of buttons) b.setAttribute('aria-pressed', b === button)
+          world.change(i, true, { finishes: choices })
+        }
+    }
+    click(
+      '.save-style',
+      () => {
+        redecorate(home, i, choices)
+        save()
+        explore(i)
+      },
+      'place',
+    )
+    click('.cancel-style', () => explore(i))
+    show({ finishes: choices })
   }
   function visit(i, slot = null, selected = null, effect) {
     header(i, true)
@@ -338,21 +424,7 @@ export function estate(home, save, play, seek) {
           room.filter((v) => v !== null).length +
           '/4') +
       '</div>' +
-      '<div class="places">' +
-      slots
-        .map(
-          (s, k) =>
-            '<button data-slot="' +
-            k +
-            '" aria-pressed="' +
-            (slot === k) +
-            '">' +
-            s +
-            (room[k] !== null ? ' ✓' : '') +
-            '</button>',
-        )
-        .join('') +
-      '</div>' +
+      tabs(room, slot) +
       '<div class="pieces">' +
       choices
         .map(
@@ -361,6 +433,7 @@ export function estate(home, save, play, seek) {
             n +
             '" aria-label="' +
             treasures[n] +
+            (!home.items.includes(n) ? ' · Locked' : '') +
             '" aria-pressed="' +
             (id === n) +
             '">' +
@@ -379,12 +452,7 @@ export function estate(home, save, play, seek) {
       (equipped ? '<button class="remove">Remove</button>' : '') +
       '<button class="done">Done</button></div></div>'
     show(preview, effect)
-    slots.forEach((_, k) =>
-      click('[data-slot="' + k + '"]', () => {
-        focus = null
-        visit(i, k)
-      }),
-    )
+    selectSlot(i)
     choices.forEach((n) => click('[data-piece="' + n + '"]', () => visit(i, slot, n)))
     if (pet)
       click(

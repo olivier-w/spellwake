@@ -810,6 +810,8 @@ body #estate[open] {
   isolation: isolate;
 }
 #estate .night {
+  background-size: cover;
+  background-position: 50% 36%;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -821,7 +823,7 @@ body #estate[open] {
   content: '';
   inset: 0;
   z-index: -1;
-  background: linear-gradient(#12082c77, transparent 24%, #25105222 62%, #110929bf 84%, #0e0722);
+  background: linear-gradient(#12082c33, transparent 26%, #25105216 65%, #1109299c 84%, #0e0722e0);
 }
 .estate-head,
 .panel,
@@ -992,6 +994,13 @@ body #estate[open] {
 .resident img {
   width: 40px;
 }
+.furnish {
+  min-height: 44px;
+  font-weight: 800;
+  color: #ffe093;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .companion {
   display: flex;
   align-items: center;
@@ -1025,12 +1034,38 @@ body #estate[open] {
   position: relative;
   font-size: clamp(11px, 3.4vw, 14px);
 }
+.places button {
+  font-size: clamp(11px, 3.1vw, 14px);
+}
 .places button[aria-pressed='true'] {
   background: #ffe096;
   color: #452043;
 }
+.panel.editing:has(.samples) {
+  padding-top: 12px;
+}
+.samples {
+  display: grid;
+  grid-template-columns: 1.2fr repeat(4, 1fr);
+  gap: 7px;
+  align-items: center;
+  margin-block: 10px;
+  font-size: 14px;
+}
+.samples button {
+  background-image: var(--materials);
+  background-size: 400% 400%;
+  border: 2px solid #72517e;
+  border-radius: 12px;
+  height: clamp(44px, 7dvh, 62px);
+  box-shadow: inset 0 2px 8px #130b1f87;
+}
+.samples button[aria-pressed='true'] {
+  border-color: #ffea9e;
+  box-shadow: 0 0 10px #ffb85a7a;
+}
 .pieces button {
-  background: #1a1038;
+  background: radial-gradient(ellipse at 50% 75%, #755085, #352345 65%, #1a1038);
   border: 1px solid #967bb152;
   aspect-ratio: 1;
 }
@@ -1039,11 +1074,19 @@ body #estate[open] {
   background: #794061;
 }
 .pieces img {
+  padding: 3px;
+  filter: drop-shadow(0 3px 2px #160b26a1);
   display: block;
   width: 100%;
   pointer-events: none;
 }
-.pieces svg,
+.estate-head .key {
+  display: block;
+  width: 24px;
+  height: 24px;
+  background: var(--keepsakes) 100% 66.667%/400% 400%;
+}
+.pieces .padlock,
 .pieces b {
   position: absolute;
   bottom: -2px;
@@ -1054,6 +1097,11 @@ body #estate[open] {
   height: 21px;
   padding: 3px;
   color: #ffdc89;
+}
+.pieces .padlock {
+  background: #251535 var(--keepsakes) 66.667% 66.667%/400% 400% content-box;
+  border: 1px solid #422856;
+  padding: 1px;
 }
 .piece-name {
   margin-top: 12px;
