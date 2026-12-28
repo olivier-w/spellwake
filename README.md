@@ -51,13 +51,30 @@ Your manor, grounds, cats, and collection stay with you when a new night starts.
 - **Storm**. Trigger a charm to clear clouds in its column. Link five for a free strike. Clouds move right after each cast.
 - **Dawn**. Match the symbols from left to right. A chain of six fills the next symbol if no group matches.
 
-## New chapters
+## Shape spells and trails
 
-- **Firefly vale, 6–10**. Catch moving fireflies and paint the path. End a chain in a row with a lantern. For the bells, follow the numbers from left to right. Each number gives the minimum chain length.
-- **The ice road, 11–15**. Hit each ice crystal twice. Link five items to crack an extra crystal. Aim at columns in Beacon.
-- **Mirror coast, 16–20**. Each link in Prism and Undertow clears its reflection. Watch for a second wave of targets. In Drift, the fireflies reverse direction after each cast.
-- **Sky islands, 21–25**. Aim at rows and columns in turn in Zenith. Glacier reflects each link across the middle row. A chain of five in Aether clears the last row you touch.
-- **The last eclipse, 26–30**. Watch the mirror change direction in Veil. To finish Eclipse, ring the bells, catch eight fireflies, then match five symbols before time runs out.
+Link four or more tiles of one symbol. Rotate or flip the shape to fit the board.
+
+- A straight line clears the full line.
+- An L blasts the tiles around its corner.
+- A zigzag strikes up to three more tiles of that symbol.
+- Close a loop by dragging back to the first tile. This clears every matching symbol.
+
+Link seven or more tiles in one drag to charge the next cast. Start that cast on the symbol you want to clear across the board. A canceled drag keeps the charge.
+
+Each chapter has four symbols and a trail color. Earn gold stars on three different levels in a chapter to unlock its color. Select the color on the win screen or open **Spellbook → Shape spells & trails**. The unlocked colors stay with your manor.
+
+## New objectives
+
+| First level | Goal | How to play |
+| --- | --- | --- |
+| 7 | Runes | Draw the shapes in order. Finish in one cast per rune for a gold star. |
+| 12 | Trail | Clear the flag for two steps. Link five for one more step. |
+| 14 | Targets | Aim with the last two links or stop on a target. |
+| 15 | Guardian | Hit the moving guardian. Later fights reward a specific first or last symbol. |
+| 16 | Pairs | Switch symbols after two matches. Each additional pair rings a bell. |
+| 19 | Baskets | Drag through the items you need. Blasts do not fill baskets. |
+| 21 | Seals | Clear a key, then clear the lock with the same number on a later cast. |
 
 Levels 31–100 add three new effects. The wheel clears a second tile a quarter turn clockwise from each link. A burst clears the tiles around the last link in a chain of five or more. A cross clears the row and column of the last link in a chain of six or more. Tap the book to check the rule for each level.
 

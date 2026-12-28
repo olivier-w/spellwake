@@ -1,3 +1,4 @@
+import { relic, sets } from './relics.js'
 import { surface, circle, gradient, grain } from '../landscape.js'
 import { random } from '../rules.js'
 export const palette = ['#ff5772', '#00d6a2', '#ffb329', '#9873ff']
@@ -55,7 +56,7 @@ function hat(c) {
   star(164, 177, 8, '#e5d3ff')
   star(206, 89, 16, '#ffa700')
 }
-export function itemTexture(id) {
+export function itemTexture(id, chapter = 0) {
   const c = surface(384)
   c.scale(1.5, 1.5)
   const { path, g, dot, star } = draw(c)
@@ -74,7 +75,9 @@ export function itemTexture(id) {
   c.translate(128, 128)
   c.rotate([0.23, 0.18, -0.12, -0.13][id])
   c.translate(-128, -128)
-  if (id === 0) {
+  const name = sets[chapter][id]
+  if (name !== sets[0][id]) relic(c, id, name, draw)
+  else if (id === 0) {
     path(
       'M98 91 L98 70 L158 70 L158 91 A68 65 0 1 1 98 91',
       g(70, 212, '#fff4ed', '#ffbdc2', '#fb7794'),
@@ -143,63 +146,4 @@ export function itemTexture(id) {
   } else hat(c)
   grain(c, random(id), 6)
   return c.canvas
-}
-
-export function wizard(excited = false) {
-  const c = surface(360)
-  c.scale(360 / 256, 360 / 256)
-  const { path, g, dot, star } = draw(c)
-  const outline = '#251743'
-  path(
-    'M29 225 Q31 176 71 165 L182 164 Q220 181 225 227 Q119 265 29 225',
-    g(160, 239, '#8974ff', '#4434b1'),
-    outline,
-    6,
-  )
-  path(
-    'M59 123 Q20 166 63 182 L51 192 Q95 222 113 218 L104 234 Q173 240 209 183 L191 183 Q220 136 183 117Z',
-    g(119, 220, '#a49ce4', '#fffce9', '#cac2ed'),
-    outline,
-    6,
-  )
-  path(
-    'M69 130 Q65 91 128 91 Q185 87 189 126 C194 185 73 191 69 130',
-    g(108, 162, '#eb855e', '#ffca89', '#ec7352'),
-    outline,
-    4,
-  )
-  if (excited) {
-    star(96, 138, 15, outline)
-    star(158, 138, 15, outline)
-    star(96, 138, 10, '#fff483')
-    star(158, 138, 10, '#fff483')
-  } else {
-    dot(96, 138, 9, outline)
-    dot(158, 138, 9, outline)
-    dot(94, 135, 3.5, 'white')
-    dot(156, 135, 3.5, 'white')
-  }
-  dot(128, 174, 15, '#6d2948')
-  path(
-    'M128 157 Q101 141 86 163 Q79 175 63 171 Q91 206 129 170 Q163 201 192 169 Q177 175 164 158 Q148 144 128 157',
-    '#fffbe5',
-    '#ad796d',
-    2,
-  )
-  path('M108 158 Q111 142 128 143 Q147 143 147 158 C147 178 105 178 108 158', '#ff9a67', '#cb5143', 3)
-  c.save()
-  c.translate(-23, -24)
-  c.scale(1.13, 0.71)
-  hat(c)
-  c.restore()
-  path(
-    'M53 95 Q139 117 205 76 Q250 76 249 100 Q243 124 197 119 Q111 108 58 128 Q23 136 7 119 Q7 102 53 95',
-    g(79, 131, '#9c73ff', '#6641e2', '#3d2486'),
-    outline,
-    5,
-  )
-  path('M65 105 Q150 120 205 83 Q144 132 65 105', '#dac3ff')
-  star(38, 115, 12, '#fff3b0')
-  star(190, 100, 9, '#fffac1')
-  return c.canvas.toDataURL()
 }

@@ -1,3 +1,5 @@
+import { adventure, startTrial, prepare, resolveTrial, trialStar } from './adventures.js'
+import { closed, thread, motif, figure, pathPower, arrow } from './weaving.js'
 import { random, range, trace, bloomHint, runLength } from '../rules.js'
 
 import { extension, expand, resolveNew, modeOf, drift } from './campaign.js'
@@ -49,13 +51,17 @@ const original = [
   },
 ]
 const modes = ['energy', 'tide', 'vine', 'storm', 'spell']
-export const towers = [
+const legacy = [
   ...original.map((t, i) => ({ ...t, mode: modes[i], moves: 15 })),
   ...extension.map((t, i) => {
     const starLength = i < 25 ? 6 + Math.floor(i / 8) : 7 + Math.floor((i - 25) / 25)
     return { ...t, starLength, quest: 'Make a chain of ' + starLength }
   }),
 ]
+export const towers = legacy.map((t, i) => adventure(t, i + 1))
+export function extend(s, path, i) {
+  return thread(s, path, i, towers[s.tower].mode === 'duet')
+}
 export const charms = ['', 'Gale', 'Nova', 'Time']
 const oldTargets = [75, 85, 95, 105, 120]
 function mission(tower, seed) {
@@ -78,6 +84,7 @@ function mission(tower, seed) {
   return {
     marks,
     spell,
+    ...startTrial(t, seed),
     step: 0,
     thorns: ['vine', 'ice'].includes(t.mode) ? marks : [],
     ...(t.seconds ? { remaining: t.seconds * 1000, started: false } : {}),
@@ -86,6 +93,35 @@ function mission(tower, seed) {
 
 // Retain the player's tower, board and equivalent progress from the spark-only game.
 export function upgrade(s) {
+  const t = towers[s.tower]
+  if (t.plan && !s.trial) {
+    const prev = legacy[s.tower]
+    const done =
+      prev.encore || ['spell', 'chain', 'crown', 'tide'].includes(prev.mode)
+        ? s.step
+        : prev.target - s.marks.length
+    const fraction = Math.min(1, done / prev.target)
+    const migrated = {
+      ...s,
+      ...startTrial(t, s.seed),
+      thorns: [],
+      board: s.board.slice(),
+      step: Math.floor(fraction * t.target),
+    }
+    if (t.mode === 'aim') migrated.marks = migrated.marks.slice(migrated.step)
+    if (t.mode === 'vault') migrated.marks = migrated.marks.slice(2 * migrated.step)
+    if (t.mode === 'gather') {
+      let filled = migrated.step
+      migrated.baskets = t.plan.map((n) => {
+        const amount = Math.min(filled, n)
+        filled -= amount
+        return n - amount
+      })
+    }
+    if (s.moves > 0) migrated.moves = Math.max(s.moves, Math.ceil(t.moves * (1 - fraction)))
+    prepare(t, migrated, migrated.board, random(s.seed))
+    return migrated
+  }
   if (s.marks) return s
   const next = { ...s, ...mission(s.tower, s.seed) }
   if (s.tower === 0) return next
@@ -104,7 +140,11 @@ export function upgrade(s) {
 
 export function progress(s) {
   if (s.tower === 0) return s.energy
-  if (towers[s.tower].encore || ['spell', 'tide', 'crown', 'chain'].includes(towers[s.tower].mode))
+  if (
+    towers[s.tower].plan ||
+    towers[s.tower].encore ||
+    ['spell', 'tide', 'crown', 'chain'].includes(towers[s.tower].mode)
+  )
     return s.step
   return towers[s.tower].target - s.marks.length
 }
@@ -162,14 +202,16 @@ export function begin(tower = 0, seed = Math.floor(Math.random() * 4294967296)) 
     tower === 0
       ? [0, 0, 1, 2, 3, 1, 0, 2, 2, 1, 3, 1, 0, 1, 1, 3, 3, 2, 0, 3, 2, 1, 2, 3, 0]
       : range(25).map(() => Math.floor(rng() * 4))
-  if (!bloomHint(board)) board[0] = board[1] = board[2]
+  const initial = mission(tower, seed)
+  prepare(towers[tower], initial, board, rng)
+  if (towers[tower].mode !== 'duet' && !bloomHint(board)) board[0] = board[1] = board[2]
   const bonuses = range(25).fill(0)
-  const chain = bloomHint(board)
+  const chain = bloomHint(board) ?? [0, 1]
   bonuses[tower === 0 ? 6 : chain[1]] = 1
   bonuses[tower === 0 ? 17 : (chain[1] + 11) % 25] = 2
   if (tower >= 2) bonuses[(chain[1] + 8) % 25] = 3
   return {
-    ...mission(tower, seed),
+    ...initial,
     tower,
     seed,
     board,
@@ -194,13 +236,24 @@ export function status(s) {
 
 // Only full groups cast. Each bonus can fire once, including those in the blast.
 export function preview(s, path) {
-  const tail = runLength(s.board, path)
-  const links = tail < 3 ? path.slice(0, -tail) : path
+  const t = towers[s.tower]
+  const loop = closed(path)
+  const open = loop ? path.slice(0, -1) : path
+  const tail = runLength(s.board, open)
+  const links = tail < (t.mode === 'duet' ? 2 : 3) ? open.slice(0, -tail) : open
   const count = links.length
   if (!count) return null
   const groups = links.filter((i, k) => s.board[i] !== s.board[links[k - 1]]).map((i) => s.board[i])
-  const t = towers[s.tower]
+  const shape = groups.length === 1 ? figure(links, loop) : null
+  const ray = t.mode === 'aim' ? arrow(links) : []
   const cleared = expand(t, s, links)
+  let pivot = links.at(-1)
+  if (shape || s.charged) {
+    const power = pathPower(s, links, shape)
+    pivot = power.pivot
+    for (const i of power.extras) if (!cleared.includes(i)) cleared.push(i)
+  }
+  for (const i of ray) if (!cleared.includes(i)) cleared.push(i)
   const magic = []
   let time = 0
   for (const i of cleared) {
@@ -218,7 +271,9 @@ export function preview(s, path) {
     }
   }
   const points = cleared.length + Math.floor((count - 2) ** 2 * 0.45)
-  const objective = resolve(s, links, cleared, magic, groups)
+  const objective = t.plan
+    ? resolveTrial(t, s, links, cleared, groups, shape, ray)
+    : resolve(s, links, cleared, magic, groups)
   if (t.encore) {
     objective.step = s.step + s.marks.length - objective.marks.length
     if (!objective.marks.length && objective.step < t.target) {
@@ -229,16 +284,31 @@ export function preview(s, path) {
   const gain =
     s.tower === 0
       ? points
-      : t.encore || ['spell', 'chain', 'crown', 'tide'].includes(t.mode)
+      : t.plan || t.encore || ['spell', 'chain', 'crown', 'tide'].includes(t.mode)
         ? objective.step - s.step
         : s.marks.length - objective.marks.length
-  const star =
-    s.tower >= 5
+  const star = t.plan
+    ? trialStar(t, gain, groups, objective, s)
+    : s.tower >= 5
       ? count >= t.starLength
       : [count >= 6, groups.length >= 2, s.triggered + magic.length >= 4, magic.length >= 2, count >= 9][
           s.tower
         ]
-  return { cleared, magic, points, count, time, star, objective, gain }
+  return {
+    cleared,
+    magic,
+    points,
+    count,
+    time,
+    star,
+    objective,
+    gain,
+    shape,
+    ray,
+    pivot,
+    links,
+    charged: !!s.charged,
+  }
 }
 
 export function cast(s, path) {
@@ -269,7 +339,9 @@ export function cast(s, path) {
       drops[i] = holes
     }
   }
-  if (!bloomHint(board)) {
+  const before = board.slice()
+  prepare(towers[s.tower], hit.objective, board, rng)
+  if (!bloomHint(board) && towers[s.tower].mode !== 'duet') {
     const i = fresh[0]
     board[i] = board[i + 5] = board[i + 10]
   }
@@ -289,8 +361,11 @@ export function cast(s, path) {
     ...hit,
     drops,
     spawn,
+    changed: range(25).filter((i) => board[i] !== before[i] && !fresh.includes(i)),
     state: {
       ...s,
+      charged: count >= 7,
+      ...(s.trial ? { baskets: hit.objective.baskets, locks: hit.objective.locks } : {}),
       board,
       bonuses,
       seed: Math.floor(rng() * 4294967296),
@@ -310,6 +385,11 @@ export function cast(s, path) {
 }
 
 export function hint(s) {
+  const t = towers[s.tower]
+  if (t.mode === 'sigil' && s.step < t.target) {
+    const requested = motif(s.board, t.sequence[s.step])
+    if (requested) return requested
+  }
   let best = 0,
     result
   function visit(path) {
@@ -329,9 +409,9 @@ export function hint(s) {
       best = score
       result = path
     }
-    if (path.length >= 6) return
+    if (path.length >= (t.mode === 'duet' ? 4 : 6) || closed(path)) return
     for (let i = 0; i < 25; i++) {
-      const next = trace(s.board, path, i)
+      const next = t.mode === 'duet' ? extend(s, path, i) : trace(s.board, path, i)
       if (next.length > path.length) visit(next)
     }
   }

@@ -396,6 +396,7 @@ export function vertical(t, s) {
 export function drift(t, s, i, mode) {
   const direction = t.twist === 'shift' && s.turn % 2 ? -1 : 1
   if (mode === 'storm') return i - (i % 5) + (((i % 5) + direction + 5) % 5)
+  if (i === 12) return i
   const path = inner.includes(i) ? inner : halo
   return path[(path.indexOf(i) + path.length + direction) % path.length]
 }

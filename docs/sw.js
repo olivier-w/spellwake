@@ -1,6 +1,6 @@
 const root = self.registration.scope
 const cacheName = 'spellwake-' + root
-const assets = ['index.html', 'icon.png', 'manifest.webmanifest'].map(name => root + name)
+const assets = ['index.html', 'icon.png', 'wizard-192.png', 'apple-touch-icon.png', 'manifest.webmanifest'].map(name => root + name)
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)))

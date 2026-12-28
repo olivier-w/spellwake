@@ -22,17 +22,23 @@ const licenses = await Promise.all(
     read('node_modules/' + name + '/LICENSE'),
   ),
 )
+const imageURL = async (path) => {
+  const file = Bun.file(path)
+  return `data:${file.type};base64,${Buffer.from(await file.bytes()).toString('base64')}`
+}
+const localIcon = `<link rel="icon" href="${await imageURL('docs/wizard-192.png')}">`
 const html = `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101131">
 <title>Spellwake</title>
-<link rel="icon" href="data:,">
+${localIcon}
 <style>
 @font-face{font-family:Fraunces;src:url(data:font/woff2;base64,${fraunces});font-weight:100 900}
 @font-face{font-family:DM;src:url(data:font/woff2;base64,${sans});font-weight:100 900}
 ${await read('src/spellwake/style.css')}
+#mage { background-image: url('${await imageURL('src/spellwake/wizard.webp')}') }
 </style>
 <body>
 <canvas id="world" aria-hidden="true"></canvas>
@@ -49,9 +55,9 @@ await Bun.write('Spellwake.html', html)
 await Bun.write('Pocket Puzzles.html', html)
 const page = html
   .replace(
-    '<link rel="icon" href="data:,">',
-    `<link rel="icon" href="./icon.png">
-<link rel="apple-touch-icon" href="./icon.png">
+    localIcon,
+    `<link rel="icon" type="image/png" sizes="192x192" href="./wizard-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.webmanifest">`,
   )
   .replace(
@@ -65,14 +71,27 @@ if ('serviceWorker' in navigator) {
 await Bun.write('docs/index.html', page)
 console.log('Built Spellwake.html')
 if (process.argv.includes('serve')) {
+  const files = new Set([
+    'index.html',
+    'sw.js',
+    'manifest.webmanifest',
+    'apple-touch-icon.png',
+    'wizard-192.png',
+    'icon.png',
+  ])
   const server = Bun.serve({
     hostname: process.argv.includes('--lan') ? '0.0.0.0' : '127.0.0.1',
     port: process.argv.includes('--lan') ? 4322 : 4321,
     fetch(request) {
       const path = new URL(request.url).pathname
-      if (path !== '/' && path !== '/index.html') return new Response(null, { status: 404 })
-      return new Response(Bun.file('Pocket Puzzles.html'), {
-        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' },
+      const name = path === '/' ? 'index.html' : path.slice(1)
+      if (!files.has(name)) return new Response(null, { status: 404 })
+      const file = Bun.file('docs/' + name)
+      return new Response(file, {
+        headers: {
+          'Content-Type': name === 'manifest.webmanifest' ? 'application/manifest+json' : file.type,
+          'Cache-Control': 'no-cache',
+        },
       })
     },
   })

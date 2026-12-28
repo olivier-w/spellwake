@@ -1,6 +1,6 @@
 // A single overlay keeps the particle count independent of the number of cleared tiles.
 export function nova(tray, [x, y], count) {
-  const rank = count >= 12 ? 3 : count >= 8 ? 2 : 1
+  const rank = count >= 10 ? 3 : count >= 7 ? 2 : 1
   const layer = document.createElement('canvas')
   layer.width = layer.height = 840
   layer.className = 'nova'
@@ -34,7 +34,7 @@ export function nova(tray, [x, y], count) {
       const r = reach * (102 + rank * 67 - i * 33)
       c.globalAlpha = (1 - t) ** 2
       c.lineWidth = (1 - t) * 9
-      c.strokeStyle = i === 0 ? '#fffbd3' : '#ffcf4e'
+      c.strokeStyle = i === 0 ? '#fffbd3' : i === 1 ? '#78fff9' : '#e6a4ff'
       c.beginPath()
       c.arc(0, 0, r, 0, 2 * Math.PI)
       c.stroke()

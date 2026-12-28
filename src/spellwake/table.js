@@ -1,3 +1,6 @@
+import { towers } from './game.js'
+import { trialMarkers } from './trials.js'
+import { shapes } from './weaving.js'
 import {
   Mesh,
   MeshBasicMaterial,
@@ -14,7 +17,7 @@ import { drawMarkers } from './marks.js'
 
 const clamp = (x) => Math.min(1, Math.max(0, x))
 const points = range(25).map((i) => center(i, 5).map((v) => v * 1000))
-export function table(el) {
+export function table(el, color) {
   const scene = new Scene(),
     camera = new OrthographicCamera(0, 1, 1, 0, 0.01, 10)
   camera.position.z = 4
@@ -30,6 +33,7 @@ export function table(el) {
     map.colorSpace = SRGBColorSpace
     return new MeshBasicMaterial({ map, vertexColors: true })
   })
+  let current = 0
   const meshes = range(25).map(() => {
     const m = new Mesh(geo, paints[0])
     scene.add(m)
@@ -78,12 +82,22 @@ export function table(el) {
       drop = 1,
       drops = [],
       spawn = [],
+      changed = [],
       intro = 1,
       shake = [],
       recoil = 0,
       previous,
     } = {},
   ) {
+    const chapter = Math.floor(s.tower / 5)
+    const stroke = shapes[hit?.shape]?.color ?? (hit?.count >= 7 ? '#2af5ee' : color())
+    if (current !== chapter) {
+      current = chapter
+      for (const [id, material] of paints.entries()) {
+        material.map.image = itemTexture(id, chapter)
+        material.map.needsUpdate = true
+      }
+    }
     pen.clearRect(0, 0, 1000, 1000)
     const affected = previous ? [] : hit?.cleared || []
     for (let i = 0; i < 25; i++) {
@@ -91,6 +105,7 @@ export function table(el) {
       const [cx, cy] = points[i]
       const selected = path.includes(i)
       const j = affected.indexOf(i)
+      const transform = changed.includes(i) ? Math.sin(drop * Math.PI) : 0
       const pop = j < 0 || !remove ? 0 : clamp((remove - (0.32 * j) / affected.length) / 0.68)
       const f = drops[i] ? clamp((drop - (i % 5) * 0.028) / 0.888) : 1
       const descent = f < 0.74 ? (f / 0.74) ** 2 : 1 + 0.032 * Math.sin(((f - 0.74) / 0.26) * Math.PI)
@@ -98,7 +113,8 @@ export function table(el) {
       const x = cx + (shake.includes(i) ? recoil * 13 : 0)
       const a = clamp(intro * 1.56 - i * 0.022)
       let size = (1 - pop ** 1.75) * (0.79 + 0.21 * (1 - (1 - a) ** 3))
-      if (selected) size *= 0.926
+      if (selected) size *= i === path.at(-1) ? 1.025 : 0.912
+      if (transform) size *= 1 - 0.21 * transform
       if (spawn.includes(i)) size *= 1 + 0.048 * Math.sin(f * Math.PI)
       p.visible = size > 0.005
       p.material = paints[s.board[i]]
@@ -106,17 +122,23 @@ export function table(el) {
       p.scale.setScalar(size / 5)
       p.rotation.set(
         0.205 + (selected ? 0.092 : 0) + (1 - a) * 0.57 + pop * 0.59,
-        (i % 2 ? 1 : -1) * pop * 0.56,
+        (i % 2 ? 1 : -1) * (pop * 0.56 + transform * 1.24),
         0,
       )
+      if (transform) {
+        pen.fillStyle = 'rgba(155,255,244,' + transform * 0.4 + ')'
+        pen.beginPath()
+        pen.roundRect(cx - 87, cy - 87, 174, 174, 26)
+        pen.fill()
+      }
       if (s.bonuses[i] && size > 0.02) charm(x, y, s.bonuses[i], size)
       if ((selected || j >= 0) && !remove) {
         const r = selected ? 86 : 91
         pen.beginPath()
         pen.roundRect(x - r, y - r - (selected ? 7 : 2), 2 * r, 2 * r - 3, 28)
         pen.lineWidth = selected ? 10 : 7
-        pen.strokeStyle = j < 0 ? '#9b7dea' : selected ? '#ff9f15' : '#fd56b5'
-        pen.shadowColor = j < 0 ? '#9177fd' : '#ffb926'
+        pen.strokeStyle = j < 0 ? '#9b7dea' : selected ? stroke : s.charged ? '#2ae9f6' : '#fd56b5'
+        pen.shadowColor = j < 0 ? '#9177fd' : stroke
         pen.shadowBlur = 14
         pen.stroke()
         pen.shadowBlur = 0
@@ -129,7 +151,8 @@ export function table(el) {
         pen.stroke()
       }
     }
-    drawMarkers(pen, s, hit, remove, drop, previous)
+    if (towers[s.tower].plan) trialMarkers(pen, towers[s.tower], s, hit, remove, drop, previous)
+    else drawMarkers(pen, s, hit, remove, drop, previous)
     if (path.length > 1 && !remove) {
       pen.lineJoin = 'round'
       pen.lineCap = 'round'
@@ -137,7 +160,7 @@ export function table(el) {
       for (const i of path) pen.lineTo(points[i][0], points[i][1] - 6)
       for (const [color, w] of [
         ['#8b401487', 27],
-        ['#ffb523', 19],
+        [stroke, 19],
         ['#ffffd2', 10],
       ]) {
         pen.lineWidth = w
@@ -151,7 +174,7 @@ export function table(el) {
         pen.fillStyle = '#fffec1'
         pen.fill()
         pen.lineWidth = 4
-        pen.strokeStyle = '#ffaf22'
+        pen.strokeStyle = stroke
         pen.stroke()
       }
     }

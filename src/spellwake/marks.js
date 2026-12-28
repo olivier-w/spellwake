@@ -91,8 +91,8 @@ export function objectiveIcons() {
     return c.canvas.toDataURL()
   })
 }
-export function glyphs() {
-  return [0, 1, 2, 3].map((i) => itemTexture(i).toDataURL())
+export function glyphs(chapter = 0) {
+  return [0, 1, 2, 3].map((i) => itemTexture(i, chapter).toDataURL())
 }
 export function drawMarkers(c, s, hit, remove, drop, previous) {
   if (!s.marks.length && !previous?.marks.length) return
