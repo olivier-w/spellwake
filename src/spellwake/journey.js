@@ -1,6 +1,3 @@
-import { circle, poly, haze, gradient, pine, grain } from '../landscape.js'
-import { random } from '../rules.js'
-
 const worlds = [
   ['#091e38', '#127476', '#a2ec9e', '#0b3846', '#041f30', '#fff590'],
   ['#151040', '#496bba', '#b7faff', '#48488d', '#141737', '#94fffa'],
@@ -23,146 +20,318 @@ const worlds = [
   ['#100931', '#47308f', '#ff9cb3', '#4f2170', '#110c30', '#ffe4a0'],
 ]
 export const atlasColors = [['#120c38', '#584794', '#ffb395', '#473678', '#151038', '#ffe890'], ...worlds]
-export function journey(c, w, tower, won) {
-  const region = Math.floor(tower / 5) - 1
-  const chapter = [0, 1, 2, 3, 4, 0, 3, 0, 3, 0, 0, 2, 2, 0, 1, 1, 4, 3, 4][region]
-  const part = tower % 5
-  const rng = random(200 + tower)
-  const [top, middle, edge, hill, dark, glint] = worlds[region]
-  c.fillStyle = gradient(c, 0, 1000, top, middle, won ? '#fff6af' : edge, hill, dark)
-  c.fillRect(0, 0, w, 1000)
-  const narrow = w < 860
-  const x = w * (part % 2 ? 0.81 : 0.19)
-  const y = narrow ? 56 + part * 11 : 180 + part * 24
-  const r = (narrow ? 32 : 72) + part * 4
-  haze(c, x, y, 4 * r, glint + '88')
-  for (let i = 0; i < w * 0.52; i++) {
-    const a = w * rng(),
-      b = 520 * rng(),
-      d = 0.4 + 2 * rng() ** 6
-    circle(c, a, b, d, '#fff4dfbb')
-    if (d > 1.8) poly(c, [a - d * 3, b, a, b - d * 5, a + d * 3, b, a, b + d * 5], glint)
-  }
-  if (chapter === 1) {
-    for (let i = 0; i < w; i += 2) {
-      const bottom = 194 + 76 * Math.sin(i * 0.011 + part) + 39 * Math.sin(i * 0.03)
-      c.fillStyle = gradient(c, bottom - 280, bottom, '#7bdfff00', '#71f5e344', '#8dfffa00')
-      c.fillRect(i, bottom - 280, 2, 280)
-    }
-  }
-  circle(c, x, y, r, glint)
-  if (!won) {
-    if (chapter === 4) circle(c, x + r * (0.7 - part * 0.17), y - r * 0.04, r * 0.96, top)
-    else circle(c, x + r * (0.34 + part * 0.25), y - r * 0.33, r * 0.85, top)
-  }
-  if (chapter >= 3) {
-    c.strokeStyle = glint + '90'
-    c.lineWidth = 1.6
-    for (const a of [1.31, 1.43]) {
-      c.beginPath()
-      c.ellipse(x, y, r * a, r * a * (chapter === 3 ? 0.25 : 1), -0.4, 0, Math.PI * 2)
-      c.stroke()
-    }
-  }
-  function spire(x, y, h) {
-    poly(
-      c,
-      [x - h * 0.12, y, x - h * 0.09, y - h * 0.69, x + h * 0.09, y - h * 0.69, x + h * 0.12, y],
-      dark,
-    )
-    poly(c, [x - h * 0.15, y - h * 0.68, x, y - h, x + h * 0.15, y - h * 0.68], hill)
-    for (let i = 0; i < 3; i++) circle(c, x, y - h * (0.6 - i * 0.15), 0.028 * h, glint)
-    circle(c, x, y - h, 0.017 * h, glint)
-  }
-  for (let k = 0; k < 3; k++) {
-    const base = 550 + k * 111
-    for (let a = -200; a < w + 200; a += 104) {
-      const h = 75 + 210 * rng()
-      poly(
-        c,
-        [a - 204, base, a, base - h, a + 240, base],
-        gradient(c, base - h, base, k === 2 ? hill : middle, dark),
-      )
-      if (chapter === 1)
-        poly(
-          c,
-          [
-            a,
-            base - h,
-            a + 105,
-            base - h * 0.56,
-            a + 33,
-            base - h * 0.73,
-            a + 21,
-            base - h * 0.65,
-            a - 16,
-            base - h * 0.83,
-            a - 65,
-            base - h * 0.68,
-          ],
-          edge,
-        )
-      if (k === 1 && rng() > 0.55) spire(a, base - h + 15, h * 0.83)
-    }
-  }
-  if (chapter === 2) {
-    c.fillStyle = gradient(c, 584, 1000, edge, middle, dark)
-    c.fillRect(0, 584, w, 416)
-    for (let i = 0; i < w * 1.4; i++) {
-      const b = 586 + rng() * 413,
-        a = rng() * w
-      c.fillStyle = Math.abs(a - x) < rng() * 70 ? glint + 'bb' : '#9bcbff70'
-      c.fillRect(a, b, 3 + rng() * 46, 1 + rng() * 2)
-    }
-  }
-  if (chapter === 3 || chapter === 4) {
-    for (let i = 0; i < 8; i++) {
-      const a = rng() * w,
-        b = i < 2 ? 180 + i * 83 : 345 + rng() * 564,
-        d = 32 + rng() * 68
-      poly(c, [a - d, b, a - d * 0.4, b + d * 0.57, a + d * 0.2, b + d, a + d, b], dark)
-      poly(c, [a - d, b, a, b - d * 0.15, a + d, b, a, b + d * 0.14], hill)
-      spire(a, b, d * 1.45)
-      if (chapter === 3) poly(c, [a - 9, b, a + 2, b, a, b + 2 * d, a - 5, b + d], edge + 'bb')
-    }
-  }
-  if (chapter === 0 || chapter === 1) {
-    for (let i = 0; i < w / 11; i++) {
-      const a = rng() * w
-      pine(c, a, 1040, (100 + 450 * Math.abs(a / w - 0.5)) * (0.6 + rng()), i < w / 22 ? hill : dark, rng)
-    }
-  }
-  for (const sign of [-1, 1]) {
-    c.save()
-    if (sign === 1) {
-      c.translate(w, 0)
-      c.scale(-1, 1)
-    }
-    if (chapter === 0)
-      for (let i = 0; i < 39; i++) {
-        const a = rng() * 165
-        circle(c, a, rng() * 224 - a * 1.46, 18 + rng() * 41, i < 19 ? hill : dark)
-      }
-    for (let i = 0; i < 16; i++) {
-      const a = rng() * Math.min(w * 0.45, 320)
-      const h = (1 - a / w) * (45 + rng() * 202)
-      if (chapter === 1 || chapter === 4) {
-        poly(
-          c,
-          [a - 31, 1000, a - 12, 1000 - h * 0.72, a + 12, 1000 - h, a + 35, 1000 - h * 0.8, a + 49, 1000],
-          gradient(c, 1000 - h, 1000, chapter === 1 ? edge : middle, hill, dark),
-        )
-        poly(c, [a - 31, 1000, a + 12, 1000 - h, a + 8, 1000], dark + '92')
-      } else circle(c, a, 1025 + rng() * 50, h * 0.54, dark)
-    }
-    c.restore()
-  }
-  for (let i = 0; i < w * 0.17; i++) {
-    const a = rng() * w,
-      b = 760 + rng() * 250
-    const size = 1 + rng() ** 3 * 3
-    haze(c, a, b, size * 5, glint + '66')
-    circle(c, a, b, size, glint)
-  }
-  grain(c, rng, 8)
-}
+
+// Coordinates refer to one portrait in the landscape sheet, 444 by 887.
+// Waterfalls run from the lip to the pool. Reflections stay on the water.
+export const places = [
+  {
+    weather: 'starlight',
+    lights: [
+      [247, 222],
+      [246, 259],
+      [98, 397],
+      [400, 483],
+      [407, 548],
+      [108, 527],
+    ],
+    falls: [
+      [309, 290, 65, 29],
+      [260, 400, 53, 25],
+      [338, 766, 58, 46],
+    ],
+    pools: [
+      [235, 680, 86, 24],
+      [363, 846, 95, 28],
+    ],
+    flight: [4, 112, 110, 42],
+  },
+  {
+    weather: 'fireflies',
+    lights: [
+      [199, 127],
+      [321, 182],
+      [174, 363],
+      [89, 441],
+      [426, 486],
+      [74, 638],
+      [407, 401],
+    ],
+    falls: [
+      [291, 476, 34, 43],
+      [173, 586, 39, 36],
+    ],
+    pools: [
+      [283, 662, 103, 41],
+      [215, 795, 55, 39],
+    ],
+  },
+  {
+    weather: 'snow',
+    lights: [
+      [264, 202],
+      [75, 482],
+      [72, 614],
+      [375, 366],
+      [403, 700],
+    ],
+    falls: [[209, 287, 78, 38]],
+    pools: [
+      [234, 557, 113, 94],
+      [195, 824, 124, 29],
+    ],
+    aurora: true,
+  },
+  {
+    weather: 'sea',
+    lights: [
+      [192, 53],
+      [167, 300],
+      [377, 246],
+    ],
+    beam: [192, 53],
+    pools: [
+      [348, 482, 92, 121],
+      [191, 613, 81, 55],
+    ],
+    boat: [258, 520, 65, 43],
+  },
+  {
+    weather: 'petals',
+    flight: [6, 338, 317, 62],
+    lights: [
+      [53, 524],
+      [138, 215],
+      [296, 636],
+    ],
+    falls: [
+      [226, 287, 106, 26],
+      [202, 299, 75, 14],
+      [362, 484, 105, 20],
+    ],
+    mist: 545,
+  },
+  {
+    weather: 'eclipse',
+    lights: [
+      [271, 176],
+      [91, 483],
+      [277, 695],
+    ],
+    falls: [
+      [301, 248, 70, 19],
+      [297, 329, 71, 15],
+      [373, 569, 45, 18],
+    ],
+    pools: [
+      [299, 647, 99, 35],
+      [340, 843, 66, 41],
+    ],
+    mist: 399,
+  },
+  {
+    weather: 'pollen',
+    flight: [4, 346, 111, 45],
+    smoke: [369, 152],
+    lights: [
+      [205, 575],
+      [294, 121],
+    ],
+    sun: [84, 24],
+  },
+  {
+    weather: 'petals',
+    mist: 359,
+    lights: [
+      [69, 520],
+      [365, 536],
+      [363, 102],
+    ],
+    falls: [
+      [317, 407, 80, 30],
+      [254, 691, 24, 30],
+    ],
+    pools: [[226, 738, 95, 22]],
+  },
+  {
+    weather: 'wheat',
+    lights: [
+      [177, 425],
+      [93, 445],
+    ],
+    sun: [65, 24],
+    falls: [[348, 555, 36, 27]],
+    pools: [[393, 628, 42, 40]],
+    flight: [6, 217, 76, 51],
+    smoke: [132, 148],
+  },
+  {
+    weather: 'leaves',
+    mill: [305, 122, 108],
+    lights: [
+      [132, 270],
+      [104, 530],
+      [306, 193],
+      [350, 316],
+      [278, 320],
+      [205, 344],
+    ],
+    sun: [132, 270],
+    falls: [[285, 588, 39, 64]],
+    pools: [
+      [320, 668, 60, 18],
+      [396, 703, 59, 15],
+    ],
+    smoke: [207, 261],
+  },
+  {
+    weather: 'petals',
+    lights: [
+      [89, 526],
+      [342, 207],
+      [285, 210],
+    ],
+    sun: [138, 74],
+    falls: [
+      [239, 521, 21, 64],
+      [242, 541, 24, 80],
+    ],
+    mist: 332,
+  },
+  {
+    weather: 'bees',
+    lights: [
+      [253, 264],
+      [141, 457],
+      [273, 169],
+      [309, 681],
+    ],
+    sun: [392, 23],
+    falls: [
+      [313, 329, 108, 43],
+      [241, 472, 55, 48],
+      [211, 558, 51, 33],
+    ],
+    pools: [[264, 647, 79, 31]],
+  },
+  {
+    weather: 'lanterns',
+    lights: [
+      [275, 91],
+      [177, 341],
+      [65, 280],
+      [402, 639],
+      [220, 797],
+      [93, 217],
+    ],
+    beam: [275, 91],
+    pools: [
+      [308, 476, 105, 80],
+      [263, 571, 64, 34],
+    ],
+  },
+  {
+    weather: 'sea',
+    sun: [362, 20],
+    lights: [
+      [78, 703],
+      [150, 751],
+    ],
+    pools: [
+      [227, 480, 148, 84],
+      [266, 618, 111, 43],
+    ],
+    boat: [271, 513, 77, 53],
+    falls: [[280, 255, 65, 13]],
+  },
+  {
+    weather: 'heather',
+    smoke: [56, 246],
+    sun: [152, 116],
+    lights: [
+      [80, 327],
+      [299, 93],
+    ],
+    mist: 269,
+    falls: [
+      [316, 481, 28, 27],
+      [177, 602, 22, 34],
+    ],
+    pools: [[150, 647, 66, 16]],
+  },
+  {
+    weather: 'snow',
+    lights: [
+      [267, 179],
+      [267, 107],
+    ],
+    mist: 249,
+    flight: [4, 123, 164, 47],
+    sun: [335, 40],
+  },
+  {
+    weather: 'prisms',
+    lights: [
+      [91, 368],
+      [238, 153],
+      [72, 450],
+      [379, 501],
+      [70, 735],
+    ],
+    falls: [
+      [192, 296, 99, 23],
+      [231, 321, 77, 13],
+    ],
+    pools: [
+      [252, 577, 127, 95],
+      [254, 745, 67, 56],
+    ],
+  },
+  {
+    weather: 'embers',
+    lights: [
+      [235, 134],
+      [242, 300],
+      [395, 432],
+      [366, 811],
+      [68, 330],
+    ],
+    smoke: [288, 60],
+    falls: [
+      [266, 359, 56, 23],
+      [200, 478, 40, 50],
+      [410, 227, 69, 21],
+    ],
+    pools: [[314, 591, 72, 35]],
+  },
+  {
+    weather: 'petals',
+    lights: [
+      [218, 180],
+      [24, 429],
+      [391, 419],
+    ],
+    sun: [380, 23],
+    falls: [
+      [242, 354, 32, 41],
+      [288, 428, 51, 90],
+      [237, 540, 18, 68],
+    ],
+    pools: [[209, 634, 74, 52]],
+  },
+  {
+    weather: 'stars',
+    lights: [
+      [322, 137],
+      [325, 479],
+      [412, 449],
+      [60, 631],
+      [230, 587],
+    ],
+    falls: [
+      [270, 253, 81, 31],
+      [233, 589, 96, 28],
+    ],
+    pools: [[235, 680, 95, 19]],
+    mist: 364,
+  },
+]

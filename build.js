@@ -33,6 +33,13 @@ const sheets = await Promise.all(
     return `<img alt="" src="${src}">`
   }),
 )
+const lands = await Promise.all(
+  [1, 2, 3, 4, 5].map(async (i) => {
+    const src = await imageURL(`src/spellwake/lands-${i}.webp`)
+    return `<img alt="" src="${src}">`
+  }),
+)
+const waypoints = await imageURL('src/spellwake/waypoints.webp')
 const html = `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -48,7 +55,9 @@ ${await read('src/spellwake/style.css')}
 </style>
 <body>
 <div hidden id="relics">${sheets.join('')}</div>
+<div hidden id="lands">${lands.join('')}<img id="waypoints" alt="" src="${waypoints}"></div>
 <canvas id="world" aria-hidden="true"></canvas>
+<canvas id="breeze" aria-hidden="true"></canvas>
 <main id="stage"></main>
 <script>${code.replaceAll(/<\/script/gi, '<\\/script')}</script>
 <!--${licenses.join('\n').replaceAll('--', '- -')}-->

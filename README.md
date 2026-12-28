@@ -2,7 +2,7 @@
 
 [Play Spellwake](https://olivier-w.github.io/spellwake/) in a browser with WebGL 2.
 
-Light 100 towers across 20 chapters. Bring the sun back to Starfall Manor. Tap the wizard to open the world map. Swipe left or right to follow the trail. Tap the chapter name to jump to a region or the compass to return to your current level. Select a level to see its move limit, timer and reward. Tap the reward to inspect it. **Full preview** shows the completed grounds without changing your save. You can switch towers and keep your board and undo history in each one. Tap the book for rules and restart options. The wand shows a possible chain.
+Light 100 towers across 20 chapters. Bring the sun back to Starfall Manor. Tap the wizard to open the world map. Swipe left or right to follow the trail. Tap the eye to hide the route and explore each landscape. Touch the scene to stir the snow, leaves, or sparks. Tap the eye again to show the levels. Tap the chapter name to jump to a region or the compass to return to your current level. Select a level to see its move limit, timer and reward. Tap the reward to inspect it. **Full preview** shows the completed grounds without changing your save. You can switch towers and keep your board and undo history in each one. Tap the book for rules and restart options. The wand shows a possible chain.
 
 ![Spellwake](Spellwake.png)
 
@@ -104,7 +104,7 @@ The test build uses its own save. Keep the server running to open or reload the 
 ## Build and test
 
 - Run `bun install --frozen-lockfile` to install the dependencies.
-- Run `bun test` to test the rules and sound effects.
+- Run `bun test` to test the rules, scenery and sound effects.
 - Run `bun run start` to play locally at [127.0.0.1](http://127.0.0.1:4321/).
 - Run `bun run build` to generate the standalone `Spellwake.html` file and update `docs/index.html`.
 

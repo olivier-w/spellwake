@@ -127,6 +127,7 @@ function showHome() {
     $('#home').prepend(cat)
   }
 }
+let stopSky
 let drag,
   locked = true,
   lastSky = -1,
@@ -144,9 +145,12 @@ function paint() {
       : [2, 3, 1, 4, 0, 2, 0, 2, 4, 4, 2, 1, 1, 2, 3, 3, 0, 4, 0][Math.floor(state.tower / 5) - 1]
   document.body.dataset.tower = towers[theme].name
   $('meta[name=theme-color]').content = themes[theme]
-  sky($('#world'), state.tower, status(state) === 'win')
+  stopSky?.()
+  stopSky = sky($('#world'), state.tower, status(state) === 'win', $('#breeze'))
 }
-window.addEventListener('resize', paint)
+window.addEventListener('resize', () => {
+  if (lastSky >= 0) paint()
+})
 function save() {
   try {
     localStorage.setItem(
@@ -995,7 +999,9 @@ board.onpointerup = (e) => {
   drag = null
   complete(path)
 }
-Promise.all(sheets().map((sheet) => sheet.decode())).then(
+Promise.all(
+  [...sheets(), ...document.querySelectorAll('#lands img')].map((sheet) => sheet.decode()),
+).then(
   () => {
     render()
     animate(
@@ -1004,5 +1010,5 @@ Promise.all(sheets().map((sheet) => sheet.decode())).then(
       () => outcome(false),
     )
   },
-  () => popup('Could not load the relics', '', [['Reload', () => location.reload()]], false),
+  () => popup('Could not load the artwork', '', [['Reload', () => location.reload()]], false),
 )

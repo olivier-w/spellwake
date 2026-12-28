@@ -15,11 +15,13 @@ h2,
 p {
   margin: 0;
 }
-#world {
+#world,
+#breeze {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
+  pointer-events: none;
   pointer-events: none;
 }
 #stage {
@@ -1256,14 +1258,14 @@ body #atlas[open] {
   container-type: inline-size;
   touch-action: pan-y;
 }
-.globe canvas,
+.globe > canvas,
 .globe .route {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.globe canvas {
+.globe > canvas {
   pointer-events: none;
 }
 .globe nav,
@@ -1340,7 +1342,7 @@ body #atlas[open] {
 .waypoint {
   position: absolute;
   translate: -50% -50%;
-  width: clamp(46px, 13cqw, 76px);
+  width: clamp(52px, 16cqw, 86px);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -1348,36 +1350,38 @@ body #atlas[open] {
   isolation: isolate;
 }
 .waypoint b {
-  width: 90%;
-  height: 90%;
+  width: 100%;
+  height: 100%;
   display: grid;
   place-items: center;
-  font-size: clamp(20px, 5.8cqw, 34px);
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 16%, #8664af, #422c75 52%, #1d133c);
-  border: 2px solid #ffe9b3;
-  color: #ffedc5;
-  text-shadow: 0 2px #220d38;
-  box-shadow:
-    inset 0 2px 2px #fff5,
-    0 0 0 2px #793f38,
-    0 4px #cd8249,
-    0 6px #311636,
-    0 8px 8px #100b3691;
+  padding-bottom: 6%;
+  background-image: var(--gems);
+  background-size: 400% 400%;
+  background-repeat: no-repeat;
+  font-size: clamp(21px, 6.3cqw, 34px);
+  color: #fff8da;
+  text-shadow:
+    0 2px 1px #170c36,
+    0 0 7px #4f0b45;
+  filter: drop-shadow(0 4px 4px #180f34ab);
+  transition: scale 0.24s ease-out;
+}
+.waypoint:nth-child(5) b {
+  background-position: 100% 0;
 }
 .waypoint.lit b {
-  background: linear-gradient(#68d5bb, #146e70 54%, #063e56);
+  background-position: 33.333% 0;
 }
 .waypoint[aria-pressed='true'] b {
-  background: linear-gradient(#fffbd6, #ffcf63 54%, #ec8836);
-  color: #51223a;
-  text-shadow: 0 1px 0 white;
-  scale: 1.11;
+  background-position: 66.667% 0;
+  color: #4e1f26;
+  text-shadow: 0 1px 1px #fff2ab;
+  scale: 1.1;
 }
 .waypoint[aria-pressed='true']::before {
   content: '';
   position: absolute;
-  inset: -14%;
+  inset: -4%;
   z-index: -1;
   border-radius: 50%;
   border: 2px solid #fff6ac;
@@ -1487,15 +1491,21 @@ body #atlas[open] {
 }
 .list button {
   display: flex;
-  gap: 14px;
+  gap: 2.1cqw;
   font-weight: 800;
   align-items: center;
   background: linear-gradient(110deg, var(--mid), var(--shadow) 56%, #22183e);
   font-size: clamp(14px, 4cqw, 19px);
   text-shadow: 0 1px 4px #150b33;
-  min-height: 54px;
+  min-height: 60px;
   border-radius: 14px;
-  padding: 0 12px;
+  padding: 0 12px 0 0;
+}
+.list canvas {
+  width: 17cqw;
+  height: 60px;
+  border-radius: 14px 0 0 14px;
+  object-fit: cover;
 }
 .list button[aria-current='true'] {
   box-shadow: inset 0 0 0 2px #ffdc91;
@@ -1513,7 +1523,7 @@ body #atlas[open] {
     padding-block: 1.75cqw;
   }
   .waypoint {
-    width: 11.9cqw;
+    width: max(44px, 15cqw);
   }
   .globe nav {
     top: max(5px, env(safe-area-inset-top));
@@ -1539,19 +1549,13 @@ body #atlas[open] {
 #estate .grow {
   padding-inline: 8px;
 }
-.globe canvas,
-.globe .route {
-  height: min(100%, calc((100% - 32cqw - max(1.5dvh, env(safe-area-inset-bottom)) - 8px) * 1.16));
-}
+
 @media (max-height: 540px) {
   .globe {
     width: min(100vw, 82dvh);
     min-width: 295px;
   }
-  .globe canvas,
-  .globe .route {
-    height: 84%;
-  }
+
   .passport {
     padding: 6px 12px;
   }
@@ -1846,5 +1850,123 @@ dialog:has(.cabinet) {
   }
   .cabinet + .actions {
     margin-top: 9px;
+  }
+}
+.globe::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#190f34d4, transparent 16%, transparent 72%, #17092bb0);
+  pointer-events: none;
+  z-index: 0;
+}
+.globe > :is(nav, .passport, .index, .seal, .route) {
+  z-index: 1;
+}
+.globe .index {
+  z-index: 2;
+}
+.globe nav {
+  filter: drop-shadow(0 2px 5px #18082f73);
+}
+#regions {
+  text-shadow:
+    0 2px 2px #180625,
+    0 0 9px #190c30;
+}
+.globe #scenery {
+  position: absolute;
+  right: 4%;
+  top: calc(max(10px, env(safe-area-inset-top)) + clamp(44px, 11cqw, 58px) + 9px);
+}
+.globe.scenic > :is(.passport, .route, nav, .ribbon, #earlier, #later),
+.globe.scenic::after {
+  opacity: 0;
+  pointer-events: none;
+}
+.globe.scenic {
+  touch-action: none;
+}
+.globe.scenic #scenery {
+  opacity: 0.68;
+}
+#challenge,
+#chapter {
+  background: #1b0e36a6;
+  border-radius: 20px;
+  padding: 4px 10px;
+  box-shadow: 0 1px 10px #0d05255c;
+}
+#chapter {
+  margin-top: 0.55em;
+}
+header {
+  position: relative;
+  isolation: isolate;
+}
+header::before {
+  content: '';
+  position: absolute;
+  inset: -40% 0 -30%;
+  background: radial-gradient(ellipse closest-side, #17072b99, #0c032711 90%, transparent);
+  z-index: -1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .globe > :is(.passport, .route, nav, .ribbon, #earlier, #later),
+  .globe::after {
+    transition: opacity 0.26s;
+  }
+}
+@media (max-aspect-ratio: 3/4) and (min-height: 710px) {
+  header {
+    transform: translateY(-2.5dvh);
+  }
+}
+/* Keep markers clear of the reward panel and the bottom safe area. */
+.globe > .ribbon,
+.globe > .route {
+  height: min(100%, calc((100% - 32cqw - max(1.5dvh, env(safe-area-inset-bottom)) - 5px) * 1.19));
+}
+@media (max-height: 540px) and (min-aspect-ratio: 3/2) {
+  .globe:not(.scenic) {
+    width: min(47vw, 79dvh);
+    min-width: min(47vw, 280px);
+    --panel: min(44vw, 355px);
+    margin-right: calc(var(--panel) + 20px);
+    overflow: visible;
+  }
+  .globe:not(.scenic) .passport {
+    width: var(--panel);
+    left: calc(100% + 20px);
+    right: auto;
+    bottom: 50%;
+    transform: translateY(50%);
+    padding: 14px;
+  }
+  .globe .route,
+  .globe > .ribbon {
+    height: 100%;
+  }
+  .globe #scenery {
+    top: 54px;
+  }
+  .globe nav {
+    left: 2%;
+    right: 2%;
+  }
+  #regions strong {
+    font-size: min(6cqw, 20px);
+  }
+  .globe .index {
+    overflow: hidden;
+  }
+  .globe .waypoint {
+    width: clamp(40px, 14cqw, 50px);
+  }
+  .globe:not(.scenic) .index:not([hidden]) {
+    right: calc(-1 * var(--panel) - 20px);
+  }
+  .globe:has(.index:not([hidden])) .passport {
+    visibility: hidden;
   }
 }
