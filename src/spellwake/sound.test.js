@@ -1,5 +1,61 @@
 import { test, expect } from 'bun:test'
-import { synth, mixer, mixSample } from './sound.js'
+import { synth, mixer, mixSample, variations, rate } from './sound.js'
+import { readReel, cues } from './foley.js'
+import cuts from './foley.json'
+
+const bytes = await Bun.file(new URL('./foley.wav', import.meta.url)).bytes()
+const bank = readReel(bytes)
+
+test('The embedded recording has a complete mono PCM16 sample for every cut', () => {
+  const header = new DataView(bytes.buffer, bytes.byteOffset)
+  expect(header.getUint16(22, true)).toBe(1)
+  expect(header.getUint32(24, true)).toBe(rate)
+  expect(header.getUint16(34, true)).toBe(16)
+  expect(header.getUint32(40, true)).toBe(bank.length * 2)
+  for (const [offset, length] of Object.values(cuts)) {
+    expect(offset + length).toBeLessThanOrEqual(bank.length)
+    expect(bank.subarray(offset, offset + length).some((x) => Math.abs(x) > 0.1)).toBe(true)
+  }
+})
+
+test('Each cue has two clean takes and a distinct waveform', () => {
+  const prints = new Set()
+  for (const name of Object.keys(cues)) {
+    for (const variant of [0, 1]) {
+      const channels = synth(name, 0, bank, variant)
+      for (const channel of channels) {
+        expect(channel.every((x) => Math.abs(x) < 0.8)).toBe(true)
+        expect(channel.some((x) => Math.abs(x) > 0.015)).toBe(true)
+        expect(Math.abs(channel.at(-1))).toBeLessThan(0.001)
+      }
+      prints.add(Bun.hash(channels[0]))
+    }
+  }
+  expect(prints.size).toBe(Object.keys(cues).length * 2)
+})
+
+test('Repeated touches vary independently for each sound', () => {
+  const next = variations()
+  const speeds = new Set()
+  for (let i = 0; i < 6; i++) {
+    speeds.add(next('link').speed)
+    if (!i) expect(next('book').speed).toBe(1)
+  }
+  expect(speeds.size).toBe(6)
+  expect(next('link').speed).toBe(1)
+})
+test('The four tile types have distinct attacks at the same chain length', () => {
+  const attacks = [0, 1, 2, 3].map((material) => synth('link', 3, bank, 0, material)[0].slice(0, 2400))
+  expect(new Set(attacks.map((data) => Bun.hash(data))).size).toBe(4)
+})
+test('Rapid menu changes fade the previous sound', () => {
+  const { events, mix } = record()
+  mix.play(0, 'map')
+  mix.play(0.1, 'waypoint')
+  expect(events[0].stop).toBe(0.1)
+  expect(events[0].fade).toBe(0.036)
+  expect(events[1].stop).toBeUndefined()
+})
 
 function record() {
   const events = []

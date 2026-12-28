@@ -33,14 +33,28 @@ export function table(el, color) {
     pen.scale(scale, scale)
     pen.beginPath()
     pen.arc(0, 0, 31, 0, 2 * Math.PI)
-    pen.fillStyle = ['', '#1373be', '#b52575', '#186553'][type]
-    pen.strokeStyle = '#ffc662'
+    const enamel = pen.createRadialGradient(-8, -18, 1, 0, 0, 36)
+    enamel.addColorStop(0, ['', '#9cfaff', '#ffb1d5', '#8affdf'][type])
+    enamel.addColorStop(0.55, ['', '#1488d9', '#dc2371', '#14826f'][type])
+    enamel.addColorStop(1, ['', '#1c246b', '#660749', '#052e39'][type])
+    pen.fillStyle = enamel
+    const rim = pen.createLinearGradient(-8, -31, 8, 31)
+    rim.addColorStop(0, '#ffface')
+    rim.addColorStop(0.32, '#f6ad34')
+    rim.addColorStop(0.7, '#ffe797')
+    rim.addColorStop(1, '#b15e1c')
+    pen.strokeStyle = rim
     pen.lineWidth = 5
     pen.shadowColor = '#3a122984'
     pen.shadowBlur = 9
+    pen.shadowOffsetY = 5
     pen.fill()
     pen.shadowBlur = 0
+    pen.shadowOffsetY = 0
     pen.stroke()
+    pen.shadowColor = '#250632cc'
+    pen.shadowOffsetY = 2
+    pen.shadowBlur = 3
     pen.fillStyle = '#fffadc'
     pen.fill(
       new Path2D(

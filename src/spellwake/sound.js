@@ -1,3 +1,4 @@
+import { cues, readReel, layerEffects } from './foley.js'
 import { random } from '../rules.js'
 export const rate = 24000
 const tau = 2 * Math.PI
@@ -5,8 +6,19 @@ const tau = 2 * Math.PI
 export const linkHz = (n) => (n < 5 ? 238 + 28 * (n - 1) : 370 + 76 * (1 - Math.exp(-(n - 5) / 4)))
 const charge = (n) => Math.min(1, Math.max(0, (n - 5) / 7))
 
-export function synth(kind, n = 0) {
-  const length = Math.ceil(rate * (kind === 'win' ? 1.85 : kind === 'cast' ? 1.06 : 0.72))
+export function synth(kind, n = 0, bank, variant = 0, material = 0) {
+  const length = Math.ceil(
+    rate *
+      (kind === 'link'
+        ? 0.39
+        : kind === 'win'
+          ? 1.85
+          : kind === 'cast'
+            ? 1.06
+            : ['enchant', 'unlock', 'welcome', 'relics', 'spells'].includes(kind)
+              ? 1.41
+              : 0.72),
+  )
   const left = new Float32Array(length),
     right = new Float32Array(length)
   const rng = random(101 + n)
@@ -54,7 +66,7 @@ export function synth(kind, n = 0) {
     const f = linkHz(n)
     tone(0, 153, 0.177, 0.021, { bend: 180, rise: 0.001 })
     air(0, 0.023, 0.19)
-    mallet(0.003, f, n >= 5 ? 0.213 : 0.185, n % 2 ? 0.09 : -0.09, 0.075)
+    mallet(0.003, f, n >= 5 ? 0.213 : 0.185, n % 2 ? 0.09 : -0.09, [0.075, 0.064, 0.056, 0.087][material])
     if (n >= 3)
       tone(0.006, f / 2, n >= 5 ? 0.132 + power * 0.035 : 0.071, 0.084, { bend: 8, rise: 0.005 })
     if (n >= 5) {
@@ -119,7 +131,16 @@ export function synth(kind, n = 0) {
     tone(0, 185, 0.143, 0.042, { bend: 65 })
   } else if (kind === 'miss') {
     tone(0, 129, 0.15, 0.078, { bend: 39 })
-  } else mallet(0, 324, 0.155, 0, 0.06)
+  } else if (kind === 'timeout' || kind === 'spent') {
+    tone(0, kind === 'timeout' ? 192 : 139, 0.132, 0.142, { bend: 67, rise: 0.012 })
+  } else if (kind === 'waypoint' || kind === 'inspect' || kind === 'ink') {
+    mallet(0, kind === 'waypoint' ? 276 : kind === 'inspect' ? 375 : 319, 0.104, 0, 0.06)
+  } else if (kind === 'room' || kind === 'piece' || kind === 'compass') {
+    tone(0, kind === 'room' ? 121 : kind === 'piece' ? 211 : 326, 0.106, 0.039, { bend: 73 })
+  } else if (kind === 'hint' || kind === 'sound') {
+    mallet(0, kind === 'hint' ? 416 : 327, 0.12, 0, 0.112)
+  } else if (!bank || !cues[kind]) mallet(0, 324, 0.155, 0, 0.06)
+  if (bank) layerEffects(left, right, rate, bank, kind, n, variant, material)
   for (let i = 0; i < length; i++) {
     if (i > 1567) left[i] += right[i - 1567] * 0.086
     if (i > 2371) right[i] += left[i - 2371] * 0.093
@@ -140,19 +161,22 @@ export const masterGain = 0.83
 // The game and preview share the same timing. A new contact replaces a pending
 // contact, or fades the current one over 14 ms. A fast swipe never builds a queue.
 export function mixer(start) {
-  let contact
-  function play(now, kind, n = 0) {
+  let contact, navigation
+  function play(now, kind, n = 0, material = 0) {
     if (kind === 'link' || kind === 'back') {
       const at = contact && contact.at > now ? contact.at : Math.max(now, (contact?.at ?? -1) + 0.037)
       contact?.fade(at, at === contact.at ? 0 : 0.014)
-      contact = { at, fade: start(at, kind, n, 1) }
+      contact = { at, fade: start(at, kind, n, 1, material) }
       return
     }
     if (kind === 'miss') {
       contact?.fade(now, 0.014)
       contact = null
     }
-    start(now, kind, n, 1)
+    if (cues[kind] && kind !== 'win') {
+      navigation?.(now, 0.036)
+      navigation = start(now, kind, n, 1)
+    } else start(now, kind, n, 1)
   }
   function cast(now, count, charms) {
     const at = Math.max(now, (contact?.at ?? -1) + 0.045)
@@ -168,13 +192,26 @@ export function mixer(start) {
   return { play, cast }
 }
 
+export function variations() {
+  const takes = new Map()
+  const speeds = [0, -0.013, 0.027, 0.009, -0.026, 0.019]
+  return (kind) => {
+    const take = ((takes.get(kind) ?? -1) + 1) % speeds.length
+    takes.set(kind, take)
+    return { variant: take % 2, speed: 1 + speeds[take] * (kind === 'link' ? 0.27 : 1) }
+  }
+}
+
 export function soundKit(enabled) {
-  let ctx, output
+  let ctx, output, bank
+  const next = variations()
   const cache = new Map()
   const mix = mixer(start)
   function unlock() {
     if (!enabled || !window.AudioContext) return
     if (!ctx) {
+      const encoded = document.getElementById('foley').textContent
+      bank = readReel(Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0)))
       ctx = new AudioContext({ latencyHint: 'interactive' })
       output = ctx.createGain()
       output.gain.value = masterGain
@@ -184,16 +221,18 @@ export function soundKit(enabled) {
     }
     if (ctx.state !== 'running') ctx.resume().catch(() => {})
   }
-  function start(at, kind, n, level) {
-    const key = kind + n
+  function start(at, kind, n, level, material = 0) {
+    const { variant, speed } = next(kind)
+    const key = kind + n + ':' + variant + ':' + material
     if (!cache.has(key)) {
-      const data = synth(kind, n)
+      const data = synth(kind, n, bank, variant, material)
       const buffer = ctx.createBuffer(2, data[0].length, rate)
       data.forEach((channel, i) => buffer.copyToChannel(channel, i))
       cache.set(key, buffer)
     }
     const src = ctx.createBufferSource()
     src.buffer = cache.get(key)
+    src.playbackRate.value = speed
     const voice = ctx.createGain()
     voice.gain.value = level
     src.connect(voice).connect(output)
@@ -206,8 +245,8 @@ export function soundKit(enabled) {
       src.stop(when + duration)
     }
   }
-  function play(kind, n) {
-    if (enabled && ctx) mix.play(ctx.currentTime, kind, n)
+  function play(kind, n, material) {
+    if (enabled && ctx) mix.play(ctx.currentTime, kind, n, material)
   }
   return {
     unlock,
@@ -219,7 +258,7 @@ export function soundKit(enabled) {
       enabled = !enabled
       unlock()
       if (ctx) output.gain.setTargetAtTime(enabled ? masterGain : 0, ctx.currentTime, 0.008)
-      play('tap')
+      play('sound')
       return enabled
     },
   }

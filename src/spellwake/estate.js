@@ -55,11 +55,11 @@ export function estate(home, save, play, seek) {
     editing = false
   function action(kind, n) {
     if (el.classList.contains('inspect') && kind === 'slot') {
-      play('tap')
+      play('piece')
       return
     }
     if (kind === 'lock') {
-      play('tap')
+      play('piece')
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
         get('.unlock')?.animate(
           [{ transform: 'scale(1)' }, { transform: 'scale(1.075)' }, { transform: 'scale(1)' }],
@@ -68,18 +68,30 @@ export function estate(home, save, play, seek) {
       return
     }
     if (kind === 'charm') {
-      play('cast')
+      play('enchant')
       return
     }
     if (kind === 'cat') {
       play('purr')
       return
     }
-    play('tap')
+    play(kind === 'room' ? 'room' : 'piece')
     if (kind === 'room') explore(n)
     if (kind === 'slot') visit(roomIndex, n)
   }
-  function click(selector, fn, sound = 'tap') {
+  const cues = {
+    '.return': 'leave',
+    '.game': 'leave',
+    '.garden': 'grounds',
+    '.style': 'swatch',
+    '.decorate': 'decorate',
+    '.furnish': 'enchant',
+    '.grow': 'depart',
+    '.remove': 'piece',
+    '.done': 'leave',
+    '.cancel-style': 'leave',
+  }
+  function click(selector, fn, sound = cues[selector] ?? (roomIndex === 4 ? 'grounds' : 'room')) {
     get(selector).onclick = () => {
       play(sound)
       fn()
@@ -309,7 +321,7 @@ export function estate(home, save, play, seek) {
   function selectSlot(i) {
     for (const [k, b] of panel.querySelectorAll('[data-slot]').entries()) {
       b.onclick = () => {
-        play('tap')
+        play('decorate')
         focus = null
         if (k === 4) design(i)
         else visit(i, k)
@@ -357,7 +369,7 @@ export function estate(home, save, play, seek) {
       const buttons = row.querySelectorAll('button')
       for (const [j, button] of buttons.entries())
         button.onclick = () => {
-          play('tap')
+          play('swatch')
           choices[k] = j
           for (const b of buttons) b.setAttribute('aria-pressed', b === button)
           world.change(i, true, { finishes: choices })
@@ -453,7 +465,7 @@ export function estate(home, save, play, seek) {
       '<button class="done">Done</button></div></div>'
     show(preview, effect)
     selectSlot(i)
-    choices.forEach((n) => click('[data-piece="' + n + '"]', () => visit(i, slot, n)))
+    choices.forEach((n) => click('[data-piece="' + n + '"]', () => visit(i, slot, n), 'piece'))
     if (pet)
       click(
         '.companion',
@@ -462,7 +474,7 @@ export function estate(home, save, play, seek) {
           save()
           visit(i, slot, id)
         },
-        'cast',
+        'purr',
       )
     if (equipped)
       click('.remove', () => {
@@ -498,7 +510,7 @@ export function estate(home, save, play, seek) {
           ? !pet && room.filter((n) => n !== null).length === 3 && room[slot] === null
             ? 'welcome'
             : 'place'
-          : 'tap',
+          : 'piece',
       )
     click('.done', () => explore(i))
   }

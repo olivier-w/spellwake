@@ -20,17 +20,37 @@ import { hapticKit, strengths, preference } from './haptics.js'
 
 const $ = (q) => document.querySelector(q)
 const art = {
-  book: '<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/><path d="M6 9h2m-2 4h2m8-4h2m-2 4h2"/>',
-  undo: '<path d="M9 4 3 10l6 6M3 10h10c5 0 7.5 3.3 7.5 8.8"/>',
-  sound: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 5.7q6 6.3 0 12.6"/>',
-  mute: '<path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/>',
-  hint: '<path d="M2 19 14 7l3 3L5 22zM11 10l3 3M6 2v5M3.5 4.5h5M19 14v5m-2.5-2.5h5M19 2v4m-2-2h4"/>',
-  star: '<path d="M12 2l3.25 6.5L22 9.5l-5 5 1.3 7L12 18l-6.3 3.5 1.3-7-5-5 6.75-1Z"/>',
-  spark: '<path fill="currentColor" d="M12 1Q13 11 21 12Q13 13 12 23Q11 13 3 12Q11 11 12 1Z"/>',
+  book: 0,
+  sound: 1,
+  mute: 2,
+  undo: 3,
+  hint: 4,
+  home: 5,
+  time: 6,
+  map: 7,
+  star: 8,
+  spark: 9,
+  gale: 10,
+  nova: 11,
+  compass: 12,
+  chest: 13,
+  gem: 14,
+  medal: 15,
 }
-const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${art[k]}</svg>`
+function emblem(name) {
+  const i = art[name]
+  return (
+    '<i class="emblem icon-' +
+    name +
+    '" aria-hidden="true" style="--col:' +
+    (i % 4) +
+    ';--row:' +
+    Math.floor(i / 4) +
+    '"></i>'
+  )
+}
 const button = (id, label) =>
-  `<button class="round" id="${id}" title="${label}" aria-label="${label}">${svg(id)}</button>`
+  `<button class="round" id="${id}" title="${label}" aria-label="${label}">${emblem(id)}</button>`
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 let saved
 try {
@@ -79,13 +99,13 @@ root.innerHTML = `<section>
 ${button('sound', 'Sound')}</header>
 <button id="mission" aria-label="Tower map and objectives">
 <span id="mage" aria-hidden="true" data-mood="idle"></span>
-<div class="stats"><div class="title"><b id="goal"></b><span>${svg('spark')}<span id="score"></span></span></div>
+<div class="stats"><div class="title"><b id="goal"></b><span>${emblem('spark')}<span id="score"></span></span></div>
 <div id="bar"><i id="forecast"></i><i id="fill"></i></div><div id="tokens"></div></div>
 </button>
 <div id="tray"><div id="board" role="application" aria-label="Drag through three or more matching items. After three you can change items."><svg id="tail" viewBox="0 0 1000 1000" aria-hidden="true"><path stroke="#ffac23" stroke-width="17"/><path stroke="#fffbd5" stroke-width="9"/></svg></div></div>
 <footer>${button('undo', 'Undo')}<output aria-live="polite"></output><button hidden id="clock" aria-label="Pause timer"></button>${button('hint', 'Show a chain')}</footer>
-<div class="bottom-row"><button id="challenge">${svg('star')}<span></span></button>
-<button id="home"><span>Manor</span>${keyIcon}<b></b></button></div>
+<div class="bottom-row"><button id="challenge">${emblem('star')}<span></span></button>
+<button id="home">${emblem('home')}<span>Manor</span>${keyIcon}<b></b></button></div>
 </section>
 <dialog aria-labelledby="heading"></dialog>`
 const board = $('#board'),
@@ -245,11 +265,13 @@ function syncClock() {
 }
 function pause() {
   suspend()
-  popup('Paused', journal(state.tower), [
-    ['Resume'],
-    ['Tower map', quest],
-    ['Restart', () => restart(state.tower)],
-  ])
+  popup(
+    'Paused',
+    journal(state.tower),
+    [['Resume'], ['Tower map', quest], ['Restart', () => restart(state.tower), 'rewind']],
+    true,
+    'time',
+  )
 }
 function missionGoal(t) {
   const mode = modeOf(t, state)
@@ -296,7 +318,7 @@ function counter(t) {
   if (length > 14 && !meter) tokens.classList.add('compact')
   $('#bar').hidden = !meter
   tokens.hidden = meter
-  $('#fill').style.transform = 'scaleX(' + Math.min(1, value / t.target) + ')'
+  $('#fill').style.width = Math.min(1, value / t.target) * 100 + '%'
   tokens.innerHTML = meter
     ? ''
     : Array.from({ length }, (_, j) => {
@@ -317,8 +339,7 @@ function counter(t) {
 function showScore(hit) {
   const tower = towers[state.tower]
   const value = progress(state)
-  $('#forecast').style.transform =
-    'scaleX(' + Math.min(1, (value + (hit?.gain ?? 0)) / tower.target) + ')'
+  $('#forecast').style.width = Math.min(1, (value + (hit?.gain ?? 0)) / tower.target) * 100 + '%'
   $('#goal').textContent = hit
     ? (hit.shape ? shapes[hit.shape].label + ' · ' + hit.count : hit.count + ' linked') +
       (hit.gain ? '  +' + hit.gain : '')
@@ -377,7 +398,7 @@ function render() {
     '</strong> ' +
     (state.moves === 1 ? 'MOVE' : 'MOVES') +
     (clock.hidden ? ' LEFT' : '')
-  $('#sound').innerHTML = svg(sound ? 'sound' : 'mute')
+  $('#sound').innerHTML = emblem(sound ? 'sound' : 'mute')
   $('#sound').setAttribute('aria-pressed', sound)
   $('#undo').disabled = !past.length || win || status(state) === 'timeout'
   $('#hint').disabled = !!status(state)
@@ -393,18 +414,29 @@ function render() {
   if (lastSky !== scene()) paint()
   save()
 }
-function popup(heading, html, actions, canClose = true) {
-  dialog.innerHTML = `<h2 id="heading" tabindex="-1" autofocus>${heading}</h2>${html}<div class="actions">${actions.map(([name]) => '<button>' + name + '</button>').join('')}</div>`
+function actionSound(run, crest) {
+  if (run === quest) return 'map'
+  if (run === rules) return 'book'
+  if (run === magicBook) return 'spells'
+  if (crest === 'book') return 'close'
+  if (crest === 'chest' && !run) return 'store'
+  if (crest === 'hint' && !run) return 'seal'
+  return run ? 'travel' : 'resume'
+}
+function popup(heading, html, actions, canClose = true, crest = 'gem') {
+  dialog.innerHTML = `<h2 id="heading" tabindex="-1" autofocus>${emblem(crest)}${heading}</h2>${html}<div class="actions">${actions.map(([name]) => '<button>' + name + '</button>').join('')}</div>`
   dialog.querySelectorAll('.actions button').forEach(
     (b, i) =>
       (b.onclick = () => {
         dialog.close()
-        kit.play('tap')
-        actions[i][1]?.()
+        const [, run, cue] = actions[i]
+        if (run !== undo) kit.play(cue ?? actionSound(run, crest))
+        run?.()
       }),
   )
   dialog.oncancel = (e) => {
     if (!canClose) e.preventDefault()
+    else kit.play(actionSound(null, crest))
   }
   dialog.showModal()
 }
@@ -479,30 +511,33 @@ function magicBook() {
       swatches +
       '</div>',
     [['Play'], ['Spellbook', rules]],
+    true,
+    'hint',
   )
   for (const b of dialog.querySelectorAll('[data-ink]'))
     b.onclick = () => {
       manor.ink = Number(b.dataset.ink)
       for (const k of dialog.querySelectorAll('[data-ink]')) k.setAttribute('aria-pressed', k === b)
-      kit.play('tap')
+      kit.play('ink')
       save()
     }
 }
 function rules() {
   popup(
     'Spellbook',
-    `<p>${towers[state.tower].rule}</p><p>Drag through ${towers[state.tower].mode === 'duet' ? 2 : 3} matching items. Diagonals count. Keep going or start a new group.</p><p>Release to cast. Link ${state.tower === 2 ? '5' : '6'} to earn a charm. Link seven to charge your next cast.</p><div class="legend"><span>↔</span>Clear a row<span>✷</span>Blast nearby items<span>⌛︎</span>${clock.hidden ? 'Get two more moves' : 'Get four more seconds'}</div>`,
+    `<p>${towers[state.tower].rule}</p><p>Drag through ${towers[state.tower].mode === 'duet' ? 2 : 3} matching items. Diagonals count. Keep going or start a new group.</p><p>Release to cast. Link ${state.tower === 2 ? '5' : '6'} to earn a charm. Link seven to charge your next cast.</p><div class="legend">${emblem('gale')}Clear a row${emblem('nova')}Blast nearby items${emblem('time')}${clock.hidden ? 'Get two more moves' : 'Get four more seconds'}</div>`,
     [
       ['Play'],
       [
         'Relics · ' + manor.relics.length + ' / ' + names.length,
         () =>
           cabinet(dialog, popup, manor.relics, Math.floor(state.tower / 5), {
-            tap: () => kit.play('tap'),
+            tap: kit.play,
             motion,
             quest,
             rules,
           }),
+        'relics',
       ],
       ['Shape spells & trails', magicBook],
       ['Tower map', quest],
@@ -510,11 +545,13 @@ function rules() {
         'Restart tower',
         () =>
           popup('Restart tower?', '<p>You will lose your progress on this tower.</p>', [
-            ['Restart', () => restart(state.tower)],
+            ['Restart', () => restart(state.tower), 'rewind'],
             ['Keep playing'],
           ]),
       ],
     ],
+    true,
+    'book',
   )
   if (touch) {
     const row = document.createElement('fieldset')
@@ -536,7 +573,7 @@ function rules() {
     dialog.querySelector('.actions').before(row)
   }
 }
-const map = atlas(manor, () => kit.play('tap'), openManor)
+const map = atlas(manor, kit.play, openManor)
 function quest(selected = state.tower) {
   map.visit(
     selected,
@@ -555,7 +592,7 @@ function quest(selected = state.tower) {
           journal(i),
           [
             ['Play', go],
-            ['Map', () => quest(i)],
+            ['Map', () => quest(i), 'map'],
           ],
           !status(state),
         )
@@ -566,27 +603,28 @@ function outcome(celebrate = true) {
   const result = status(state)
   if (!result) return
   if (result === 'timeout') {
-    kit.play('miss')
+    kit.play('timeout')
     popup(
       'Time is up',
       journal(state.tower),
       [
-        ['Try again', () => restart(state.tower)],
+        ['Try again', () => restart(state.tower), 'rewind'],
         ['Tower map', quest],
       ],
       false,
+      'time',
     )
     return
   }
   if (result === 'loss') {
-    kit.play('miss')
+    kit.play('spent')
     popup(
       'Out of moves',
       journal(state.tower),
       [
         ['Undo', undo],
         ['Tower map', quest],
-        ['Try again', () => restart(state.tower)],
+        ['Try again', () => restart(state.tower), 'rewind'],
       ],
       false,
     )
@@ -636,15 +674,17 @@ function outcome(celebrate = true) {
           plotOf(state.tower),
         )
       },
+      'manor',
     ]
     if (!visited && !loot.ground && (loot.item !== null || loot.key)) actions.unshift(visit)
     else actions.push(visit)
-    if (!last) actions.push(['World map', () => quest(next)])
-    if (!last && medals[state.tower] !== 2) actions.push(['Try for a star', () => restart(state.tower)])
+    if (!last) actions.push(['World map', () => quest(next), 'map'])
+    if (!last && medals[state.tower] !== 2)
+      actions.push(['Try for a star', () => restart(state.tower), 'rewind'])
     popup(
       last ? 'Dawn returns' : towers[state.tower].name + ' Tower lit',
       '<div class="medal">' +
-        svg(state.star ? 'star' : 'spark') +
+        emblem(state.star ? 'medal' : 'star') +
         '</div>' +
         (loot.key || loot.item !== null ? prize(loot) : '') +
         trailPrize +
@@ -669,6 +709,7 @@ function outcome(celebrate = true) {
           : journal(next)),
       actions,
       false,
+      'chest',
     )
     const equip = dialog.querySelector('#equip')
     if (equip) {
@@ -681,7 +722,7 @@ function outcome(celebrate = true) {
         manor.ink = region
         sync()
         bounce(equip)
-        kit.play('tap')
+        kit.play('ink')
         save()
       }
     }
@@ -703,7 +744,7 @@ function undo() {
     state.remaining = Math.min(state.remaining, current.remaining)
     state.started = current.started
   }
-  kit.play('back')
+  kit.play('undo')
   render()
   animate(160, (t) => draw(state, { intro: 0.78 + 0.22 * t }))
 }
@@ -725,12 +766,12 @@ function suggest() {
   run(reduced.matches ? path.length : 1)
 }
 root.addEventListener('pointerdown', () => kit.unlock(), { capture: true, passive: true })
-function control(id, fn) {
+function control(id, fn, cue) {
   $(id).onclick = () => {
     if (locked || drag) return
     stopHint()
     kit.unlock()
-    if (id !== '#sound') kit.play('tap')
+    if (cue) kit.play(cue)
     fn()
   }
 }
@@ -738,13 +779,21 @@ control('#sound', () => {
   sound = kit.toggle()
   render()
 })
-control('#clock', pause)
-control('#book', rules)
-control('#mission', quest)
-control('#chapter', quest)
-control('#challenge', () => (state.charged && !status(state) ? magicBook() : quest()))
-control('#home', () => openManor())
-control('#hint', suggest)
+control('#clock', pause, 'pause')
+control('#book', rules, 'book')
+control('#mission', quest, 'map')
+control('#chapter', quest, 'map')
+control('#challenge', () => {
+  if (state.charged && !status(state)) {
+    kit.play('spells')
+    magicBook()
+  } else {
+    kit.play('map')
+    quest()
+  }
+})
+control('#home', () => openManor(), 'manor')
+control('#hint', suggest, 'hint')
 control('#undo', undo)
 
 function particle(x, y, color, size, keys, ms, delay = 0) {
@@ -941,7 +990,7 @@ board.onpointerdown = (e) => {
   drag = { id: e.pointerId, path: [cell(x, y)], x, y }
   board.setPointerCapture(e.pointerId)
   touch?.link(1)
-  kit.play('link', 1)
+  kit.play('link', 1, state.board[drag.path[0]])
   sparks.follow(drag.path, null)
   draw(state, drag)
 }
@@ -963,7 +1012,8 @@ function move(e) {
     const forward = next.length > d.path.length
     if (forward) touch?.link(next.length)
     else touch?.back()
-    kit.play(forward ? 'link' : 'back', forward ? next.length : 0)
+    if (forward) kit.play('link', next.length, state.board[i])
+    else kit.play('back')
     if (!reduced.matches && forward && next.length >= 3 && !closed(next))
       burst(a, b, next.length >= 7 ? '#4bfffa' : trailColor(), next.length === 7 ? 13 : 4)
     d.path = next

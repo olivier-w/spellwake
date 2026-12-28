@@ -51,9 +51,11 @@ ${localIcon}
 @font-face{font-family:Fraunces;src:url(data:font/woff2;base64,${fraunces});font-weight:100 900}
 @font-face{font-family:DM;src:url(data:font/woff2;base64,${sans});font-weight:100 900}
 ${await read('src/spellwake/style.css')}
+body { --controls:url('${await imageURL('src/spellwake/controls.webp')}'); --tray:url('${await imageURL('src/spellwake/tray.webp')}') }
 #mage { background-image: url('${await imageURL('src/spellwake/wizard.webp')}') }
 </style>
 <body>
+<script id="foley" type="application/octet-stream">${Buffer.from(await Bun.file('src/spellwake/foley.wav').bytes()).toString('base64')}</script>
 <div hidden id="relics">${sheets.join('')}</div>
 <div hidden id="lands">${lands.join('')}<img id="waypoints" alt="" src="${waypoints}"></div>
 <div hidden id="decor"><img id="materials" alt="" src="${await imageURL('src/spellwake/materials.webp')}"><img id="keepsakes" alt="" src="${await imageURL('src/spellwake/keepsakes.webp')}"><img id="valley" alt="" src="${await imageURL('src/spellwake/valley.webp')}"></div>

@@ -24,16 +24,24 @@ export function atlas(home, tap, manor) {
  <div class="route"></div>
  <nav><button class="seal" id="leave" aria-label="Close map">×</button>
  <button id="regions" aria-label="All chapters"><small></small><strong></strong></button>
- <button class="seal" id="locate" aria-label="Current level"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 16 2-6 6-2-2 6Z" fill="currentColor"/></svg></button></nav>
+ <button class="seal" id="locate" aria-label="Current level"><i class="emblem" style="--col:0;--row:3" aria-hidden="true"></i></button></nav>
  <button class="seal" id="earlier" aria-label="Previous chapter">‹</button><button class="seal" id="later" aria-label="Next chapter">›</button>
  <button id="scenery" class="seal" aria-label="View landscape" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
  <div class="passport"></div>
  <div class="index" hidden><div><h2>World map</h2><button aria-label="Close chapters" class="seal">×</button></div><div class="list"></div></div>
  </div>`
   let stop, page, state, slots, medals, launch, leave, start
+  const audio = {
+    '#leave': 'fold',
+    '#locate': 'compass',
+    '#scenery': 'vista',
+    '#depart': 'depart',
+    '#gift': 'manor',
+    '#regions': 'regions',
+  }
   function click(q, fn) {
     $(q).onclick = () => {
-      tap()
+      tap(audio[q] ?? 'pages')
       fn()
     }
   }
@@ -74,7 +82,7 @@ export function atlas(home, tap, manor) {
     for (const b of $('.list').children) {
       thumbnail(b.querySelector('canvas'), Number(b.dataset.region))
       b.onclick = () => {
-        tap()
+        tap('pages')
         directory(false)
         go(Number(b.dataset.region))
       }
@@ -145,7 +153,7 @@ export function atlas(home, tap, manor) {
       .join('')
     for (const node of $('.route').children)
       node.onclick = () => {
-        tap()
+        tap('waypoint')
         select(Number(node.dataset.place))
       }
     const next = points.findIndex((_, k) => !medals[start + k])
@@ -186,7 +194,7 @@ export function atlas(home, tap, manor) {
       dy = e.clientY - start[1]
     start = null
     if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.35) {
-      tap()
+      tap('pages')
       go(page - Math.sign(dx))
     }
   }

@@ -21,6 +21,8 @@ export function cabinet(dialog, popup, found, chapter, { tap, motion, quest, rul
    <div class="shelf"></div>
   </div>`,
     [['Play'], ['Spellbook', rules]],
+    true,
+    'chest',
   )
   const box = dialog.querySelector('.cabinet')
   const [back, next] = box.querySelectorAll('.display-case button')
@@ -38,7 +40,7 @@ export function cabinet(dialog, popup, found, chapter, { tap, motion, quest, rul
       ? '✓ ' + chapters[region] + ' ›'
       : `Link in levels ${region * 5 + 1}–${region * 5 + 5} ›`
     find.onclick = () => {
-      tap()
+      tap('map')
       dialog.close()
       quest(region === chapter ? undefined : region * 5)
     }
@@ -60,7 +62,7 @@ export function cabinet(dialog, popup, found, chapter, { tap, motion, quest, rul
         button.setAttribute('aria-label', names[i] + (found.includes(i) ? ', collected' : ', missing'))
         button.append(objectTexture(i, 128))
         button.onclick = () => {
-          tap()
+          tap('inspect')
           inspect(i)
         }
         shelf.append(button)
@@ -70,7 +72,7 @@ export function cabinet(dialog, popup, found, chapter, { tap, motion, quest, rul
       b.setAttribute('aria-pressed', j === selected % 16)
   }
   function turn(dir) {
-    tap()
+    tap('shelf')
     const n = (page + dir + pageCount) % pageCount
     inspect(found.findLast((i) => Math.floor(i / 16) === n) ?? n * 16)
   }
