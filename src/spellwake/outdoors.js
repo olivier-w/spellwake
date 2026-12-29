@@ -19,20 +19,32 @@ export function buildPlot(scene, home, area, id, full = false) {
   return area ? district(scene, area, items, style) : grounds(scene, items.length, style)
 }
 
-// Isolate the same miniature that will be placed in the estate.
+// The map and the victory screen never draw at the same time.
 let renderer
+export function miniatureRenderer(size) {
+  renderer ??= new WebGLRenderer({ alpha: true, antialias: true })
+  renderer.setSize(size, size, false)
+  return renderer
+}
+export function miniature(home, { area, id }) {
+  const scene = new Scene()
+  const style = gardenStyle(home, area)
+  const model = area ? district(scene, area, [id], style) : grounds(scene, id + 1, style)
+  finish()
+  // The first garden reward includes the lawn beneath the moon dial.
+  const piece = !area && !id ? model.g : model.latest
+  piece.removeFromParent()
+  if (piece !== model.g) clearModel(model.g)
+  piece.userData.tick = (time) => model.update(time, 0, 0)
+  return piece
+}
 const snapshots = new Map()
 export function souvenir(home, { area, id }) {
   const key = [area, id, gardenStyle(home, area)].join('/')
   if (snapshots.has(key)) return snapshots.get(key)
-  renderer ??= new WebGLRenderer({ alpha: true, antialias: true })
-  renderer.setSize(192, 192, false)
+  const renderer = miniatureRenderer(192)
   const scene = new Scene()
-  const model = area
-    ? district(scene, area, [id], gardenStyle(home, area))
-    : grounds(scene, id + 1, gardenStyle(home, area))
-  finish()
-  const obj = model.latest
+  const obj = miniature(home, { area, id })
   scene.add(obj)
   const light = new DirectionalLight(0xffefdb, 2.24)
   light.position.set(-5, 9, 5)
@@ -44,11 +56,9 @@ export function souvenir(home, { area, id }) {
   const camera = new OrthographicCamera(-d, d, d, -d, 0.1, 100)
   camera.position.copy(center).add(new Vector3(-6, 12, 21))
   camera.lookAt(center)
-  model.g.visible = false
   renderer.render(scene, camera)
   const image = renderer.domElement.toDataURL()
   clearModel(obj)
-  clearModel(model.g)
   snapshots.set(key, image)
   return image
 }

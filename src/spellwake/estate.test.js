@@ -1,6 +1,6 @@
 import { test, expect, afterAll } from 'bun:test'
 import { Scene, Box3 } from 'three'
-import { buildPlot } from './outdoors.js'
+import { buildPlot, miniature } from './outdoors.js'
 import { manorFor, collect, plots, land, unlockInfo } from './manor.js'
 import { finish, clearModel } from './craft.js'
 import { expand } from './campaign.js'
@@ -50,6 +50,26 @@ test('Empty plots have distinct scenery, move, and leave the collection unchange
   expect(layouts.size).toBe(plots.length)
   expect(home).toEqual(before)
   expect(scene.children).toHaveLength(0)
+})
+test('All 95 outdoor prizes have a standalone 3D model and leave the save unchanged', () => {
+  const home = manorFor()
+  const before = structuredClone(home)
+  for (const [area, plot] of plots.entries()) {
+    for (const id of plot.items.keys()) {
+      const piece = miniature(home, { area, id })
+      expect(piece.parent).toBeNull()
+      piece.userData.tick(0.65)
+      piece.updateWorldMatrix(true, true)
+      const bounds = new Box3()
+      piece.traverse((node) => {
+        if (node.isMesh && !node.userData.shadow) bounds.expandByObject(node)
+      })
+      expect(bounds.isEmpty()).toBe(false)
+      expect([...bounds.min, ...bounds.max].every(Number.isFinite)).toBe(true)
+      clearModel(piece)
+    }
+  }
+  expect(home).toEqual(before)
 })
 test('Each outdoor reward has a visible preview and stays in its own plot', () => {
   const scene = new Scene()

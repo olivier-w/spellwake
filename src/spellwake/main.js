@@ -5,8 +5,9 @@ import { trialCounter, updateTrial, spellGuide } from './trials.js'
 import { trail, ink, spellColor } from './trail.js'
 import { atlas } from './atlas.js'
 import { chapters, modeOf, vertical, chainTarget } from './campaign.js'
-import { plotOf, plots, unlockInfo, manorFor, collect, treasures, towerOf, rooms } from './manor.js'
-import { estate, prize, keyIcon } from './estate.js'
+import { plots, unlockInfo, manorFor, collect, treasures, towerOf, rooms } from './manor.js'
+import { estate, keyIcon } from './estate.js'
+import { reveal } from './reveal.js'
 import { icon } from './interior.js'
 import { extend } from './game.js'
 import { towers, begin, charms, cast, preview, status, hint, progress, upgrade } from './game.js'
@@ -447,12 +448,18 @@ function actionSound(run, crest) {
   if (crest === 'hint' && !run) return 'seal'
   return run ? 'travel' : 'resume'
 }
+let stopReveal
+function closePopup() {
+  stopReveal?.()
+  stopReveal = null
+  dialog.close()
+}
 function popup(heading, html, actions, canClose = true, crest = 'gem') {
-  dialog.innerHTML = `<h2 id="heading" tabindex="-1" autofocus>${emblem(crest)}${heading}</h2>${html}<div class="actions">${actions.map(([name]) => '<button>' + name + '</button>').join('')}</div>`
+  dialog.innerHTML = `<h2 id="heading" tabindex="-1" autofocus>${crest ? emblem(crest) : ''}${heading}</h2>${html}<div class="actions">${actions.map(([name]) => '<button>' + name + '</button>').join('')}</div>`
   dialog.querySelectorAll('.actions button').forEach(
     (b, i) =>
       (b.onclick = () => {
-        dialog.close()
+        closePopup()
         const [, run, cue] = actions[i]
         if (run !== undo) kit.play(cue ?? actionSound(run, crest))
         run?.()
@@ -487,7 +494,9 @@ function journal(index) {
     (t.seconds
       ? '<div class="extra">' +
         duration(time ?? t.seconds * 1000) +
-        (checkpoint?.started || checkpoint?.turn ? ' · Touch to resume</div>' : ' · Touch to start</div>')
+        (checkpoint?.started || checkpoint?.turn
+          ? ' · Touch to resume</div>'
+          : ' · Touch to start</div>')
       : '')
   )
 }
@@ -514,7 +523,7 @@ function newNight(tower = 0) {
 }
 function seek(tower) {
   if (map.open) map.close()
-  if (dialog.open) dialog.close()
+  if (dialog.open) closePopup()
   if (status(state) === 'win' && towers.every((_, i) => medals[i])) newNight(tower)
   else if (tower !== state.tower) travel(tower)
   else if (status(state)) restart(tower)
@@ -675,66 +684,85 @@ function outcome(celebrate = true) {
   if (celebrate) {
     touch?.win()
     kit.play('win')
-    if (!reduced.matches) for (let i = 0; i < 18; i++) burst(Math.random(), Math.random(), palette[i % 4])
+    if (!reduced.matches)
+      for (let i = 0; i < 18; i++) burst(Math.random(), Math.random(), palette[i % 4])
   }
-  function finish(visited = false) {
+  function finish(animatePrize = false) {
     const actions = last
       ? [['Start another night', () => newNight()]]
       : [['Visit ' + towers[next].name + ' Tower', () => travel(next)]]
-    const enter = loot.ground
-      ? 'View ' + plots[plotOf(state.tower)].name
+    const plot = loot.ground ? unlockInfo(manor, state.tower) : null
+    const enter = plot
+      ? 'View ' + plots[plot.area].name
       : rooms[loot.destination]
-        ? 'Decorate ' + rooms[loot.destination]
+        ? rooms[loot.destination]
         : manor.rooms.some(Boolean)
           ? 'Visit manor'
           : 'Choose a room'
-    const visit = [
-      visited ? 'Visit manor' : enter,
-      () => {
-        finish(true)
-        openManor(
-          visited ? null : loot.item,
-          visited ? null : loot.ground ? 4 : loot.destination,
-          plotOf(state.tower),
-        )
-      },
-      'manor',
-    ]
-    if (!visited && !loot.ground && (loot.item !== null || loot.key)) actions.unshift(visit)
-    else actions.push(visit)
-    if (!last) actions.push(['World map', () => quest(next), 'map'])
-    if (!last && medals[state.tower] !== 2)
-      actions.push(['Try for a star', () => restart(state.tower), 'rewind'])
+    const name = loot.ground ?? treasures[loot.item] ?? (state.star ? 'Gold star' : 'Tower medal')
+    const title = last ? 'Dawn returns' : towers[state.tower].name + ' Tower lit'
+    const bonus =
+      loot.ground && loot.item !== null
+        ? '<span><img alt="" src="' + icon(loot.item) + '">' + treasures[loot.item] + '</span>'
+        : ''
+    const key = loot.key ? '<span><i class="key" aria-hidden="true"></i>+1 key</span>' : ''
+    const retry = !last && medals[state.tower] !== 2
+    if (!last) actions.push([emblem('compass') + 'Map', () => quest(next), 'map'])
+    if (retry) actions.push([emblem('star') + 'Retry', () => restart(state.tower), 'rewind'])
     popup(
-      last ? 'Dawn returns' : towers[state.tower].name + ' Tower lit',
-      '<div class="medal">' +
-        emblem(state.star ? 'medal' : 'star') +
-        '</div>' +
-        (loot.key || loot.item !== null ? prize(loot) : '') +
-        trailPrize +
-        (loot.ground ? '<div class="bounty">✦ ' + loot.ground + ' unlocked</div>' : '') +
-        '<div class="summary">' +
-        state.longest +
-        ' linked · ' +
-        state.triggered +
-        (state.triggered === 1 ? ' charm' : ' charms') +
-        ' · ' +
-        state.turn +
-        (state.turn === 1 ? ' cast' : ' casts') +
-        '</div>' +
-        (last
-          ? '<p>All ' +
-            towers.length +
-            ' towers shine. ' +
-            medals.filter((m) => m === 2).length +
-            ' of ' +
-            towers.length +
-            ' gold stars</p>'
-          : journal(next)),
+      `<small>Level ${state.tower + 1} complete</small>${title}`,
+      `<div class="result-stats">${state.star ? emblem('medal') : ''}
+        ${state.longest} linked · ${state.triggered} ${state.triggered === 1 ? 'charm' : 'charms'} · ${state.turn} ${state.turn === 1 ? 'cast' : 'casts'}</div>
+      <div class="reveal" aria-hidden="true"></div>
+      <div class="winnings">
+        <small>${plot || loot.item !== null ? 'Manor reward' : 'Level result'}</small>
+        <h2>${name}</h2>
+        <div class="bonus">${bonus}${key}</div>
+        ${trailPrize}
+        ${last ? '<div class="night-total">' + medals.filter((m) => m === 2).length + ' / ' + towers.length + ' gold stars</div>' : ''}
+      </div>`,
       actions,
       false,
-      'chest',
+      null,
     )
+    const row = dialog.querySelector('.actions')
+    const visit = document.createElement('button')
+    visit.className = 'visit'
+    visit.innerHTML = emblem('home') + enter
+    visit.onclick = () => {
+      kit.play('manor')
+      openManor(loot.item, plot ? 4 : loot.destination, plot?.area)
+    }
+    row.children[0].after(visit)
+    if (retry) row.lastElementChild.setAttribute('aria-label', 'Try for a star')
+    if (!last) {
+      const book = document.createElement('button')
+      book.className = 'next-rule'
+      book.setAttribute('aria-label', 'Next level rules')
+      book.innerHTML = emblem('book')
+      book.onclick = () => {
+        kit.play('book')
+        closePopup()
+        popup(
+          towers[next].name,
+          journal(next),
+          [actions[0], ['Back', () => finish(), 'close']],
+          false,
+          'book',
+        )
+      }
+      row.append(book)
+    }
+    const host = dialog.querySelector('.reveal')
+    host.classList.toggle('celebrate', animatePrize)
+    stopReveal = reveal(host, manor, {
+      item: loot.item,
+      plot,
+      star: state.star,
+      celebrate: animatePrize,
+      reduced,
+      play: kit.play,
+    })
     const equip = dialog.querySelector('#equip')
     if (equip) {
       function sync() {
@@ -755,8 +783,8 @@ function outcome(celebrate = true) {
     locked = true
     setTimeout(() => {
       locked = false
-      finish()
-    }, 655)
+      finish(true)
+    }, 330)
   } else finish()
 }
 function undo() {

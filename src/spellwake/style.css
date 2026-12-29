@@ -512,7 +512,6 @@ output strong {
   color: #ffce67;
 }
 .earned svg,
-.medal svg,
 .lit svg {
   fill: #ffce67;
 }
@@ -611,7 +610,6 @@ h2 {
   color: #ffe49e;
 }
 .extra,
-.summary,
 .actions button {
   font-weight: 750;
 }
@@ -621,10 +619,6 @@ h2 {
   align-items: center;
   justify-content: center;
   color: #ffd883;
-}
-.summary {
-  font-size: 14px;
-  margin-top: 16px;
 }
 .actions {
   margin-top: 21px;
@@ -680,15 +674,6 @@ h2 {
   box-shadow:
     inset 0 2px 5px #10072985,
     0 1px 0 #ffeac03d;
-}
-.medal .emblem {
-  width: 1.82em;
-}
-.medal {
-  color: #ffd377;
-  margin-top: 22px;
-  font-size: 44px;
-  filter: drop-shadow(0 0 16px #ffb92499);
 }
 
 body[data-tower='Tide'] {
@@ -879,7 +864,6 @@ body:not([data-tower='Ember']) {
 }
 #home,
 .estate-head b,
-.prize strong,
 .earn,
 .shut b {
   display: flex;
@@ -904,7 +888,6 @@ body:not([data-tower='Ember']) {
 #home svg,
 .estate-head b svg,
 .earn svg,
-.prize svg,
 .shut svg {
   transform: scaleX(-1);
 }
@@ -930,29 +913,6 @@ body:not([data-tower='Ember']) {
 #familiar {
   width: 2.7em;
   filter: drop-shadow(0 2px 2px #19082688);
-}
-.prize:empty {
-  display: none;
-}
-.prize {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: #12072759;
-  border: 1px solid #ffd68266;
-  border-radius: 18px;
-  margin: 18px auto 0;
-  padding: 9px 8px;
-  font-size: 15px;
-}
-.prize strong {
-  white-space: nowrap;
-}
-.prize img {
-  width: 54px;
-  filter: drop-shadow(0 2px 7px #ffc7404f);
-  animation: arrive 0.44s ease-out;
 }
 body #estate[open] {
   display: flex;
@@ -1160,19 +1120,6 @@ body #estate[open] {
 }
 .earn {
   font-size: 13px;
-}
-@keyframes arrive {
-  0% {
-    transform: scale(0.92);
-    filter: brightness(1.6);
-  }
-  60% {
-    transform: scale(1.02);
-  }
-  100% {
-    transform: none;
-    filter: none;
-  }
 }
 
 .resident {
@@ -1433,11 +1380,6 @@ footer:has(#clock:not([hidden])) output {
   background: #902740;
   color: white;
   border-color: #ffb37e;
-}
-.bounty {
-  margin-top: 14px;
-  color: #ffdf93;
-  font-weight: 800;
 }
 #tokens.compact i {
   display: block;
@@ -2345,5 +2287,243 @@ header::before {
   }
   .bottom-row #challenge {
     font-size: 11px;
+  }
+}
+/* A full-screen view of the chapter with the prize lit from behind. */
+#stage:has(dialog[open] .reveal) section {
+  visibility: hidden;
+}
+#stage dialog[open]:has(.reveal) {
+  inset: 0 0 auto;
+  margin: 0;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  width: 100%;
+  max-width: none;
+  height: var(--surface);
+  max-height: none;
+  padding: var(--top) 12px calc(var(--bottom) + 8px);
+  display: grid;
+  grid-template-rows: auto auto minmax(136px, 1fr) auto auto;
+  justify-items: center;
+  overflow-x: hidden;
+  background: linear-gradient(#0d0826c9, #1607384a 35%, #16093477 55%, #100725ed 81%, #0e0824);
+  text-shadow: 0 2px 5px #100322;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: none;
+}
+#stage dialog:has(.reveal)::backdrop {
+  background: #14093052;
+  backdrop-filter: blur(2px);
+}
+#stage dialog:has(.reveal) #heading {
+  display: block;
+  letter-spacing: -0.018em;
+  color: #fff2b4;
+  font-size: clamp(26px, min(9.8vw, 5.6dvh), 48px);
+  padding-top: clamp(0px, var(--height) * 0.12 - 69px, 50px);
+  text-shadow:
+    0 0.046em #b05431,
+    0 0.105em #390f3b,
+    0 3px 18px #16041d;
+}
+:is(.winnings, #heading) small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  font:
+    850 clamp(11px, 1.65dvh, 14px) DM,
+    sans-serif;
+  letter-spacing: 0.18em;
+  color: #ffdb88;
+  text-shadow: 0 1px 4px #150321;
+}
+:is(.winnings, #heading) small::before,
+:is(.winnings, #heading) small::after {
+  content: '';
+  width: 46px;
+  height: 7px;
+  background: linear-gradient(90deg, transparent, #ffdc7d);
+  clip-path: polygon(0 42%, 84% 42%, 92% 0, 100% 50%, 92% 100%, 84% 58%, 0 58%);
+}
+:is(.winnings, #heading) small::after {
+  transform: rotate(180deg);
+}
+.result-stats,
+.bonus,
+.bonus span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(13px, 1.9dvh, 16px);
+  font-weight: 700;
+}
+.result-stats {
+  margin-top: 8px;
+  height: 30px;
+}
+.result-stats .emblem {
+  width: 30px;
+}
+.reveal {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  container-type: size;
+  touch-action: none;
+  cursor: grab;
+  background: radial-gradient(ellipse closest-side, #ffb94370, transparent);
+}
+.reveal:active {
+  cursor: grabbing;
+}
+.reveal canvas {
+  position: absolute;
+  width: min(110cqw, 104cqh, 580px);
+  mask-image: linear-gradient(transparent, black 12%);
+  height: auto;
+  aspect-ratio: 1;
+}
+.winnings {
+  align-self: center;
+  position: relative;
+  padding: 0 4px;
+}
+.winnings h2 {
+  letter-spacing: -0.018em;
+  font-size: clamp(26px, min(8.6vw, 4.4dvh), 40px);
+  color: #fff2c9;
+  text-shadow:
+    0 2px #712f4d,
+    0 4px #200728,
+    0 0 20px #ffab4877;
+}
+.bonus:not(:empty) {
+  gap: 16px;
+  margin-top: 7px;
+}
+.bonus :is(img, .key) {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+.bonus .key {
+  background: var(--keepsakes) 100% 66.667%/400% 400%;
+}
+.winnings :is(.trail-prize, #equip, .night-total) {
+  margin-top: 6px;
+  font-size: clamp(12px, 1.8dvh, 15px);
+}
+.winnings #equip {
+  min-height: 44px;
+}
+.winnings + .actions {
+  width: min(100%, 370px);
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  margin: clamp(12px, 3dvh, 32px) auto clamp(0px, var(--height) * 0.1 - 65px, 36px);
+}
+.winnings + .actions:has(button:nth-child(5)) {
+  grid-template-columns: 1fr auto auto;
+}
+.winnings + .actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-inline: 8px;
+  font-size: clamp(13px, 3.7vw, 16px);
+}
+.winnings + .actions button:first-child {
+  grid-area: 1 / 1 / 2 / -1;
+  font-size: clamp(16px, 4.8vw, 20px);
+  min-height: clamp(46px, 6.4dvh, 56px);
+}
+.winnings + .actions:has(.next-rule) button:first-child {
+  margin-right: 56px;
+}
+.winnings + .actions .next-rule {
+  grid-area: 1 / 1 / 2 / -1;
+  width: 46px;
+  height: 46px;
+  align-self: center;
+  justify-self: end;
+  padding: 5px;
+}
+.winnings + .actions .next-rule .emblem {
+  width: 100%;
+}
+.winnings + .actions .visit {
+  grid-column: 1;
+}
+.winnings + .actions .visit:last-child {
+  grid-column: 1 / -1;
+}
+.winnings + .actions .emblem {
+  width: 1.84em;
+}
+@media (max-width: 370px) {
+  .winnings + .actions button {
+    padding-inline: 6px;
+  }
+  .winnings + .actions {
+    gap: 8px;
+  }
+}
+@media (max-width: 390px), (max-height: 540px) and (orientation: landscape) {
+  .winnings + .actions:has(button:nth-child(5)) .visit .emblem {
+    display: none;
+  }
+  .winnings + .actions button {
+    font-size: 13px;
+  }
+}
+@media (max-height: 590px) {
+  .result-stats {
+    margin-top: 4px;
+  }
+  .winnings + .actions {
+    margin-top: 9px;
+    gap: 8px;
+  }
+  .bonus:not(:empty) {
+    margin-top: 4px;
+  }
+  .bonus :is(img, .key) {
+    width: 24px;
+    height: 24px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #stage dialog[open]:has(.reveal) {
+    grid-template-columns: 1fr 1.2fr;
+    grid-template-rows: auto auto 1fr auto;
+    padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  }
+  .reveal {
+    grid-area: 1/1/-1/2;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #stage dialog[open]:has(.celebrate) {
+    animation: appear 0.3s ease-out both;
+  }
+  .celebrate + .winnings {
+    animation: enter 0.35s cubic-bezier(0.23, 1, 0.32, 1) 0.33s both;
+  }
+  .celebrate + .winnings .bonus {
+    animation: enter 0.35s cubic-bezier(0.23, 1, 0.32, 1) 0.44s both;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
   }
 }

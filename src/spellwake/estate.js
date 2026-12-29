@@ -26,14 +26,6 @@ export const keyIcon =
   '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="7.5" cy="7.5" r="5"/><path d="M11 11l10 10m-2-2 3-3m-7-1 2-2"/></svg>'
 const padlock = '<i class="padlock" aria-hidden="true"></i>'
 const picture = (id) => '<img src="' + icon(id) + '" alt="">'
-export function prize(loot) {
-  return (
-    '<div class="prize">' +
-    (loot.key ? '<strong>' + keyIcon + ' +1</strong>' : '') +
-    (loot.item !== null ? picture(loot.item) + '<b>' + treasures[loot.item] + '</b>' : '') +
-    '</div>'
-  )
-}
 
 export function estate(home, save, play, seek) {
   const el = document.createElement('dialog')
@@ -47,7 +39,7 @@ export function estate(home, save, play, seek) {
     '</button><button aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg></button><button aria-label="Zoom in">' +
     glyph('plus') +
     '</button><button aria-label="Hide controls" class="expand"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div><button class="collapse" aria-label="Show controls"><svg viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></svg></button><div class="panel"></div>'
-  el.style.setProperty('--keepsakes', 'url(' + document.getElementById('keepsakes').src + ')')
+  document.body.style.setProperty('--keepsakes', 'url(' + document.getElementById('keepsakes').src + ')')
   const panel = get('.panel')
   const tour = get('#tour')
   get('.night').style.backgroundImage = 'url(' + document.querySelector('#valley').src + ')'

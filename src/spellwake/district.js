@@ -107,14 +107,15 @@ function horse(p, coat, mane, dance, wings = false) {
     ball(head, umber, 0.426, 0.392, i * 0.245, 0.119, 0.147, 0.096)
     ball(head, white, 0.45, 0.427, i * 0.29, 0.042)
     ball(head, umber, 0.85, 0.19, i * 0.126, 0.05)
-    if (wings)
+    if (wings) {
+      const wing = group(p, 0.16, 1.04, i * 0.28)
       for (let k = 0; k < 5; k++) {
         ball(
-          p,
+          wing,
           k % 2 ? cream : white,
-          -0.22 + k * 0.08,
-          1.38 - k * 0.076,
-          i * (0.61 - k * 0.05),
+          -0.38 + k * 0.08,
+          0.34 - k * 0.076,
+          i * (0.33 - k * 0.05),
           0.3,
           1.27,
           0.19,
@@ -123,6 +124,10 @@ function horse(p, coat, mane, dance, wings = false) {
           0.87 + k * 0.134,
         )
       }
+      dance.push((t) => {
+        wing.rotation.x = i * (0.17 + 0.46 * Math.sin(t * 4))
+      })
+    }
   }
   if (!wings) {
     ball(p, white, -0.11, 1.12, 0, 0.71, 0.41, 0.82)

@@ -154,6 +154,7 @@ function radial() {
 }
 export function shadow(p, x, y, z, w, d, alpha = 0.8) {
   const m = decal(p, 'blur', radial, x, y, z, w, d, true)
+  m.userData.shadow = true
   m.material.color.set('#190d2b')
   m.material.opacity = alpha
   return m
