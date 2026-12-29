@@ -8,6 +8,7 @@ import { chapters, modeOf, vertical, chainTarget } from './campaign.js'
 import { plots, unlockInfo, manorFor, collect, treasures, towerOf, rooms } from './manor.js'
 import { estate, keyIcon } from './estate.js'
 import { reveal } from './reveal.js'
+import { arena } from './arena.js'
 import { icon } from './interior.js'
 import { extend } from './game.js'
 import { towers, begin, charms, cast, preview, status, hint, progress, upgrade } from './game.js'
@@ -120,6 +121,7 @@ if (touch) {
 const root = $('#stage')
 root.innerHTML = `<section>
 <header>${button('book', 'Spellbook and rules')}
+<div id="beast" aria-hidden="true"></div>
 <div class="brand"><h1>Spellwake</h1><button id="chapter" aria-label="Tower map"></button></div>
 ${button('sound', 'Sound')}</header>
 <button id="mission" aria-label="Tower map and objectives">
@@ -139,6 +141,7 @@ const board = $('#board'),
   mage = $('#mage')
 const trailColor = () => ink(manor.ink)
 const draw = table(board, trailColor)
+const fightScene = arena($('#beast'), board, reduced, kit.play)
 const sparks = trail(board, reduced, trailColor)
 const spellField = $('#spell-field')
 const openManor = estate(
@@ -396,6 +399,13 @@ function showScore(hit, path = []) {
     el.classList.toggle('ready', tower.mode !== 'guardian' && i >= value && i < value + (hit?.gain ?? 0))
   }
   if (tower.plan) updateTrial(tower, state, $('#tokens'), hit)
+  if (tower.boss) {
+    const battle = hit?.objective.battle
+    const hp = tower.target - (battle?.step ?? state.step)
+    $('#goal').textContent = tower.boss.name
+    $('#score').textContent = hp + ' / ' + tower.target
+    fightScene.look(path)
+  }
   tray.classList.toggle('surge', hit?.count >= 7)
   $('#mission').classList.toggle('charged', !!hit)
   tray.classList.toggle('combo', hit?.count >= 5)
@@ -423,6 +433,7 @@ function render() {
   const tower = towers[state.tower],
     win = status(state) === 'win'
   const value = progress(state)
+  fightScene.show(tower, state)
   $('#chapter').textContent =
     tower.name.toUpperCase() + '  ·  ' + (state.tower + 1) + ' / ' + towers.length + '  ▾'
   $('#score').textContent = value + ' / ' + tower.target
@@ -763,7 +774,12 @@ function outcome(celebrate = true) {
           ? 'Visit manor'
           : 'Choose a room'
     const name = loot.ground ?? treasures[loot.item] ?? (state.star ? 'Gold star' : 'Tower medal')
-    const title = last ? 'Dawn returns' : towers[state.tower].name + ' Tower lit'
+    const enemy = towers[state.tower].boss
+    const title = last
+      ? 'Dawn returns'
+      : enemy
+        ? enemy.name + ' defeated'
+        : towers[state.tower].name + ' Tower lit'
     const bonus =
       loot.ground && loot.item !== null
         ? '<span><img alt="" src="' + icon(loot.item) + '">' + treasures[loot.item] + '</span>'
@@ -1014,7 +1030,9 @@ function complete(path) {
   if (cat) kit.play('purr')
   else {
     const sounds = hit.magic.map(({ type }) => charms[type].toLowerCase())
-    if (hit.cracked.length) sounds.push('crack')
+    if (hit.cracked.length)
+      sounds.push(hit.cracked.some((i) => old.boxes[i] === 3) ? 'shatter' : 'crack')
+    if (t.boss && hit.objective.battle.dealt) sounds.push('impact')
     const mode = modeOf(t, old)
     if (mode === 'tide' && hit.objective.moves.some((i, k) => i > old.marks[k])) sounds.push('pearl')
     if (hit.gain || old.thorns.length > state.thorns.length) {
@@ -1026,7 +1044,7 @@ function complete(path) {
   fly(hit)
   const wave = t.encore && old.step < t.marks.length && state.step === t.marks.length
   const phase = modeOf(t, state) !== modeOf(t, old)
-  if (wave || phase || hit.shape || hit.magic.length || hit.count >= 6) {
+  if (!t.boss && (wave || phase || hit.shape || hit.magic.length || hit.count >= 6)) {
     const el = document.createElement('div')
     el.className = 'reward'
     const seconds = hit.time ? (clock.hidden ? '+' + hit.time + ' moves' : '+' + hit.time * 2 + 's') : ''
@@ -1065,41 +1083,57 @@ function complete(path) {
       reveal.onfinish = () => el.remove()
     }
   }
-  animate(
+  const won = status(state) === 'win'
+  const battle = t.boss && fightScene.cast(hit, won)
+  const removal =
     hit.count >= 7 || hit.charged || hit.fusion >= 2
       ? 260
       : hit.magic.length || hit.shape || hit.count >= 5 || hit.cracked?.length
         ? 195
-        : 134,
-    (t) => draw(old, { hit, remove: t }),
+        : 134
+  const fall = t.mode === 'tide' ? 330 : 244
+  const total = battle?.duration ?? removal + fall
+  const landing = hit.beforeAttack ? { ...state, ...hit.beforeAttack } : state
+  let landed = false
+  animate(
+    total,
+    (f) => {
+      const ms = f * total
+      if (battle) battle.draw(f)
+      if (landed) return
+      if (ms < removal) draw(old, { hit, remove: ms / removal })
+      else {
+        const impact = hit.wind ? 495 : 577
+        const waiting = hit.beforeAttack && ms < impact
+        const gust = hit.wind ? Math.min(1, Math.max(0, (ms - impact) / 215)) : 1
+        const drop = Math.min(1, (ms - removal) / fall)
+        landed = !waiting && drop === 1 && gust === 1
+        draw(waiting ? landing : state, {
+          drops: hit.drops,
+          changed: hit.changed,
+          drop,
+          gust: waiting ? 1 : gust,
+          spawn: hit.spawn,
+          previous: old,
+          hit,
+        })
+      }
+    },
     () => {
-      animate(
-        t.mode === 'tide' ? 330 : 244,
-        (t) =>
-          draw(state, {
-            drops: hit.drops,
-            changed: hit.changed,
-            drop: t,
-            spawn: hit.spawn,
-            previous: old,
-            hit,
-          }),
-        () => {
-          render()
-          bounce(mage)
-          if (hit.gain) {
-            bounce($('#score'), 1.2)
-            const tokens = Array.from($('#tokens').children)
-            const start = Number($('#tokens').dataset.start)
-            for (const el of tokens.slice(Math.max(0, progress(old) - start), progress(state) - start))
-              bounce(el, 1.45)
-          }
-          if (state.star && !old.star) bounce($('#challenge'))
-          if (hit.time) bounce(clock.hidden ? $('output') : clock)
-          if (wave || phase) bounce($('#mission'), 1.08)
-          outcome()
-        },
-      )
+      render()
+      bounce(mage)
+      if (hit.gain) {
+        bounce($('#score'), 1.2)
+        const tokens = Array.from($('#tokens').children)
+        const start = Number($('#tokens').dataset.start)
+        if (!battle)
+          for (const el of tokens.slice(Math.max(0, progress(old) - start), progress(state) - start))
+            bounce(el, 1.45)
+      }
+      if (state.star && !old.star) bounce($('#challenge'))
+      if (hit.time) bounce(clock.hidden ? $('output') : clock)
+      if (wave || phase) bounce($('#mission'), 1.08)
+      outcome()
     },
   )
 }
@@ -1132,7 +1166,7 @@ board.onpointerdown = (e) => {
   if (state.boxes?.[start] || (tower.mode === 'cat' && catLayout(tower, state)[start] !== 'C')) {
     kit.play('back')
     if (state.boxes?.[start]) {
-      $('#goal').textContent = 'Clear beside crates'
+      $('#goal').textContent = state.boxes[start] === 3 ? 'Clear beside ice' : 'Clear beside crates'
       clearTimeout(crateTip)
       crateTip = setTimeout(() => {
         if (!drag && !locked) showScore(null)

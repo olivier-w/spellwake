@@ -1,3 +1,4 @@
+import { guardians, encounter } from './guardians.js'
 import { neighbors, range } from '../rules.js'
 import { motif } from './weaving.js'
 
@@ -11,8 +12,8 @@ const types = {
     'Clear the gold flag to advance two spaces. Link five for one extra step.',
   ],
   guardian: [
-    'Hit the guardian',
-    'Clear the guardian’s tile for three hits. Clear a neighbor for one. Cast a shape or link six for two extra hits.',
+    'Defeat the guardian',
+    'Clear the gold target for 3 damage or a neighbor for 1. Shapes and chains of six add 2. Stop an attack for 2 more.',
   ],
   duet: [
     'Join pairs',
@@ -93,33 +94,27 @@ const stories = {
   12: 'Guide the meltwater to the frozen mill.',
   13: 'Four runes light the beacon on the ridge.',
   14: 'Aim at the ice pins to free the bridge.',
-  15: 'A frost imp guards the mountain pass.',
   16: 'Two bells call to each other across the water.',
   19: 'Gather the gifts that washed ashore.',
   21: 'Find the keys to the cloud gates.',
   23: 'Follow the flags across the glacier.',
-  25: 'The wind imp has stolen the ferry sail.',
   26: 'Bring down the two rings around the moon.',
   29: 'Ring the twin bells to open the final gate.',
   32: 'Call the horses with a two-note whistle.',
   34: 'Fill the baskets before the foal wakes.',
   38: 'Open the hayloft before the snow comes.',
-  40: 'Free the winged stallion from the ridge imp.',
   46: 'Unlock the storehouse before the storm.',
   50: 'Trace the marks on the old millstone.',
   54: 'Break the seals on the sleeping hives.',
   59: 'Send sunlight into the hollow tree.',
   63: 'Carve the tide marks into the jetty.',
   67: 'Ring the bells to guide the fleet through the fog.',
-  70: 'A sea imp has taken the helm.',
   72: 'Find the lost lamb in the fog.',
   77: 'Split the stones that block the pass.',
   83: 'Trace the marks on the forge door.',
-  85: 'An ember imp guards the anvil.',
   89: 'Strike the two anvils in turn.',
   93: 'Light the windows in the royal tower.',
   95: 'Trace the royal seal to wake the empress.',
-  98: 'One last imp guards the storm bell.',
   99: 'Play the last two notes of the royal spell.',
 }
 export function adventure(base, number) {
@@ -149,10 +144,14 @@ export function adventure(base, number) {
   }
   if (mode === 'duet') t.quest = 'Join three groups'
   if (mode === 'guardian') {
-    t.quest = 'Deal five hits'
+    t.boss = guardians[number]
+    t.story = t.boss.story
+    t.goal = 'Defeat ' + t.boss.name.replace('The ', 'the ')
+    t.rule += ' ' + t.boss.rule + ' At half health, the boss attacks every two casts.'
+    t.quest = 'Deal 5 damage'
     if (number > 15) {
       t.weak = number === 25 ? 'start' : number === 40 ? 'end' : 'alternate'
-      t.rule += ' For two more hits, start or end with the symbol beside the health bar. Follow the cue.'
+      t.rule += ' Match the start or end symbol for 2 extra damage.'
       t.target += 4
     }
   }
@@ -229,13 +228,14 @@ export function weakSpot(t, s) {
     if (tiles.some((i) => tiles.filter((k) => neighbors(k, i)).length >= 2)) return { id, end }
   }
 }
-export function resolveTrial(t, s, links, cleared, groups, shape, ray) {
+export function resolveTrial(t, s, links, cleared, groups, shape, ray, magic = []) {
   const { marks } = s
   let { locks, baskets } = s
   const long = links.length >= 6
   const end = links.at(-1)
   let gain = 0
-  let moves = marks.slice()
+  let moves = marks.slice(),
+    battle
   switch (t.mode) {
     case 'sigil':
       gain = Number(shape === t.sequence[s.step])
@@ -244,11 +244,8 @@ export function resolveTrial(t, s, links, cleared, groups, shape, ray) {
       gain = groups.length - 1
       break
     case 'guardian': {
-      const spot = weakSpot(t, s)
-      gain =
-        (cleared.includes(marks[0]) ? 3 : cleared.some((i) => near(i, marks[0])) ? 1 : 0) +
-        (shape || long ? 2 : 0)
-      if (spot && s.board[spot.end ? end : links[0]] === spot.id) gain += 2
+      battle = encounter(t, s, links, cleared, groups, shape, weakSpot(t, s), magic)
+      gain = battle.step - s.step
       let next = orbit.indexOf(marks[0])
       do {
         next = (next + 1) % orbit.length
@@ -297,12 +294,13 @@ export function resolveTrial(t, s, links, cleared, groups, shape, ray) {
     }
   }
   const step = Math.min(t.target, s.step + gain)
-  return { step, marks: moves.filter((i) => i >= 0), moves, thorns: [], locks, baskets }
+  return { step, battle, marks: moves.filter((i) => i >= 0), moves, thorns: [], locks, baskets }
 }
 export function trialStar(t, gain, groups, objective, s) {
   const { mode } = t
+  if (mode === 'guardian') return objective.battle.dealt >= 5
   if (mode === 'sigil') return objective.step === t.target && s.turn + 1 <= t.target
   if (mode === 'duet') return groups.length >= 3
   if (mode === 'vault') return s.marks.filter((i, k) => i >= 0 && objective.moves[k] < 0).length >= 2
-  return gain >= { route: 3, guardian: 5, aim: 2, gather: 6 }[mode]
+  return gain >= { route: 3, aim: 2, gather: 6 }[mode]
 }

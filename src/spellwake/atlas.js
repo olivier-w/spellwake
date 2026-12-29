@@ -113,7 +113,7 @@ export function atlas(home, tap, manor) {
     const action = slots[i] || saved?.turn || saved?.started ? 'Resume' : medals[i] ? 'Replay' : 'Play'
     const moves = saved?.moves ?? t.moves
     $('.passport').innerHTML =
-      `<div class="destination"><b>${i + 1} · ${t.name}</b><span>${moves} ${t.mode==='cat'?(moves===1?'cat':'cats'):moves === 1 ? 'move' : 'moves'}${seconds}</span></div>
+      `<div class="destination"><b>${i + 1} · ${t.boss?.name ?? t.name}</b><span>${moves} ${t.mode === 'cat' ? (moves === 1 ? 'cat' : 'cats') : moves === 1 ? 'move' : 'moves'}${seconds}</span></div>
    <div class="itinerary"><button id="gift"><img alt="" src="${image}"><span><small>${label}</small>${name} ›</span></button><button id="depart">${action}</button></div>`
     click('#depart', () => {
       el.close()
@@ -148,7 +148,17 @@ export function atlas(home, tap, manor) {
       .map(([x, y], k) => {
         const t = start + k
         const mark =
-          medals[t] === 2 ? '★' : medals[t] ? '✓' : t === state.tower ? '◆' : slots[t] ? 'Ⅱ' : ''
+          medals[t] === 2
+            ? '★'
+            : medals[t]
+              ? '✓'
+              : t === state.tower
+                ? '◆'
+                : slots[t]
+                  ? 'Ⅱ'
+                  : towers[t].boss
+                    ? '♛'
+                    : ''
         return `<button data-place="${t}" aria-current="${state.tower === t ? 'step' : 'false'}" aria-label="${t + 1} ${towers[t].name}${medals[t] ? ' complete' : ''}" class="waypoint ${medals[t] ? 'lit' : ''}" style="${position([x, y])}"><b>${t + 1}</b>${mark ? '<i>' + mark + '</i>' : ''}</button>`
       })
       .join('')

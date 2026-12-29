@@ -146,7 +146,7 @@ export function trigger(s, links, area) {
           (j) => cleared.has(j) && !s.boxes[j] && Math.abs((i % 5) - (j % 5)) <= 1,
         )
       ) {
-        boxes[i]--
+        boxes[i] = boxes[i] === 3 ? 0 : boxes[i] - 1
         cracked.push(i)
       }
     }

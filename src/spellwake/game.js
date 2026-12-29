@@ -1,3 +1,4 @@
+import { retaliate } from './guardians.js'
 import { adventure, startTrial, prepare, resolveTrial, trialStar } from './adventures.js'
 import { closed, thread, motif, figure, pathPower, arrow } from './weaving.js'
 import { random, range, trace, runLength } from '../rules.js'
@@ -287,7 +288,7 @@ export function preview(s, path) {
   cleared = effects.cleared
   const points = cleared.length + Math.floor((count - 2) ** 2 * 0.45)
   const objective = t.plan
-    ? resolveTrial(t, s, links, cleared, groups, shape, ray)
+    ? resolveTrial(t, s, links, cleared, groups, shape, ray, magic)
     : resolve(s, links, cleared, magic, groups)
   if (t.encore) {
     objective.step = s.step + s.marks.length - objective.marks.length
@@ -371,9 +372,6 @@ export function cast(s, path) {
   }
   const before = board.slice()
   prepare(towers[s.tower], hit.objective, board, rng)
-  if (!openChain(board, hit.boxes) && towers[s.tower].mode !== 'duet') {
-    board[0] = board[1] = board[2]
-  }
   let total = bonuses.filter(Boolean).length
   const spawn = []
   for (const i of hit.cracked)
@@ -392,6 +390,14 @@ export function cast(s, path) {
       spawn.push(i)
     }
   }
+  const fight = hit.objective.battle
+  if (fight?.strike) {
+    hit.beforeAttack = { board: board.slice(), bonuses: bonuses.slice(), boxes: hit.boxes?.slice() }
+    hit.attackCells = retaliate(towers[s.tower].boss.id, hit, board, bonuses, s.turn)
+  }
+  if (!openChain(board, hit.boxes) && towers[s.tower].mode !== 'duet') {
+    board[0] = board[1] = board[2]
+  }
   return {
     ...hit,
     drops,
@@ -400,6 +406,7 @@ export function cast(s, path) {
     state: {
       ...s,
       boxes: hit.boxes,
+      ...(fight ? { armor: fight.armor, countdown: fight.countdown } : {}),
       charged: count >= 7,
       ...(s.trial ? { baskets: hit.objective.baskets, locks: hit.objective.locks } : {}),
       board,
@@ -409,7 +416,7 @@ export function cast(s, path) {
       marks: hit.objective.marks,
       step: hit.objective.step,
       thorns: hit.objective.thorns,
-      moves: s.moves - 1 + (s.remaining === undefined ? time : 0),
+      moves: s.moves - 1 - (fight?.cost ?? 0) + (s.remaining === undefined ? time : 0),
       ...(s.remaining !== undefined ? { remaining: s.remaining + time * 2000 } : {}),
       misses: hit.gain ? 0 : (s.misses || 0) + 1,
       turn: s.turn + 1,
@@ -427,7 +434,7 @@ export function hint(s) {
     const requested = motif(s.board, t.sequence[s.step])
     if (requested) return requested
   }
-  let best = 0,
+  let best = -Infinity,
     result
   function visit(path) {
     const hit = preview(s, path)
@@ -437,12 +444,13 @@ export function hint(s) {
         : 0
     const score = hit
       ? hit.gain * 50 +
+        (hit.objective.battle?.blocked ? 54 : 0) +
         fall * 10 +
         hit.cracked.length * 3 +
         Math.max(0, s.thorns.length - hit.objective.thorns.length) * 15 +
         hit.count +
         hit.time * 2
-      : 0
+      : -Infinity
     if (score > best) {
       best = score
       result = path

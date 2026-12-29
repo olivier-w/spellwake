@@ -38,7 +38,11 @@ export function trialCounter(t, s, mode, symbols) {
     const cue = spot
       ? `<b>${spot.end ? 'End' : 'Start'} <img alt="" src="${symbols[spot.id]}"> +2</b>`
       : ''
-    return cue + '<div class="health"><i></i></div>'
+    return (
+      '<div class="health"><i></i></div><div class="orders"><strong></strong><span></span>' +
+      cue +
+      '</div>'
+    )
   }
   if (mode === 'sigil')
     return t.sequence
@@ -53,6 +57,16 @@ export function trialCounter(t, s, mode, symbols) {
 export function updateTrial(t, s, tokens, hit) {
   if (t.mode === 'guardian') {
     const bar = tokens.querySelector('.health')
+    const due = (s.countdown ?? 2) === 1
+    const blocked = hit?.objective.battle.blocked
+    const order = tokens.querySelector('strong')
+    order.className = blocked ? 'blocked' : due ? 'due' : ''
+    order.textContent = blocked
+      ? 'Blocked +2'
+      : t.boss.attack + (due ? ' now' : ' in ' + (s.countdown ?? 2))
+    const hint = tokens.querySelector('.orders span')
+    hint.textContent = battleHint(t, s, hit, due, blocked)
+    hint.classList.toggle('defend', due && !blocked && hit?.objective.battle.step !== t.target)
     bar.style.setProperty(
       '--remaining',
       Math.max(0, (t.target - s.step - (hit?.gain || 0)) / t.target) * 100 + '%',
@@ -69,6 +83,13 @@ export function updateTrial(t, s, tokens, hit) {
     })
   }
 }
+function battleHint(t, s, hit, due, blocked) {
+  if (hit?.objective.battle.step === t.target) return 'Final blow'
+  if (blocked) return ''
+  if (due) return t.boss.counter
+  if (s.armor) return 'Armor ' + s.armor
+  return hit?.gain ? hit.gain + ' damage' : 'Hit target'
+}
 const coords = (i) => [(i % 5) * 200 + 100, Math.floor(i / 5) * 200 + 100]
 function mark(c, d, fill, edge = '#332040', width = 4) {
   const p = new Path2D(d)
@@ -84,30 +105,23 @@ function badge(c, x, y, color, r = 36) {
   circle(c, x, y, r + 2, '#ffe58d')
   circle(c, x, y, r, color)
 }
-function guardian(c, s, hit) {
-  const tint = ['#b93968', '#6641ca', '#24728f', '#a63925', '#7f47c0', '#48488a'][s.tower % 6]
-  const skin = gradient(c, -66, 52, '#ff9098', tint, '#301435')
-  for (const d of [-1, 1]) {
-    c.save()
-    c.scale(d, 1)
-    mark(c, 'M15 -32Q44 -39 56 -69Q67 -25 38 -6Z', '#ffbc52')
-    mark(c, 'M35 6Q64 -36 94 -26Q85 -8 95 13Q70 11 68 31L37 21Z', skin)
-    c.restore()
+function target(c, hit) {
+  const lit = hit?.objective.battle.direct
+  c.shadowColor = '#371028'
+  c.shadowBlur = 14
+  circle(c, 0, 0, 51, '#5c2316')
+  c.shadowBlur = 0
+  circle(c, 0, 0, 46, gradient(c, -42, 42, '#ffffb8', '#ffad26', '#e77600'))
+  circle(c, 0, 0, 36, lit ? '#c6ffeb' : '#70163b')
+  circle(c, 0, 0, 28, lit ? '#079c90' : '#ff4c48')
+  circle(c, 0, 0, 16, '#fff3be')
+  for (let j = 0; j < 4; j++) {
+    c.rotate(Math.PI / 2)
+    mark(c, 'M-10 -54L0 -26L10 -54Z', '#fff398', '#9c481f', 2)
   }
-  mark(c, 'M-50 -16Q-52 -54 0 -52Q52 -54 50 -16Q68 57 2 58Q-64 57 -50 -16Z', skin)
-  for (const d of [-1, 1]) {
-    c.save()
-    c.scale(d, 1)
-    mark(c, 'M8 -2L40 -14Q42 18 9 12Z', '#ffefac')
-    circle(c, 24, 3, 5, '#321032')
-    circle(c, 24, 0, 2, 'white')
-    c.restore()
-  }
-  mark(c, 'M-17 23L-6 25 -10 38Z M17 23L6 25 10 38Z', 'white', '#2d173b', 2)
-  mark(c, 'M0 -50L11 -36 0 -20 -11 -36Z', hit?.gain >= 3 ? '#fff' : '#ffdb62')
 }
 function marker(c, t, s, i, k, hit) {
-  if (t.mode === 'guardian') return guardian(c, s, hit)
+  if (t.mode === 'guardian') return target(c, hit)
   if (t.mode === 'aim') {
     badge(c, 0, 0, '#bd2556')
     circle(c, 0, 0, 25, '#fff6ed')
@@ -141,6 +155,17 @@ export function trialMarkers(c, t, s, hit, remove, drop, previous) {
   const f = previous ? 1 - (1 - drop) ** 3 : 0
   const result = previous && drop === 1 ? null : hit
   c.save()
+  if (t.boss && !previous) {
+    const [x, y] = coords(old.marks[0])
+    c.beginPath()
+    c.roundRect(x - 88, y - 88, 176, 176, 30)
+    c.lineWidth = 10
+    c.strokeStyle = result?.objective.battle.direct ? '#28ffc3' : '#e23e48'
+    c.stroke()
+    c.lineWidth = 4
+    c.strokeStyle = '#ffed76'
+    c.stroke()
+  }
   if (t.mode === 'route') {
     const start = old.step
     const end = Math.min(t.target - 1, start + (result?.gain || 0))
@@ -202,11 +227,11 @@ export function trialMarkers(c, t, s, hit, remove, drop, previous) {
       c.save()
       c.translate(x + f * (u - x) - 50, y + f * (v - y) - 53)
       if (t.mode === 'guardian') {
-        c.translate(4, 10 - 98 * Math.sin(f * Math.PI))
-        c.scale(0.8, 0.8)
+        c.translate(4, 6 - 42 * Math.sin(f * Math.PI))
+        c.scale(0.94, 0.94)
         c.rotate(0.36 * Math.sin(remove * Math.PI * 3))
       }
-      if (dest < 0 || (t.mode === 'guardian' && result?.gain >= 3)) {
+      if (dest < 0 || result?.objective.battle?.direct) {
         c.shadowColor = '#ffe46a'
         c.shadowBlur = 26
         circle(c, 0, 0, 53, '#ffb235')

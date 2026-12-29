@@ -15,7 +15,7 @@ export function synth(kind, n = 0, bank, variant = 0, material = 0) {
           ? 1.85
           : kind === 'cast'
             ? 1.06
-            : ['enchant', 'unlock', 'welcome', 'relics', 'spells'].includes(kind)
+            : ['enchant', 'unlock', 'welcome', 'relics', 'spells', 'vanquish'].includes(kind)
               ? 1.41
               : 0.72),
   )
@@ -66,7 +66,13 @@ export function synth(kind, n = 0, bank, variant = 0, material = 0) {
     const f = linkHz(n)
     tone(0, 153, 0.177, 0.021, { bend: 180, rise: 0.001 })
     air(0, 0.023, 0.19)
-    mallet(0.003, f, n >= 5 ? 0.213 : 0.185, n % 2 ? 0.09 : -0.09, [0.075, 0.064, 0.056, 0.087][material])
+    mallet(
+      0.003,
+      f,
+      n >= 5 ? 0.213 : 0.185,
+      n % 2 ? 0.09 : -0.09,
+      [0.075, 0.064, 0.056, 0.087][material],
+    )
     if (n >= 3)
       tone(0.006, f / 2, n >= 5 ? 0.132 + power * 0.035 : 0.071, 0.084, { bend: 8, rise: 0.005 })
     if (n >= 5) {
@@ -112,6 +118,13 @@ export function synth(kind, n = 0, bank, variant = 0, material = 0) {
   } else if (kind === 'purr') {
     for (let i = 0; i < 12; i++) tone(i * 0.029, 147, 0.084, 0.027, { bend: 88, rise: 0.005 })
     tone(0.014, 353, 0.074, 0.094, { bend: -129, rise: 0.019 })
+  } else if (kind === 'vanquish') {
+    air(0, 0.305, 0.149, true)
+    tone(0.36, 88, 0.236, 0.169, { bend: 164 })
+    mallet(0.418, 331, 0.116, -0.19, 0.189)
+    mallet(0.516, 496, 0.098, 0.19, 0.164)
+  } else if (kind === 'impact' || kind === 'attack-storm' || kind === 'attack-stone') {
+    tone(0.075, kind === 'impact' ? 116 : 78, 0.166, 0.096, { bend: 129 })
   } else if (kind === 'nova') {
     tone(0.003, 92, 0.21, 0.135, { bend: 129, rise: 0.005 })
     tone(0.029, 184, 0.095, 0.13, { bend: 54, rise: 0.014 })

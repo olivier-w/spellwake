@@ -43,6 +43,7 @@ export function table(el, color) {
       shake = [],
       recoil = 0,
       previous,
+      gust = 1,
     } = {},
   ) {
     const chapter = Math.floor(s.tower / 5)
@@ -71,9 +72,14 @@ export function table(el, color) {
       const f = drops[i] ? clamp((drop - (i % 5) * 0.028) / 0.888) : 1
       const descent = f < 0.74 ? (f / 0.74) ** 2 : 1 + 0.032 * Math.sin(((f - 0.74) / 0.26) * Math.PI)
       const y = cy - (1 - descent) * (drops[i] || 0) * 200
-      const x = cx + (shake.includes(i) ? recoil * 13 : 0)
+      let x = cx + (shake.includes(i) ? recoil * 13 : 0)
       const a = clamp(intro * 1.56 - i * 0.022)
       let size = (1 + lift * 0.12 - pop ** 1.87) * (0.79 + 0.21 * (1 - (1 - a) ** 3))
+      if (gust < 1 && hit.wind?.[i] !== undefined) {
+        const shift = hit.wind[i] - i
+        if (Math.abs(shift) > 2) size *= gust
+        else x += shift * 200 * (1 - gust)
+      }
       if (selected) size *= i === path.at(-1) ? 1.025 : 0.912
       if (transform) size *= 1 - 0.21 * transform
       if (spawn.includes(i)) size *= 1 + 0.048 * Math.sin(f * Math.PI)

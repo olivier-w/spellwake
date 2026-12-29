@@ -108,11 +108,11 @@ export function boxes(c, s, hit, remove, previous) {
     c.translate(x, y)
     if (crack) {
       haze(c, 0, 0, 142, '#ffbf19ff')
-      if (remove) scatter(c, 0, 0, 'crate', remove)
+      if (remove) scatter(c, 0, 0, n === 3 ? 'ice' : 'crate', remove)
       c.rotate(Math.sin(remove * Math.PI * 4) * 0.11)
       c.globalAlpha = 1 - remove ** 2
     }
-    treasure(c, n + 13, 0, 0, crack ? 211 : 201)
+    treasure(c, n === 3 ? 4 : n + 13, 0, 0, crack ? 211 : 201)
     c.restore()
   })
 }
