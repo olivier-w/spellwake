@@ -28,10 +28,12 @@ export function framing(part, ratio) {
 }
 export function sky(canvas, tower, won, weather) {
   const page = Math.floor(tower / 5)
-  const frame = framing(tower % 5, innerWidth / innerHeight)
+  const sceneWidth = canvas.clientWidth || innerWidth
+  const sceneHeight = canvas.clientHeight || innerHeight
+  const frame = framing(tower % 5, sceneWidth / sceneHeight)
   const { x, y, viewHeight, viewWidth, part } = frame
-  const w = Math.min(Math.ceil(innerWidth * devicePixelRatio), 1920)
-  const h = Math.min(Math.ceil(innerHeight * devicePixelRatio), 1920)
+  const w = Math.min(Math.ceil(sceneWidth * devicePixelRatio), 1920)
+  const h = Math.min(Math.ceil(sceneHeight * devicePixelRatio), 1920)
   canvas.width = w
   canvas.height = h
   const c = canvas.getContext('2d')

@@ -18,6 +18,29 @@ import { marker, objectiveIcons, glyphs } from './marks.js'
 import { hapticKit, strengths, preference } from './haptics.js'
 
 const $ = (q) => document.querySelector(q)
+
+// iOS Home Screen apps can report the status bar twice. Only use the physical
+// display for a full-width window. A Safari tab must follow the browser bars.
+function fitDisplay() {
+  if (!navigator.standalone) return
+  const { width, height } = window.screen
+  const portrait = innerWidth <= innerHeight
+  const across = portrait ? Math.min(width, height) : Math.max(width, height)
+  const down = portrait ? Math.max(width, height) : Math.min(width, height)
+  const style = document.body.style
+  if (innerWidth === across) {
+    style.setProperty('--display-height', down + 'px')
+    style.setProperty('--window-height', innerHeight + 'px')
+  } else {
+    style.removeProperty('--display-height')
+    style.removeProperty('--window-height')
+  }
+}
+fitDisplay()
+window.addEventListener('pageshow', fitDisplay)
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) fitDisplay()
+})
 const art = {
   book: 0,
   sound: 1,
@@ -114,7 +137,7 @@ const board = $('#board'),
 const trailColor = () => ink(manor.ink)
 const draw = table(board, trailColor)
 const sparks = trail(board, reduced, trailColor)
-const spellField = tray.querySelector('.spell')
+const spellField = $('#spell-field')
 const openManor = estate(
   manor,
   () => {
@@ -169,6 +192,7 @@ function paint() {
   stopSky = sky($('#world'), state.tower, status(state) === 'win', $('#breeze'))
 }
 window.addEventListener('resize', () => {
+  fitDisplay()
   if (lastSky >= 0) paint()
 })
 function save() {

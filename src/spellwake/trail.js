@@ -135,7 +135,7 @@ function flow(c, points, seconds, hue, high) {
 }
 export function trail(board, reduced, color) {
   const field = document.createElement('div')
-  field.className = 'spell'
+  field.id = 'spell-field'
   field.setAttribute('aria-hidden', 'true')
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 1320
