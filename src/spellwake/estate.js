@@ -39,7 +39,10 @@ export function estate(home, save, play, seek) {
     '</button><button aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg></button><button aria-label="Zoom in">' +
     glyph('plus') +
     '</button><button aria-label="Hide controls" class="expand"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div><button class="collapse" aria-label="Show controls"><svg viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></svg></button><div class="panel"></div>'
-  document.body.style.setProperty('--keepsakes', 'url(' + document.getElementById('keepsakes').src + ')')
+  document.body.style.setProperty(
+    '--keepsakes',
+    'url(' + document.getElementById('keepsakes').src + ')',
+  )
   const panel = get('.panel')
   const tour = get('#tour')
   get('.night').style.backgroundImage = 'url(' + document.querySelector('#valley').src + ')'
@@ -90,8 +93,10 @@ export function estate(home, save, play, seek) {
   }
   function click(selector, fn, sound = cues[selector] ?? (roomIndex === 4 ? 'grounds' : 'room')) {
     get(selector).onclick = () => {
+      const focused = get(selector).matches(':focus-visible')
       play(sound)
       fn()
+      if (focused && el.open && get(selector)?.matches(':enabled')) get(selector).focus()
     }
   }
   el.querySelectorAll('.lens button:not(.expand)').forEach(
@@ -105,6 +110,26 @@ export function estate(home, save, play, seek) {
     el.classList.remove('inspect')
     get('.expand').focus()
   })
+  el.onkeydown = (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    const { key } = event
+    const direction = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    }[key]
+    if (direction) world.adjust(...direction)
+    else if (['+', '=', '-', '0'].includes(key))
+      world.zoom(key === '0' ? 0 : key === '-' ? 1 / 1.5 : 1.5)
+    else if (key === 'PageUp' || key === 'PageDown') {
+      if (el.classList.contains('inspect')) return
+      const arrow = get(key === 'PageUp' ? '.prev' : '.next')
+      if (!arrow) return
+      arrow.click()
+    } else return
+    event.preventDefault()
+  }
   function close() {
     world.stop()
     el.close()
@@ -117,8 +142,10 @@ export function estate(home, save, play, seek) {
     back()
   }
   function back() {
-    if (el.classList.contains('inspect')) el.classList.remove('inspect')
-    else if (fromMap) close()
+    if (el.classList.contains('inspect')) {
+      el.classList.remove('inspect')
+      get('.expand').focus()
+    } else if (fromMap) close()
     else if (editing) explore(roomIndex)
     else if (roomIndex !== null) browse()
     else close()
@@ -137,7 +164,8 @@ export function estate(home, save, play, seek) {
       name +
       '</h2><b aria-label="' +
       home.keys +
-      ' keys"><i class="key" aria-hidden="true"></i>' +
+      (home.keys === 1 ? ' key' : ' keys') +
+      '"><i class="key" aria-hidden="true"></i>' +
       home.keys +
       '</b>'
     click('.return', back)
@@ -167,7 +195,14 @@ export function estate(home, save, play, seek) {
           '</span></button>',
       )
       .join('')
-    rooms.forEach((_, i) => click('[data-room="' + i + '"]', () => explore(i)))
+    rooms.forEach((name, i) => {
+      const selector = '[data-room="' + i + '"]'
+      const detail = home.rooms[i]
+        ? home.rooms[i].filter((v) => v !== null).length + ' of 4 furnished'
+        : 'Locked, ' + cost + (cost === 1 ? ' key' : ' keys')
+      get(selector).setAttribute('aria-label', name + ', ' + detail)
+      click(selector, () => explore(i))
+    })
     panel.innerHTML =
       '<div class="inventory">' +
       (cost - 1) +
@@ -207,6 +242,13 @@ export function estate(home, save, play, seek) {
     panel.innerHTML = `<div class="plot-select"><button class="prev" aria-label="Previous grounds">${glyph('back')}</button><b>${full ? 'Full preview' : preview ? 'Preview · ' + name : count + ' / ' + plot.items.length + (name ? ' · ' + name : '')}</b><button class="next" aria-label="Next grounds">${glyph('next')}</button></div>
     <div class="actions pair"><button class="grow">${next < 0 ? (fromMap ? 'Return to map' : 'Back to game') : preview ? 'Play level ' + (target + 1) : 'Earn ' + prize}</button>
     <button class="style">${fromMap ? (next < 0 ? 'Map' : full ? 'One reward' : 'Full preview') : full || preview ? 'My grounds' : count ? gardenStyles[gardenStyle(home, area)] + ' ↻' : 'Full preview'}</button></div>`
+    if (!fromMap && !full && !preview && count) {
+      const style = gardenStyle(home, area)
+      get('.style').setAttribute(
+        'aria-label',
+        gardenStyles[style] + '. Switch to ' + gardenStyles[(style + 1) % gardenStyles.length],
+      )
+    }
     if (fromMap && next < 0) {
       get('.style').hidden = true
       get('.grow').style.gridColumn = '1 / -1'
@@ -304,7 +346,7 @@ export function estate(home, save, play, seek) {
   }
   function tabs(room, slot) {
     return (
-      '<div class="places">' +
+      '<div class="places" role="group" aria-label="Room decoration">' +
       [...slots, 'Style']
         .map(
           (s, k) =>
@@ -328,6 +370,7 @@ export function estate(home, save, play, seek) {
         focus = null
         if (k === 4) design(i)
         else visit(i, k)
+        get('[data-slot="' + k + '"]').focus({ preventScroll: true })
       }
     }
   }
@@ -440,7 +483,9 @@ export function estate(home, save, play, seek) {
           '/4') +
       '</div>' +
       tabs(room, slot) +
-      '<div class="pieces">' +
+      '<div class="pieces" role="group" aria-label="' +
+      slots[slot] +
+      ' designs">' +
       choices
         .map(
           (n) =>
@@ -448,7 +493,11 @@ export function estate(home, save, play, seek) {
             n +
             '" aria-label="' +
             treasures[n] +
-            (!home.items.includes(n) ? ' · Locked' : '') +
+            (!home.items.includes(n)
+              ? ' · Locked'
+              : owner(home, n) >= 0
+                ? ' · ' + rooms[owner(home, n)]
+                : ' · Available') +
             '" aria-pressed="' +
             (id === n) +
             '">' +
@@ -458,7 +507,7 @@ export function estate(home, save, play, seek) {
         )
         .join('') +
       '</div>' +
-      '<div class="piece-name">' +
+      '<div class="piece-name" role="status">' +
       (id === -1 ? 'Select a design' : treasures[id] + (equipped ? ' · Placed' : ' · Preview')) +
       '</div>' +
       '<div class="actions">' +

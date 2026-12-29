@@ -18,15 +18,20 @@ self.addEventListener('fetch', event => {
 })
 
 async function load(request, key) {
-  const cache = await caches.open(cacheName)
+  // Storage can be blocked or evicted independently of the network.
+  const cache = await caches.open(cacheName).catch(() => null)
+  if (!cache) return fetch(request, { cache: 'no-cache' })
+  const cached = () => cache.match(key).catch(() => null)
   try {
     const response = await fetch(request, { cache: 'no-cache' })
     if (response.ok) {
-      await cache.put(key, response.clone()).catch(() => {})
+      // Do not replace the offline game with a partial response or a redirect.
+      if (response.status === 200 && !response.redirected)
+        await cache.put(key, response.clone()).catch(() => {})
       return response
     }
-    return (await cache.match(key)) || response
+    return (await cached()) || response
   } catch {
-    return (await cache.match(key)) || Response.error()
+    return (await cached()) || Response.error()
   }
 }

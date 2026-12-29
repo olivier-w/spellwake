@@ -18,15 +18,20 @@ export function table(el, color) {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
   const overlay = document.createElement('canvas')
   overlay.width = overlay.height = 1200
+  renderer.domElement.setAttribute('aria-hidden', 'true')
+  overlay.setAttribute('aria-hidden', 'true')
   el.append(renderer.domElement, overlay)
   const pen = overlay.getContext('2d')
   pen.scale(1.2, 1.2)
   const tiles = inlays(scene, keycap(false), renderer, camera)
   function size() {
-    const width = Math.min(1440, Math.max(1, el.clientWidth * 2.7))
+    if (!el.clientWidth) return
+    const width = Math.min(1440, Math.round(el.clientWidth * 2.7))
+    if (renderer.domElement.width === width && renderer.domElement.height === width) return
     renderer.setSize(width, width, false)
     renderer.render(scene, camera)
   }
+  renderer.domElement.addEventListener('webglcontextrestored', () => renderer.render(scene, camera))
   new ResizeObserver(size).observe(el)
   size()
   function draw(
@@ -70,7 +75,8 @@ export function table(el, color) {
       const lift = Math.sin(Math.PI * pop)
       p.material.uniforms.flash.value = lift
       const f = drops[i] ? clamp((drop - (i % 5) * 0.028) / 0.888) : 1
-      const descent = f < 0.74 ? (f / 0.74) ** 2 : 1 + 0.032 * Math.sin(((f - 0.74) / 0.26) * Math.PI)
+      const descent =
+        f < 0.74 ? (f / 0.74) ** 2 : 1 + 0.032 * Math.sin(((f - 0.74) / 0.26) * Math.PI)
       const y = cy - (1 - descent) * (drops[i] || 0) * 200
       let x = cx + (shake.includes(i) ? recoil * 13 : 0)
       const a = clamp(intro * 1.56 - i * 0.022)

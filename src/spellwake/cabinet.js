@@ -8,6 +8,7 @@ export function cabinet(dialog, popup, found, chapter, { tap, motion, quest, rul
   const current = sets[chapter]
   let selected = found.findLast((i) => current.includes(i)) ?? current[0]
   let page = -1
+  const lastOnShelf = new Map()
   popup(
     'Relics · ' + found.length + ' / ' + names.length,
     `
@@ -19,7 +20,7 @@ export function cabinet(dialog, popup, found, chapter, { tap, motion, quest, rul
    </div>
    <h3 aria-live="polite"></h3>
    <button class="find-relic"></button>
-   <div class="shelf"></div>
+   <div class="shelf" role="group"></div>
   </div>`,
     [['Play'], ['Spellbook', rules]],
     true,
@@ -31,6 +32,7 @@ export function cabinet(dialog, popup, found, chapter, { tap, motion, quest, rul
   const find = box.querySelector('.find-relic')
   function inspect(index) {
     selected = index
+    lastOnShelf.set(Math.floor(index / 16), index)
     const item = objectTexture(selected)
     const owned = found.includes(index)
     const region = current.includes(index) ? chapter : sets.findIndex((row) => row.includes(index))
@@ -56,11 +58,24 @@ export function cabinet(dialog, popup, found, chapter, { tap, motion, quest, rul
     )
     if (page !== Math.floor(index / 16)) {
       page = Math.floor(index / 16)
+      shelf.setAttribute(
+        'aria-label',
+        'Shelf ' +
+          (page + 1) +
+          ' of ' +
+          pageCount +
+          ', ' +
+          found.filter((i) => Math.floor(i / 16) === page).length +
+          ' of 16 collected',
+      )
       shelf.replaceChildren()
       for (let i = page * 16; i < (page + 1) * 16; i++) {
         const button = document.createElement('button')
         button.classList.toggle('missing', !found.includes(i))
-        button.setAttribute('aria-label', names[i] + (found.includes(i) ? ', collected' : ', missing'))
+        button.setAttribute(
+          'aria-label',
+          names[i] + (found.includes(i) ? ', collected' : ', missing'),
+        )
         button.append(objectTexture(i, 128))
         button.onclick = () => {
           tap('inspect')
@@ -69,23 +84,56 @@ export function cabinet(dialog, popup, found, chapter, { tap, motion, quest, rul
         shelf.append(button)
       }
     }
-    for (const [j, b] of Array.from(shelf.children).entries())
+    for (const [j, b] of Array.from(shelf.children).entries()) {
       b.setAttribute('aria-pressed', j === selected % 16)
+      b.tabIndex = j === selected % 16 ? 0 : -1
+    }
   }
   function turn(dir) {
     tap('shelf')
     const n = (page + dir + pageCount) % pageCount
-    inspect(found.findLast((i) => Math.floor(i / 16) === n) ?? n * 16)
+    inspect(lastOnShelf.get(n) ?? found.findLast((i) => Math.floor(i / 16) === n) ?? n * 16)
+  }
+  shelf.onkeydown = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const col = selected % 4
+    const move = {
+      ArrowUp: -4,
+      ArrowDown: 4,
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      Home: -col,
+      End: 3 - col,
+    }[e.key]
+    if (move === undefined && !['PageUp', 'PageDown'].includes(e.key)) return
+    e.preventDefault()
+    if (move === undefined) turn(e.key === 'PageDown' ? 1 : -1)
+    else {
+      const next = (selected + move + names.length) % names.length
+      tap('inspect')
+      inspect(next)
+    }
+    shelf.children[selected % 16].focus()
   }
   let origin
   const specimen = box.querySelector('.specimen')
   specimen.onpointerdown = (e) => {
-    origin = e.clientX
+    if (!e.isPrimary || e.button !== 0) {
+      origin = null
+      return
+    }
+    origin = { x: e.clientX, y: e.clientY, id: e.pointerId }
     specimen.setPointerCapture(e.pointerId)
   }
+  specimen.onpointercancel = specimen.onlostpointercapture = () => {
+    origin = null
+  }
   specimen.onpointerup = (e) => {
-    const delta = e.clientX - origin
-    if (Math.abs(delta) > 36) turn(delta > 0 ? -1 : 1)
+    if (e.pointerId !== origin?.id) return
+    const dx = e.clientX - origin.x,
+      dy = e.clientY - origin.y
+    origin = null
+    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.35) turn(dx > 0 ? -1 : 1)
   }
   back.onclick = () => turn(-1)
   next.onclick = () => turn(1)

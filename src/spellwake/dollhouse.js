@@ -17,7 +17,19 @@ import {
   Object3D,
   Color,
 } from 'three'
-import { group, box, hoop, ball, glow, finish, clearModel, cream, umber, gold, pi } from './craft.js'
+import {
+  group,
+  box,
+  hoop,
+  ball,
+  glow,
+  finish,
+  clearModel,
+  cream,
+  umber,
+  gold,
+  pi,
+} from './craft.js'
 import { furniture, kitten, anchors } from './collectibles.js'
 import { chamber, facade } from './rooms.js'
 import { random } from '../rules.js'
@@ -309,7 +321,8 @@ export function dollhouse(view, home, action) {
     if (travel && idle) {
       const f = cap((time - travel.start) / 0.44)
       opening = f * f * (3 - 2 * f)
-      for (const k of Object.keys(goal)) goal[k] = travel.from[k] + opening * (goal[k] - travel.from[k])
+      for (const k of Object.keys(goal))
+        goal[k] = travel.from[k] + opening * (goal[k] - travel.from[k])
       if (f === 1) travel = null
     }
     pose = goal
@@ -484,7 +497,14 @@ export function dollhouse(view, home, action) {
       }
     }
     // Refresh the shadow map only when the room or its contents change.
-    const shadowKey = [index, wide, opening < 0.32, pose.yaw > 0, Boolean(drop), Boolean(unlock)].join()
+    const shadowKey = [
+      index,
+      wide,
+      opening < 0.32,
+      pose.yaw > 0,
+      Boolean(drop),
+      Boolean(unlock),
+    ].join()
     if (shadowKey !== shadows) {
       shadows = shadowKey
       sun.target.position.set(
@@ -518,7 +538,11 @@ export function dollhouse(view, home, action) {
   function tap(x, y) {
     cast.setFromCamera(new Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), camera)
     const pool =
-      index === 4 ? [garden.g] : index === null ? [outside.g, ...rooms.map((r) => r.g)] : [rooms[index].g]
+      index === 4
+        ? [garden.g]
+        : index === null
+          ? [outside.g, ...rooms.map((r) => r.g)]
+          : [rooms[index].g]
     const hit = cast.intersectObjects(pool).find((hit) => {
       let node = hit.object
       if (node.isSprite || node.material.transparent) return false
@@ -578,6 +602,7 @@ export function dollhouse(view, home, action) {
   }
   function magnify(factor, x = width / 2, y = height / 2) {
     const before = zoom
+    travel = null
     zoom = cap(zoom * factor, 1, 3)
     pan.x = ((pan.x - x + width / 2) * zoom) / before + x - width / 2
     pan.y = ((pan.y - y + height / 2) * zoom) / before + y - height / 2
@@ -587,7 +612,11 @@ export function dollhouse(view, home, action) {
   }
   function pinch() {
     const [a, b] = hands.values()
-    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) }
+    return {
+      x: (a.x + b.x) / 2,
+      y: (a.y + b.y) / 2,
+      d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+    }
   }
   function locate(e) {
     const r = canvas.getBoundingClientRect()
@@ -644,17 +673,37 @@ export function dollhouse(view, home, action) {
         if (!last) return
         hands.delete(e.pointerId)
         if (e.type !== 'pointerup' || now() - last.time > 0.08 || reduced.matches) velocity = zero()
-        if (e.type === 'pointerup' && !last.dragged) tap(last.x, last.y)
+        if (e.type === 'pointerup' && !last.dragged) {
+          const point = locate(e)
+          if (Math.hypot(point.x - last.origin.x, point.y - last.origin.y) < 5)
+            tap(point.x, point.y)
+        }
       }
   canvas.onwheel = (e) => {
+    if (e.ctrlKey || e.metaKey || !e.deltaY) return
     e.preventDefault()
     const pt = locate(e)
-    magnify(Math.exp(-e.deltaY * 0.002), pt.x, pt.y)
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? height : 1
+    magnify(Math.exp(cap(-e.deltaY * unit * 0.002, -1, 1)), pt.x, pt.y)
   }
   return {
     change,
     stop,
+    adjust(dx, dy) {
+      velocity = zero()
+      travel = null
+      const wide = index === null
+      if (zoom === 1) {
+        yaw = cap(yaw - dx * 0.12, wide ? -0.43 : -1, wide ? 0.43 : 1)
+        pitch = cap(pitch + dy * 0.08, 0.025, wide ? 0.41 : 1.01)
+      } else {
+        pan.x += dx * width * 0.08
+        pan.y += dy * height * 0.08
+      }
+      dirty = true
+    },
     zoom(factor) {
+      travel = null
       if (!factor) rest()
       else magnify(factor)
       dirty = true

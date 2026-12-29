@@ -1,7 +1,7 @@
 import { retaliate } from './guardians.js'
 import { adventure, startTrial, prepare, resolveTrial, trialStar } from './adventures.js'
 import { closed, thread, motif, figure, pathPower, arrow } from './weaving.js'
-import { random, range, trace, runLength } from '../rules.js'
+import { random, range, neighbors, runLength } from '../rules.js'
 import { catLevel, catLayout, walk, shortest, homeward } from './catwalk.js'
 import { crates, openChain, trigger } from './powers.js'
 export { charms } from './powers.js'
@@ -64,6 +64,7 @@ const legacy = [
 ]
 export const towers = legacy.map((t, i) => catLevel(t, i + 1) ?? adventure(t, i + 1))
 export function extend(s, path, i) {
+  if (!Number.isInteger(i) || i < 0 || i >= 25 || !path.length) return path
   const t = towers[s.tower]
   if (t.mode === 'cat') return walk(catLayout(t, s), path, i)
   if (s.boxes?.[i] || s.boxes?.[path[0]]) return path
@@ -84,9 +85,13 @@ function mission(tower, seed, boxes) {
   const marks =
     t.waves?.[0] ??
     t.marks ??
-    [[], [0, 2, 4], [0, 1, 3, 4, 5, 9, 11, 12, 13, 15, 19, 20, 22, 24], [0, 3, 6, 14, 17, 20, 23], []][
-      tower
-    ]
+    [
+      [],
+      [0, 2, 4],
+      [0, 1, 3, 4, 5, 9, 11, 12, 13, 15, 19, 20, 22, 24],
+      [0, 3, 6, 14, 17, 20, 23],
+      [],
+    ][tower]
   return {
     marks,
     spell,
@@ -106,10 +111,10 @@ export function upgrade(s) {
       prev.encore || ['spell', 'chain', 'crown', 'tide'].includes(prev.mode)
         ? s.step
         : prev.target - s.marks.length
-    const fraction = Math.min(1, done / prev.target)
+    const fraction = Math.max(0, Math.min(1, done / prev.target))
     const migrated = {
       ...s,
-      ...startTrial(t, s.seed),
+      ...startTrial(t, s.seed, s.boxes),
       thorns: [],
       board: s.board.slice(),
       step: Math.floor(fraction * t.target),
@@ -126,6 +131,8 @@ export function upgrade(s) {
     }
     if (s.moves > 0) migrated.moves = Math.max(s.moves, Math.ceil(t.moves * (1 - fraction)))
     if (t.mode === 'cat') {
+      delete migrated.remaining
+      delete migrated.boxes
       migrated.bonuses = range(25).fill(0)
       migrated.charged = false
       if (s.moves > 0) migrated.moves = t.target - migrated.step
@@ -165,7 +172,8 @@ function resolve(s, links, cleared, magic, groups) {
   let moves = []
   const t = towers[s.tower]
   const mode = modeOf(t, s)
-  if (['tiles', 'beam', 'wisp', 'chain', 'ice'].includes(mode)) return resolveNew(t, s, links, cleared)
+  if (['tiles', 'beam', 'wisp', 'chain', 'ice'].includes(mode))
+    return resolveNew(t, s, links, cleared)
   if (mode === 'tide') {
     moves = marks.map((i) => {
       const below = cleared.filter((j) => j > i && j % 5 === i % 5).length
@@ -307,9 +315,13 @@ export function preview(s, path) {
     ? trialStar(t, gain, groups, objective, s)
     : s.tower >= 5
       ? count >= t.starLength
-      : [count >= 6, groups.length >= 2, s.triggered + magic.length >= 4, magic.length >= 2, count >= 9][
-          s.tower
-        ]
+      : [
+          count >= 6,
+          groups.length >= 2,
+          s.triggered + magic.length >= 4,
+          magic.length >= 2,
+          count >= 9,
+        ][s.tower]
   return {
     ...effects,
     points,
@@ -427,41 +439,72 @@ export function cast(s, path) {
   }
 }
 
+const nearby = range(25).map((i) => range(25).filter((j) => neighbors(i, j)))
+
+// Search complete groups only. The board can have thousands of partial chains.
 export function hint(s) {
+  if (status(s)) return
   const t = towers[s.tower]
   if (t.mode === 'cat') return shortest(catLayout(t, s))
   if (t.mode === 'sigil' && s.step < t.target) {
     const requested = motif(s.board, t.sequence[s.step])
     if (requested) return requested
   }
+  const duet = t.mode === 'duet'
+  const min = duet ? 2 : 3
+  const limit = duet ? 6 : Math.max(7, s.star ? 0 : s.tower === 4 ? 9 : (t.starLength ?? 0))
+  const left = t.target - progress(s)
   let best = -Infinity,
-    result
-  function visit(path) {
-    const hit = preview(s, path)
-    const fall =
-      towers[s.tower].mode === 'tide' && hit
-        ? hit.objective.moves.reduce((n, i, k) => n + (i - s.marks[k]) / 5, 0)
-        : 0
-    const score = hit
-      ? hit.gain * 50 +
+    priority = -1,
+    result,
+    budget
+  function visit(path, run) {
+    if (budget <= 0) return
+    const loop = closed(path)
+    if (run >= min || loop) {
+      budget--
+      const hit = preview(s, path)
+      const fall =
+        t.mode === 'tide' ? hit.objective.moves.reduce((n, i, k) => n + (i - s.marks[k]) / 5, 0) : 0
+      const keys = t.mode === 'vault' ? s.marks.length - hit.objective.marks.length - hit.gain : 0
+      const win = hit.gain >= left
+      const star = !s.star && hit.star
+      const survives = s.moves === 1 && s.remaining === undefined && hit.time > 0
+      const rank = win ? (star ? 3 : 2) : survives ? 1 : 0
+      const score =
+        hit.gain * 50 +
+        keys * 30 +
         (hit.objective.battle?.blocked ? 54 : 0) +
         fall * 10 +
         hit.cracked.length * 3 +
         Math.max(0, s.thorns.length - hit.objective.thorns.length) * 15 +
         hit.count +
+        (hit.count >= 7 ? 5 : 0) +
+        (star ? 2 : 0) +
         hit.time * 2
-      : -Infinity
-    if (score > best) {
-      best = score
-      result = path
+      if (rank > priority || (rank === priority && score > best)) {
+        priority = rank
+        best = score
+        result = path
+      }
     }
-    if (path.length >= (t.mode === 'duet' ? 4 : 6) || closed(path)) return
-    for (let i = 0; i < 25; i++) {
+    if (loop || path.length >= limit) return
+    const last = path.at(-1)
+    for (const i of nearby[last]) {
       if (s.boxes?.[i]) continue
-      const next = t.mode === 'duet' ? extend(s, path, i) : trace(s.board, path, i)
-      if (next.length > path.length) visit(next)
+      const same = s.board[i] === s.board[last]
+      if (!same && (run < min || path.length + min > limit)) continue
+      if (path.includes(i)) {
+        if (i === path[0] && run === path.length && run >= 4) visit([...path, i], run)
+        continue
+      }
+      visit([...path, i], same ? run + 1 : 1)
     }
   }
-  for (let i = 0; i < 25; i++) if (!s.boxes?.[i]) visit([i])
+  // Give every starting tile a chance, even on a single-color board.
+  for (let i = 0; i < 25; i++) {
+    budget = 128
+    if (!s.boxes?.[i]) visit([i], 1)
+  }
   return result
 }

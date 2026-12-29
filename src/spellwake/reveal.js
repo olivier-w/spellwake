@@ -65,7 +65,19 @@ function coffer(scene) {
   hoop(base, gold, 0, -0.3, 0.815, 0.7)
   drum(base, wood, 0, -0.3, 0.804, 0.59, 0.04, 0.59, pi / 2)
   for (let i = 0; i < 4; i++)
-    jewel(base, i % 2 ? gold : cream, 0, -0.3, 0.85, 0.14, i % 2 ? 0.43 : 0.69, 0.14, 0, 0, (i * pi) / 4)
+    jewel(
+      base,
+      i % 2 ? gold : cream,
+      0,
+      -0.3,
+      0.85,
+      0.14,
+      i % 2 ? 0.43 : 0.69,
+      0.14,
+      0,
+      0,
+      (i * pi) / 4,
+    )
   ball(base, '#26ddee', 0, -0.3, 0.95, 0.19)
   const coins = group(base)
   const rng = random(76)
@@ -155,7 +167,11 @@ function prizeModel(scene, home, item, plot) {
   const pivot = group(scene)
   const turn = group(pivot)
   const center = group(turn)
-  const model = plot ? miniature(home, plot) : item !== null ? furniture(center, item) : trophy(center)
+  const model = plot
+    ? miniature(home, plot)
+    : item !== null
+      ? furniture(center, item)
+      : trophy(center)
   if (plot) center.add(model)
   finish()
   // Frame the solid parts, excluding floor shadows and oversized glow sprites.
@@ -295,6 +311,18 @@ export function reveal(host, home, options) {
     model.update(t, elapsed, turnBy)
     renderer.render(scene, camera)
   }
+  host.onkeydown = (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    if (event.key === 'Home') turnBy = 0
+    else if (event.key === 'ArrowRight') turnBy += pi / 6
+    else if (event.key === 'ArrowLeft') turnBy -= pi / 6
+    else return
+    event.preventDefault()
+    if (reduced.matches) render(performance.now())
+  }
+  host.onclick = (event) => {
+    if (event.detail === 0) model.tap?.(clock, reduced.matches)
+  }
   host.onpointerdown = (e) => {
     if (e.button || pointer !== undefined) return
     host.setPointerCapture(e.pointerId)
@@ -304,9 +332,11 @@ export function reveal(host, home, options) {
     distance = 0
   }
   host.onpointerup = (e) => {
-    if (e.pointerId === pointer && distance < 9) model.tap?.(clock, reduced.matches)
+    if (e.pointerId === pointer && distance + Math.hypot(e.clientX - lastX, e.clientY - lastY) < 9)
+      model.tap?.(clock, reduced.matches)
   }
-  host.onlostpointercapture = () => {
+  host.onpointercancel = host.onlostpointercapture = (e) => {
+    if (e.pointerId !== pointer) return
     pointer = undefined
     turnBy = Math.atan2(Math.sin(turnBy), Math.cos(turnBy))
   }
@@ -333,6 +363,7 @@ export function reveal(host, home, options) {
     estate.removeEventListener('close', refresh)
     reduced.removeEventListener('change', refresh)
     cancelAnimationFrame(frame)
+    host.onpointercancel = host.onkeydown = host.onclick = null
     host.onpointerdown = host.onpointerup = host.onpointermove = host.onlostpointercapture = null
     canvas.remove()
     clearModel(scene)

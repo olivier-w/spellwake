@@ -12,7 +12,19 @@ Start on the top left potion. Drag right, down, right, right and up. Release to 
 - Charms appear on new tiles at random. A chain of six guarantees a charm. In Briar Tower, five items suffice. Gale clears a row. Nova clears the surrounding square. Time adds two moves or four seconds on a timed level. One charm can trigger another.
 - Each tower has a move limit. You can earn a gold star for the extra challenge or advance without it. The browser saves your place after each cast. Another night starts a fresh run.
 
-Every fifth level from 10 to 100 also has a time limit. The clock starts when you touch the board. Tap the clock to pause. The clock stops when you open a menu or leave the game. After a pause or reload, touch the board to continue.
+Every fifth level from 10 to 100 also has a time limit. The clock starts when you touch the board. Tap the clock to pause. The clock stops when you open a menu or leave the game. Select **Resume** in the pause menu, or touch the board or the stopped clock to continue.
+
+## Controls and progress
+
+Open **Spellbook → Progress** to check the current night and your permanent collection. Tap the chapter name on the map to find the next unlit tower or missing gold star.
+
+Open **Spellbook → Keyboard** for the controls. Press Tab to reach the board. Use the arrow keys to move and Space to select each tile. Press Enter to cast, Backspace to remove one link, or Escape to cancel the path. Press H for a hint, U to undo a cast, or P to start or pause the timer.
+
+Use the arrows to select a relic. Page Up and Page Down change shelves. On a result screen, use Left and Right to rotate the model. Press Home to reset its position.
+
+If another tab changes your save, this tab stops saving. Reload to use the changed save. This discards unsaved moves in this tab.
+
+See the [list of 100 improvements](IMPROVEMENTS.md).
 
 ## Relic collection
 

@@ -177,7 +177,8 @@ export function mixer(start) {
   let contact, navigation
   function play(now, kind, n = 0, material = 0) {
     if (kind === 'link' || kind === 'back') {
-      const at = contact && contact.at > now ? contact.at : Math.max(now, (contact?.at ?? -1) + 0.037)
+      const at =
+        contact && contact.at > now ? contact.at : Math.max(now, (contact?.at ?? -1) + 0.037)
       contact?.fade(at, at === contact.at ? 0 : 0.014)
       contact = { at, fade: start(at, kind, n, 1, material) }
       return
@@ -221,8 +222,17 @@ export function soundKit(enabled) {
   const cache = new Map()
   const mix = mixer(start)
   function unlock() {
+    try {
+      connect()
+    } catch {
+      // A browser can deny audio output even after a user gesture.
+      ctx?.close().catch(() => {})
+      ctx = output = null
+    }
+  }
+  function connect() {
     if (!enabled || !window.AudioContext) return
-    if (!ctx) {
+    if (!ctx || ctx.state === 'closed') {
       const encoded = document.getElementById('foley').textContent
       bank = readReel(Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0)))
       ctx = new AudioContext({ latencyHint: 'interactive' })

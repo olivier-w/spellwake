@@ -461,6 +461,42 @@ h1 {
   cursor: grab;
   touch-action: none;
 }
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#save-error {
+  position: fixed;
+  z-index: 12;
+  bottom: max(env(safe-area-inset-bottom), 4px);
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #751833;
+  color: white;
+  font-size: 14px;
+  pointer-events: none;
+}
+#board:focus-visible {
+  outline: 3px solid #76f8fa;
+  outline-offset: 4px;
+}
+#cursor {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+  width: 20%;
+  height: 20%;
+  z-index: 6;
+  border-radius: 20%;
+  border: 3px solid #76f8fa;
+  box-shadow: inset 0 0 0 2px #1a193a, 0 0 0 2px #1a193a;
+}
+#board:focus-visible #cursor {
+  display: block;
+}
 #board:active {
   cursor: grabbing;
 }
@@ -660,6 +696,43 @@ h2 {
     0 6px 7px #17031c77;
   color: #472039;
   text-shadow: 0 1px #ffe9a6;
+}
+.book-tools,
+.ledger {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ledger {
+  grid-template-columns: 1fr auto;
+  text-align: left;
+  padding: 14px;
+  background: #11092866;
+  border-radius: 14px;
+  font-size: clamp(14px, 4vw, 16px);
+}
+.ledger dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #ffda8e;
+}
+.ledger + h3 {
+  margin: 10px 0;
+}
+dialog:has(.ledger) .actions {
+  grid-template-columns: 1fr 1fr;
+}
+dialog:has(.ledger) .actions button:first-child:nth-last-child(3) {
+  grid-column: 1 / -1;
+}
+@media (max-height: 880px) {
+  .ledger {
+    margin-block: 10px;
+    padding: 10px 12px;
+    gap: 5px;
+  }
 }
 .legend {
   display: grid;
@@ -1686,6 +1759,20 @@ body #atlas[open] {
   flex-direction: column;
   gap: 14px;
 }
+.jump {
+  display: flex;
+  gap: 8px;
+}
+.jump button {
+  flex: 1;
+  min-height: 44px;
+  background: #493263;
+  border: 1px solid #ad88bb;
+  border-radius: 14px;
+  color: #ffebbc;
+  font-weight: 800;
+  font-size: clamp(13px, 3.6cqw, 17px);
+}
 .list {
   display: grid;
   gap: 7px;
@@ -1935,6 +2022,10 @@ body #atlas[open] {
 .inks button[aria-pressed='true'] {
   outline: 2px solid white;
   outline-offset: 2px;
+}
+.inks button[aria-pressed='true']:focus-visible {
+  outline: 3px solid #76f8fa;
+  box-shadow: inset 0 0 0 3px #281647;
 }
 .inks button:disabled {
   opacity: 0.54;
@@ -2402,6 +2493,14 @@ header::before {
   touch-action: none;
   cursor: grab;
   background: radial-gradient(ellipse closest-side, #ffb94370, transparent);
+}
+.reveal:focus-visible {
+  outline: 3px solid #76f8fa;
+  outline-offset: -4px;
+  border-radius: 24px;
+}
+button.reveal:enabled:active {
+  transform: none;
 }
 .reveal:active {
   cursor: grabbing;
