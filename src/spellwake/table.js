@@ -1,6 +1,6 @@
 import { towers } from './game.js'
 import { trialMarkers } from './trials.js'
-import { shapes } from './weaving.js'
+import { cord, spellColor } from './trail.js'
 import { Scene, OrthographicCamera, WebGLRenderer } from 'three'
 import { center, keycap } from '../board.js'
 import { inlays } from './inlay.js'
@@ -85,10 +85,11 @@ export function table(el, color) {
     } = {},
   ) {
     const chapter = Math.floor(s.tower / 5)
-    const stroke = shapes[hit?.shape]?.color ?? (hit?.count >= 7 ? '#2af5ee' : color())
+    const stroke = spellColor(hit, color())
     tiles.prepare(chapter)
     pen.clearRect(0, 0, 1000, 1000)
     const affected = previous ? [] : hit?.cleared || []
+    const strong = hit?.count >= 7 || hit?.shape || hit?.charged
     for (let i = 0; i < 25; i++) {
       const [cx, cy] = points[i]
       const selected = path.includes(i)
@@ -96,21 +97,27 @@ export function table(el, color) {
       const j = affected.indexOf(i)
       const transform = changed.includes(i) ? Math.sin(drop * Math.PI) : 0
       const pop = j < 0 || !remove ? 0 : clamp((remove - (0.32 * j) / affected.length) / 0.68)
+      const lift = Math.sin(Math.PI * pop)
+      p.material.uniforms.flash.value = lift
       const f = drops[i] ? clamp((drop - (i % 5) * 0.028) / 0.888) : 1
       const descent = f < 0.74 ? (f / 0.74) ** 2 : 1 + 0.032 * Math.sin(((f - 0.74) / 0.26) * Math.PI)
       const y = cy - (1 - descent) * (drops[i] || 0) * 200
       const x = cx + (shake.includes(i) ? recoil * 13 : 0)
       const a = clamp(intro * 1.56 - i * 0.022)
-      let size = (1 - pop ** 1.75) * (0.79 + 0.21 * (1 - (1 - a) ** 3))
+      let size = (1 + lift * 0.12 - pop ** 1.87) * (0.79 + 0.21 * (1 - (1 - a) ** 3))
       if (selected) size *= i === path.at(-1) ? 1.025 : 0.912
       if (transform) size *= 1 - 0.21 * transform
       if (spawn.includes(i)) size *= 1 + 0.048 * Math.sin(f * Math.PI)
       p.visible = size > 0.005
-      p.position.set(x / 1000, 1 - y / 1000 + (selected ? 0.006 : 0), selected ? 0.09 : 0)
+      p.position.set(
+        x / 1000,
+        1 - y / 1000 + (selected ? 0.006 : 0) + lift * (strong ? 0.037 : 0.022),
+        selected ? 0.09 : lift * 0.15,
+      )
       p.scale.setScalar(size / 5)
       p.rotation.set(
         0.205 + (selected ? 0.092 : 0) + (1 - a) * 0.57 + pop * 0.59,
-        (i % 2 ? 1 : -1) * (pop * 0.56 + transform * 1.24),
+        (i % 2 ? 1 : -1) * (pop * (strong ? 1.47 : 0.89) + transform * 1.24),
         0,
       )
       if (transform) {
@@ -141,31 +148,7 @@ export function table(el, color) {
     }
     if (towers[s.tower].plan) trialMarkers(pen, towers[s.tower], s, hit, remove, drop, previous)
     else drawMarkers(pen, s, hit, remove, drop, previous)
-    if (path.length > 1 && !remove) {
-      pen.lineJoin = 'round'
-      pen.lineCap = 'round'
-      pen.beginPath()
-      for (const i of path) pen.lineTo(points[i][0], points[i][1] - 6)
-      for (const [color, w] of [
-        ['#8b401487', 27],
-        [stroke, 19],
-        ['#ffffd2', 10],
-      ]) {
-        pen.lineWidth = w
-        pen.strokeStyle = color
-        pen.stroke()
-      }
-      for (const i of path) {
-        const [x, y] = points[i]
-        pen.beginPath()
-        pen.arc(x, y - 6, 14, 0, 2 * Math.PI)
-        pen.fillStyle = '#fffec1'
-        pen.fill()
-        pen.lineWidth = 4
-        pen.strokeStyle = stroke
-        pen.stroke()
-      }
-    }
+    if (path.length && !remove) cord(pen, path, hit, stroke)
     if (remove > 0 && hit) {
       for (const { i, type } of hit.magic) {
         const [x, y] = points[i]

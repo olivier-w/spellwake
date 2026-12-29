@@ -23,8 +23,10 @@ p {
   height: 100%;
   pointer-events: none;
 }
+body {
+  --top: max(14px, calc(env(safe-area-inset-top) + 8px));
+}
 #stage {
-  --top: max(14px, env(safe-area-inset-top));
   --bottom: max(10px, env(safe-area-inset-bottom));
   --height: calc(100dvh - var(--top) - var(--bottom));
   height: 100dvh;
@@ -36,14 +38,15 @@ p {
   overflow: hidden;
 }
 section {
-  --size: min(92vw, calc((var(--height) - 105px) * 0.68), 500px);
+  --size: min(92vw, calc((var(--height) - 138px) * 0.7), 500px);
+  --spacing: clamp(8px, calc((var(--height) - var(--size) * 1.54 - 47px) / 5), 32px);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
   width: var(--size);
   font-size: calc(var(--size) * 0.05);
-  gap: clamp(8px, calc((var(--height) - var(--size) * 1.54 - 47px) / 5), 32px);
+  gap: var(--spacing);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -57,6 +60,8 @@ footer,
   width: 100%;
 }
 button {
+  appearance: none;
+  -webkit-appearance: none;
   cursor: pointer;
   border: 0;
   background: none;
@@ -135,6 +140,8 @@ body {
 .round .emblem,
 #locate .emblem {
   width: 76%;
+  height: auto;
+  display: block;
 }
 #stage .round,
 #atlas .seal,
@@ -173,7 +180,8 @@ output,
   display: grid;
   place-items: center;
   width: max(44px, 2.25em);
-  aspect-ratio: 1;
+  height: max(44px, 2.25em);
+  flex: none;
   border-radius: 50%;
   font-size: max(17px, 1em);
   color: #ffe4a6;
@@ -375,10 +383,12 @@ h1 {
   color: #ffdd6f;
 }
 #tray {
+  --rail: 3.86%;
   width: 100%;
-  aspect-ratio: 1;
+  height: var(--size);
+  flex: none;
   position: relative;
-  padding: 3.86%;
+  padding: var(--rail);
   border-radius: 5%;
 }
 #tray:before {
@@ -563,6 +573,8 @@ dialog::backdrop {
   transform: rotate(180deg);
 }
 #stage dialog {
+  inset-block: var(--top) var(--bottom);
+  max-height: min(92dvh, var(--height) - 10px);
   padding-inline: clamp(14px, 5vw, 22px);
 }
 dialog p {
@@ -798,8 +810,8 @@ body:not([data-tower='Ember']) {
 }
 @media (max-height: 680px), (max-width: 350px) {
   section {
-    gap: 9px;
-    --size: min(94vw, calc((var(--height) - 101px) * 0.68));
+    --spacing: 9px;
+    --size: min(94vw, calc((var(--height) - 138px) * 0.7));
   }
   footer {
     width: 93%;
@@ -842,7 +854,7 @@ body:not([data-tower='Ember']) {
   justify-content: space-between;
   width: 96%;
   gap: 6px;
-  margin-top: -0.53em;
+  margin-top: max(-0.53em, calc(10px - var(--spacing)));
 }
 .bottom-row #challenge {
   margin: 0;
@@ -875,7 +887,7 @@ body:not([data-tower='Ember']) {
   box-shadow: 0 0 16px #ffbd5180;
 }
 #home svg,
-.estate-head svg,
+.estate-head b svg,
 .earn svg,
 .prize svg,
 .shut svg {
@@ -938,7 +950,7 @@ body #estate[open] {
   max-height: none;
   max-width: none;
   color: #fff0c8;
-  padding: max(12px, env(safe-area-inset-top)) 0 max(14px, env(safe-area-inset-bottom));
+  padding: var(--top) 0 max(14px, env(safe-area-inset-bottom));
   border: 0;
   border-radius: 0;
   background: #110c2b;
@@ -971,9 +983,9 @@ body #estate[open] {
   position: relative;
 }
 .estate-head {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   width: min(92%, 600px);
   height: 56px;
   gap: 4px;
@@ -998,13 +1010,35 @@ body #estate[open] {
   border-radius: 39px;
 }
 .return,
-.wander :is(.prev, .next) {
-  width: 46px;
-  height: 46px;
-  font: 36px/1 Georgia;
-  padding-bottom: 6px;
+.wander :is(.prev, .next),
+.plot-select button,
+.display-case button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.glyph,
+#atlas .seal .glyph {
+  display: block;
+  pointer-events: none;
+  width: 21px;
+  height: 21px;
+  stroke-width: 3.2;
+  filter: drop-shadow(0 1px 1px #2a102e99);
+}
+#estate .wander button {
+  padding: 0;
+  height: 44px;
+  line-height: 1.1;
+}
+#estate .wander :is(.prev, .next) {
+  border-width: 2px;
 }
 .estate-head b {
+  justify-self: end;
   height: 38px;
   padding: 0 12px;
   gap: 4px;
@@ -1086,7 +1120,7 @@ body #estate[open] {
   grid-template-columns: auto 1fr auto;
   align-items: center;
 }
-.wander :first-child {
+.wander > :first-child {
   grid-area: 1 / 2;
 }
 .wander .prev {
@@ -1289,7 +1323,8 @@ body #estate[open] {
     display: grid;
     grid-template-columns: 1fr 43%;
     grid-template-rows: auto 1fr auto;
-    padding: 6px;
+    padding: 6px max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom))
+      max(6px, env(safe-area-inset-left));
   }
   #tour {
     grid-column: 1;
@@ -1325,7 +1360,7 @@ body #estate[open] {
 #estate.inspect .collapse {
   position: absolute;
   right: 14px;
-  top: max(14px, env(safe-area-inset-top));
+  top: var(--top);
   display: grid;
   place-items: center;
   width: 46px;
@@ -1405,12 +1440,19 @@ footer:has(#clock:not([hidden])) output {
 #tokens.compact i.ready {
   background: #d7bcff;
 }
-.nova {
+.spell {
   position: absolute;
-  width: 120%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
+  inset: var(--rail);
   z-index: 4;
+  pointer-events: none;
+}
+.spell canvas {
+  position: absolute;
+  width: 132%;
+  height: 132%;
+  left: -16%;
+  top: -16%;
+  pointer-events: none;
 }
 #estate .actions.pair {
   grid-template-columns: 1fr 1fr;
@@ -1464,7 +1506,7 @@ body #atlas[open] {
 }
 .globe nav {
   position: absolute;
-  top: max(10px, env(safe-area-inset-top));
+  top: var(--top);
   left: 4%;
   right: 4%;
   text-shadow: 0 3px 0 #321534;
@@ -1495,13 +1537,13 @@ body #atlas[open] {
 }
 .globe .seal {
   width: clamp(44px, 11cqw, 58px);
-  aspect-ratio: 1;
+  height: clamp(44px, 11cqw, 58px);
+  flex: none;
   display: grid;
   place-items: center;
   background: linear-gradient(#4f3669ef, #201538eb);
   color: #ffdc98;
   border: 1.5px solid #ffe099;
-  font: 30px/1 DM;
   border-radius: 50%;
   box-shadow:
     inset 0 1px 2px #ffffff45,
@@ -1515,8 +1557,6 @@ body #atlas[open] {
 #atlas :is(#earlier, #later) {
   position: absolute;
   top: 44%;
-  font-size: 38px;
-  padding-bottom: 5px;
 }
 #earlier {
   left: 2%;
@@ -1661,7 +1701,7 @@ body #atlas[open] {
   inset: 0;
   background: #180f32ef;
   backdrop-filter: blur(10px);
-  padding: max(14px, env(safe-area-inset-top)) 4% max(16px, env(safe-area-inset-bottom));
+  padding: var(--top) 4% max(16px, env(safe-area-inset-bottom));
 }
 .index:not([hidden]) {
   display: flex;
@@ -1740,12 +1780,6 @@ body #atlas[open] {
   align-items: center;
   justify-content: space-between;
   font-size: clamp(13px, 3.5vw, 17px);
-}
-.plot-select button {
-  font: 32px/44px Georgia;
-  width: 44px;
-  background: #ffffff17;
-  border-radius: 50%;
 }
 #estate .grow {
   padding-inline: 8px;
@@ -1955,14 +1989,7 @@ dialog:has(.cabinet) {
   );
 }
 .display-case button {
-  border-radius: 50%;
-  width: 44px;
-  height: 44px;
-  background: #180f3066;
   color: #ffe295;
-  font-size: 30px;
-  line-height: 1;
-  border: 1px solid #efb96370;
 }
 .cabinet h3 {
   font:
@@ -2078,7 +2105,7 @@ dialog:has(.cabinet) {
 .globe #scenery {
   position: absolute;
   right: 4%;
-  top: calc(max(10px, env(safe-area-inset-top)) + clamp(44px, 11cqw, 58px) + 9px);
+  top: calc(var(--top) + clamp(44px, 11cqw, 58px) + 9px);
 }
 .globe.scenic > :is(.passport, .route, nav, .ribbon, #earlier, #later),
 .globe.scenic::after {
@@ -2142,7 +2169,7 @@ header::before {
 }
 @media (max-aspect-ratio: 3/4) and (min-height: 710px) {
   header {
-    transform: translateY(-2.5dvh);
+    transform: translateY(clamp(-2.5dvh, calc(env(safe-area-inset-top) - 24px), 0px));
   }
 }
 /* Keep markers clear of the reward panel and the bottom safe area. */

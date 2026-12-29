@@ -108,6 +108,15 @@ export function grounds(scene, n, style) {
     box(g, gold, 0, 1, 0.57, 2.74, 1.72, 0.08)
     drum(g, umber, 0, 1.21, 0.66, 0.62, 0.1, 0.62, pi / 2)
     box(g, umber, 0, 0.87, 0.66, 0.29, 0.63, 0.1)
+    const orbit = group(g, 0, 1.64, 0)
+    around(14, 2.21, (x, z, a, i) => {
+      jewel(orbit, i % 2 ? gold : '#ab83ff', x, 0, z, 0.16, 0.37)
+      light(orbit, cream, x, 0.24, z, 0.09)
+    })
+    dance.push((t) => {
+      orbit.rotation.y = t * 0.36
+      orbit.rotation.z = 0.34 * Math.cos(t * 0.98)
+    })
   }
   if (n >= 1) {
     around(42, 3.98, (x, z, a, i) => {

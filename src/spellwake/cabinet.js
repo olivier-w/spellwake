@@ -1,3 +1,4 @@
+import { glyph } from './navigation.js'
 import { objectTexture, palette } from './paint.js'
 import { sets, names } from './relics.js'
 import { chapters } from './campaign.js'
@@ -12,9 +13,9 @@ export function cabinet(dialog, popup, found, chapter, { tap, motion, quest, rul
     `
   <div class="cabinet">
    <div class="display-case">
-     <button aria-label="Previous shelf">‹</button>
+     <button aria-label="Previous shelf">${glyph('back')}</button>
      <div class="specimen"></div>
-     <button aria-label="Next shelf">›</button>
+     <button aria-label="Next shelf">${glyph('next')}</button>
    </div>
    <h3 aria-live="polite"></h3>
    <button class="find-relic"></button>

@@ -2,10 +2,9 @@ import { cabinet, pocket } from './cabinet.js'
 import { discover, names } from './relics.js'
 import { shapes, closed } from './weaving.js'
 import { trialCounter, updateTrial, spellGuide } from './trials.js'
-import { trail, ink } from './trail.js'
+import { trail, ink, spellColor } from './trail.js'
 import { atlas } from './atlas.js'
 import { chapters, modeOf, vertical, chainTarget } from './campaign.js'
-import { nova } from './nova.js'
 import { plotOf, plots, unlockInfo, manorFor, collect, treasures, towerOf, rooms } from './manor.js'
 import { estate, prize, keyIcon } from './estate.js'
 import { icon } from './interior.js'
@@ -115,6 +114,7 @@ const board = $('#board'),
 const trailColor = () => ink(manor.ink)
 const draw = table(board, trailColor)
 const sparks = trail(board, reduced, trailColor)
+const spellField = tray.querySelector('.spell')
 const openManor = estate(
   manor,
   () => {
@@ -800,8 +800,8 @@ function particle(x, y, color, size, keys, ms, delay = 0) {
   if (reduced.matches) return
   const p = document.createElement('i')
   p.className = 'particle'
-  p.style.cssText = `left:${(x * 0.932 + 0.034) * 100}%;top:${(y * 0.932 + 0.034) * 100}%;background:${color};width:${size}em;height:${size}em`
-  tray.append(p)
+  p.style.cssText = `left:${x * 100}%;top:${y * 100}%;background:${color};width:${size}em;height:${size}em`
+  spellField.append(p)
   const a = motion(p, keys, ms, delay)
   a.onfinish = () => p.remove()
   a.fill = 'backwards'
@@ -831,9 +831,6 @@ function point(i) {
 }
 function fly(hit) {
   if (reduced.matches) return
-  const bar = $(state.tower ? '#tokens' : '#bar').getBoundingClientRect()
-  const box = board.getBoundingClientRect()
-  if (hit.count >= 5 || hit.shape) nova(tray, point(hit.pivot), hit.count)
   if (state.tower) {
     const old = past.at(-1)
     // Show what changed, including the first cut and partial pearl drops.
@@ -848,11 +845,12 @@ function fly(hit) {
         setTimeout(() => burst(x, y, '#a2f7ff'), 285)
       }
     })
+    return
   }
+  const bar = $('#bar').getBoundingClientRect()
+  const box = board.getBoundingClientRect()
   for (const [k, i] of hit.cleared.entries()) {
     const [x, y] = point(i)
-    burst(x, y, palette[past.at(-1).board[i]], hit.cleared.length > 9 ? 3 : 6)
-    if (state.tower) continue
     const dx =
       bar.left +
       bar.width * Math.min(1, progress(state) / towers[state.tower].target) -
@@ -914,21 +912,24 @@ function complete(path) {
             ? shapes[hit.shape].label + (seconds ? ' · ' + seconds : '')
             : awards.join(' + ') || 'Charm earned'
     tray.append(el)
-    if (!reduced.matches)
-      motion(
-        el,
+    if (reduced.matches) setTimeout(() => el.remove(), 760)
+    else {
+      // Leave the first impact unobstructed, then float the result above it.
+      const reveal = el.animate(
         [
-          { transform: 'translateY(8px) scale(.9)', opacity: 0 },
-          { transform: 'translateY(0)', opacity: 1, offset: 0.2 },
-          { opacity: 1, offset: 0.76 },
-          { transform: 'translateY(-12px)', opacity: 0 },
+          { transform: 'translateY(6px) scale(.78)', opacity: 0 },
+          { transform: 'translateY(-4px) scale(1.07)', opacity: 1, offset: 0.22 },
+          { transform: 'translateY(-6px)', opacity: 1, offset: 0.42 },
+          { transform: 'translateY(-10px)', opacity: 1, offset: 0.7 },
+          { transform: 'translateY(-24px)', opacity: 0 },
         ],
-        810,
+        { duration: 545, delay: hit.count >= 7 ? 168 : 112, fill: 'both', easing: 'ease-out' },
       )
-    setTimeout(() => el.remove(), 810)
+      reveal.onfinish = () => el.remove()
+    }
   }
   animate(
-    hit.count >= 7 ? 260 : hit.magic.length || hit.shape ? 195 : 134,
+    hit.count >= 7 || hit.charged ? 260 : hit.magic.length || hit.shape || hit.count >= 5 ? 195 : 134,
     (t) => draw(old, { hit, remove: t }),
     () => {
       animate(
@@ -980,6 +981,8 @@ function follow(i, x, y) {
 board.oncontextmenu = (e) => e.preventDefault()
 board.onpointerdown = (e) => {
   if (locked || drag || status(state) || e.button !== 0) return
+  tray.querySelector('.reward')?.remove()
+  tip.firstElementChild.setAttribute('stroke', trailColor())
   stopHint()
   const [x, y] = coords(e)
   if (x < 0 || y < 0 || x >= 1 || y >= 1) return
@@ -1014,8 +1017,6 @@ function move(e) {
     else touch?.back()
     if (forward) kit.play('link', next.length, state.board[i])
     else kit.play('back')
-    if (!reduced.matches && forward && next.length >= 3 && !closed(next))
-      burst(a, b, next.length >= 7 ? '#4bfffa' : trailColor(), next.length === 7 ? 13 : 4)
     d.path = next
   }
   d.x = x
@@ -1025,6 +1026,7 @@ function move(e) {
   if (d.path === before) return
   const hit = preview(state, d.path)
   sparks.follow(d.path, hit)
+  tip.firstElementChild.setAttribute('stroke', spellColor(hit, trailColor()))
   showScore(hit)
   if (hit) bounce($('#goal'), 1.055)
   draw(state, { path: d.path, hit })

@@ -1,3 +1,4 @@
+import { glyph } from './navigation.js'
 import { thumbnail } from './sky.js'
 import { landscape, locations, position } from './landscape-map.js'
 import { chapters } from './campaign.js'
@@ -22,13 +23,13 @@ export function atlas(home, tap, manor) {
   el.innerHTML = `<div class="globe">
  <canvas class="terrain"></canvas><canvas class="ribbon"></canvas><canvas class="weather"></canvas>
  <div class="route"></div>
- <nav><button class="seal" id="leave" aria-label="Close map">×</button>
+ <nav><button class="seal" id="leave" aria-label="Close map">${glyph('close')}</button>
  <button id="regions" aria-label="All chapters"><small></small><strong></strong></button>
  <button class="seal" id="locate" aria-label="Current level"><i class="emblem" style="--col:0;--row:3" aria-hidden="true"></i></button></nav>
- <button class="seal" id="earlier" aria-label="Previous chapter">‹</button><button class="seal" id="later" aria-label="Next chapter">›</button>
+ <button class="seal" id="earlier" aria-label="Previous chapter">${glyph('back')}</button><button class="seal" id="later" aria-label="Next chapter">${glyph('next')}</button>
  <button id="scenery" class="seal" aria-label="View landscape" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
  <div class="passport"></div>
- <div class="index" hidden><div><h2>World map</h2><button aria-label="Close chapters" class="seal">×</button></div><div class="list"></div></div>
+ <div class="index" hidden><div><h2>World map</h2><button aria-label="Close chapters" class="seal">${glyph('close')}</button></div><div class="list"></div></div>
  </div>`
   let stop, page, state, slots, medals, launch, leave, start
   const audio = {

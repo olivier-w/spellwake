@@ -1,3 +1,4 @@
+import { glyph } from './navigation.js'
 import {
   finishes,
   redecorate,
@@ -41,7 +42,11 @@ export function estate(home, save, play, seek) {
   document.body.append(el)
   const get = (selector) => el.querySelector(selector)
   el.innerHTML =
-    '<div class="night"></div><div class="estate-head"></div><div id="tour"><canvas aria-label="Drag to turn. Pinch to zoom."></canvas><div class="signs"></div></div><div class="lens"><button aria-label="Zoom out">−</button><button aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg></button><button aria-label="Zoom in">+</button><button aria-label="Hide controls" class="expand"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div><button class="collapse" aria-label="Show controls"><svg viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></svg></button><div class="panel"></div>'
+    '<div class="night"></div><div class="estate-head"></div><div id="tour"><canvas aria-label="Drag to turn. Pinch to zoom."></canvas><div class="signs"></div></div><div class="lens"><button aria-label="Zoom out">' +
+    glyph('minus') +
+    '</button><button aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg></button><button aria-label="Zoom in">' +
+    glyph('plus') +
+    '</button><button aria-label="Hide controls" class="expand"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div><button class="collapse" aria-label="Show controls"><svg viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></svg></button><div class="panel"></div>'
   el.style.setProperty('--keepsakes', 'url(' + document.getElementById('keepsakes').src + ')')
   const panel = get('.panel')
   const tour = get('#tour')
@@ -134,7 +139,9 @@ export function estate(home, save, play, seek) {
     get('.estate-head').innerHTML =
       '<button class="return" aria-label="' +
       (fromMap ? 'Back to map' : edit ? 'Explore room' : i === null ? 'Back to game' : 'Manor') +
-      '">‹</button><h2 id="estate-title" tabindex="-1" autofocus>' +
+      '">' +
+      glyph('back') +
+      '</button><h2 id="estate-title" tabindex="-1" autofocus>' +
       name +
       '</h2><b aria-label="' +
       home.keys +
@@ -205,7 +212,7 @@ export function estate(home, save, play, seek) {
       selected !== undefined && preview ? selected : plot.start + (area && preview ? id : next)
     const name = plot.items[id ?? items.at(-1)]
     const prize = plot.items[area && preview ? id : area ? next : count]
-    panel.innerHTML = `<div class="plot-select"><button class="prev" aria-label="Previous grounds">‹</button><b>${full ? 'Full preview' : preview ? 'Preview · ' + name : count + ' / ' + plot.items.length + (name ? ' · ' + name : '')}</b><button class="next" aria-label="Next grounds">›</button></div>
+    panel.innerHTML = `<div class="plot-select"><button class="prev" aria-label="Previous grounds">${glyph('back')}</button><b>${full ? 'Full preview' : preview ? 'Preview · ' + name : count + ' / ' + plot.items.length + (name ? ' · ' + name : '')}</b><button class="next" aria-label="Next grounds">${glyph('next')}</button></div>
     <div class="actions pair"><button class="grow">${next < 0 ? (fromMap ? 'Return to map' : 'Back to game') : preview ? 'Play level ' + (target + 1) : 'Earn ' + prize}</button>
     <button class="style">${fromMap ? (next < 0 ? 'Map' : full ? 'One reward' : 'Full preview') : full || preview ? 'My grounds' : count ? gardenStyles[gardenStyle(home, area)] + ' ↻' : 'Full preview'}</button></div>`
     if (fromMap && next < 0) {
@@ -268,7 +275,11 @@ export function estate(home, save, play, seek) {
           '</button>') +
       '</div><div class="actions wander">' +
       main +
-      '<button class="prev" aria-label="Previous room">‹</button><button class="next" aria-label="Next room">›</button></div>'
+      '<button class="prev" aria-label="Previous room">' +
+      glyph('back') +
+      '</button><button class="next" aria-label="Next room">' +
+      glyph('next') +
+      '</button></div>'
     click('.prev', () => explore((i + 3) % 4))
     click('.next', () => explore((i + 1) % 4))
     if (room) {

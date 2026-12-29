@@ -21,6 +21,36 @@ globalThis.document ??= {
 afterAll(() => {
   if (!previous) delete globalThis.document
 })
+test('Empty plots have distinct scenery, move, and leave the collection unchanged', () => {
+  const home = manorFor()
+  const before = structuredClone(home)
+  const scene = new Scene()
+  const layouts = new Set()
+  for (const [area] of plots.entries()) {
+    const model = buildPlot(scene, home, area)
+    finish()
+    expect(model.n).toBe(0)
+    expect(new Box3().setFromObject(model.latest).isEmpty()).toBe(true)
+    const pose = () => {
+      const values = []
+      model.g.traverse((node) => {
+        node.updateMatrix()
+        values.push(...node.matrix.elements)
+        if (node.isInstancedMesh) values.push(Bun.hash(node.instanceMatrix.array))
+      })
+      return Bun.hash(values.join(','))
+    }
+    model.update(0, 0, 0)
+    const first = pose()
+    layouts.add(first)
+    model.update(0.75, 0, 0)
+    expect(pose()).not.toEqual(first)
+    clearModel(model.g)
+  }
+  expect(layouts.size).toBe(plots.length)
+  expect(home).toEqual(before)
+  expect(scene.children).toHaveLength(0)
+})
 test('Each outdoor reward has a visible preview and stays in its own plot', () => {
   const scene = new Scene()
   const home = manorFor()

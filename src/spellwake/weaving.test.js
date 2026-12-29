@@ -2,6 +2,8 @@ import { test, expect } from 'bun:test'
 import { begin, cast, extend, hint, preview, status, towers, upgrade } from './game.js'
 import { sets } from './relics.js'
 import { weakSpot } from './adventures.js'
+import { epicenter, knot } from './nova.js'
+import { spellColor } from './trail.js'
 
 function plain(level = 1) {
   const s = begin(level - 1, 24)
@@ -37,6 +39,27 @@ test('Line, elbow, bolt and closed loop have different footprints', () => {
   expect(result.count).toBe(4)
   expect(extend(s, loop, 5)).toEqual(loop.slice(0, -1))
   expect(extend(s, loop, 6)).toEqual(loop)
+})
+test('Spell effects track the ray midpoint, elbow pivot and loop center', () => {
+  const s = plain()
+  const center = (path) => epicenter(preview(s, drag(s, path)))
+  expect(center([0, 1, 2, 3])).toEqual([400, 94])
+  expect(center([18, 12, 6, 0])).toEqual([400, 394])
+  expect(center([10, 11, 12, 17])).toEqual(knot(12))
+  expect(center([6, 7, 12, 11, 6])).toEqual([400, 394])
+  expect(spellColor(null, '#ffc541')).toBe('#ffc541')
+  expect(spellColor({ count: 7 }, '#ffc541')).toBe('#32ebe0')
+  expect(spellColor({ count: 8, shape: 'loop' }, '#ffc541')).toBe('#29f3bb')
+})
+test('Bolt arcs only reach matching symbols, even with a chapter clear and row charm', () => {
+  const s = plain(1 + towers.findIndex((t) => t.twist === 'mirror'))
+  s.board.fill(1)
+  for (const i of [0, 1, 6, 7, 12, 16, 22, 24]) s.board[i] = 0
+  s.bonuses[1] = 1
+  const result = preview(s, drag(s, [0, 1, 6, 7]))
+  expect(result.targets).toEqual([12, 16, 22])
+  expect(result.cleared).toContain(4)
+  expect(result.cleared).toContain(2)
 })
 test('Seven actual links charge one cast. A short drag does not spend it.', () => {
   const s = plain()

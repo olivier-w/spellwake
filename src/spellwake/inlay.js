@@ -18,6 +18,7 @@ const fragmentShader = `
  uniform sampler2D jewel;
  uniform float lift;
  uniform float sweep;
+ uniform float flash;
  varying vec2 tileUV;
  varying vec3 lighting;
  void main(){
@@ -30,7 +31,10 @@ const fragmentShader = `
    float ray=uv.x+0.34*uv.y-(-0.28+1.9*sweep);
    float sheen=1.0-smoothstep(0.0,0.155,abs(ray));
    vec3 surface=objectColor.rgb*(1.0+lift*0.105)+vec3(0.36,0.31,0.22)*sheen*sheen;
-   gl_FragColor=vec4(mix(base,surface,objectColor.a)*lighting,1.0);
+   vec3 enamel=mix(base,surface,objectColor.a)*lighting;
+   float rim=smoothstep(0.32,0.5,max(abs(tileUV.x-0.5),abs(tileUV.y-0.5)));
+   enamel+=vec3(1.,0.73,0.36)*(0.17*lift*rim+flash*(0.095+rim*0.82));
+   gl_FragColor=vec4(enamel,1.0);
    #include <colorspace_fragment>
  }
 `
@@ -56,6 +60,7 @@ export function inlays(scene, geometry, renderer, camera) {
         jewel: { value: objects[0] },
         lift: { value: 0 },
         sweep: { value: 0 },
+        flash: { value: 0 },
       },
     })
     const mesh = new Mesh(geometry, material)

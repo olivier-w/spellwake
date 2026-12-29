@@ -1,4 +1,5 @@
 import { landscapeBase, surface } from './surfaces.js'
+import { emptyPlot } from './vacant.js'
 import {
   group,
   canopy,
@@ -695,7 +696,8 @@ export function district(scene, area, items, style) {
     for (let k = -1; k <= 1; k++)
       ball(g, i % 3 ? cream : gold, x * 0.94 + k * 0.12, 0.48 - 0.085 * Math.abs(k), z * 0.94, 0.113)
   }
-  if (area !== 4)
+  if (!items.length) emptyPlot(g, area, dance)
+  else if (area !== 4)
     for (let k = 0; k < 13; k++)
       drum(g, stone, 0.26 * Math.sin(k), 0.009, 3.97 - k * 0.46, 0.64, 0.038, 0.41)
   for (const id of items) {

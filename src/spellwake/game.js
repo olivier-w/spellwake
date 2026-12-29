@@ -248,8 +248,13 @@ export function preview(s, path) {
   const ray = t.mode === 'aim' ? arrow(links) : []
   const cleared = expand(t, s, links)
   let pivot = links.at(-1)
+  let targets = []
   if (shape || s.charged) {
     const power = pathPower(s, links, shape)
+    // Keep spell targets separate from tiles cleared by chapter rules or charms.
+    if (shape === 'bolt' || shape === 'loop')
+      targets = Array.from(power.extras).filter((i) => !links.includes(i))
+    if (shape === 'bolt') targets = targets.slice(0, 3)
     pivot = power.pivot
     for (const i of power.extras) if (!cleared.includes(i)) cleared.push(i)
   }
@@ -306,6 +311,7 @@ export function preview(s, path) {
     shape,
     ray,
     pivot,
+    targets,
     links,
     charged: !!s.charged,
   }
