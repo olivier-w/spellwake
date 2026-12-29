@@ -1,4 +1,5 @@
 import { weakSpot } from './adventures.js'
+import { icon } from './interior.js'
 import { circle, gradient } from '../landscape.js'
 import { shapes } from './weaving.js'
 
@@ -13,10 +14,23 @@ export function spellGuide() {
     .join('')
 }
 export function trialCounter(t, s, mode, symbols) {
+  if (mode === 'cat')
+    return t.plan
+      .map(
+        (_, i) =>
+          '<img alt="" class="' +
+          (i < s.step ? 'won' : i === s.step ? 'now' : '') +
+          '" src="' +
+          icon(-1 - ((i + Math.floor(s.tower / 5)) % 4)) +
+          '">',
+      )
+      .join('')
   if (mode === 'gather')
     return s.baskets
       .map((n, i) =>
-        !t.plan[i] ? '' : `<b class="${n ? '' : 'done'}"><img alt="" src="${symbols[i]}">${n || '✓'}</b>`,
+        !t.plan[i]
+          ? ''
+          : `<b class="${n ? '' : 'done'}"><img alt="" src="${symbols[i]}">${n || '✓'}</b>`,
       )
       .join('')
   if (mode === 'guardian') {
@@ -30,10 +44,10 @@ export function trialCounter(t, s, mode, symbols) {
     return t.sequence
       .map((name, i) => rune(name, i < s.step ? 'won' : i === s.step ? 'now' : ''))
       .join('')
-  const icon = { route: '⚑', vault: '◆', duet: '♪', aim: '◎' }[mode]
+  const symbol = { route: '⚑', vault: '◆', duet: '♪', aim: '◎' }[mode]
   return Array.from(
     { length: t.target },
-    (_, k) => '<b class="' + (k < s.step ? 'won' : '') + '">' + icon + '</b>',
+    (_, k) => '<b class="' + (k < s.step ? 'won' : '') + '">' + symbol + '</b>',
   ).join('')
 }
 export function updateTrial(t, s, tokens, hit) {

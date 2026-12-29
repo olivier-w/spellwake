@@ -319,6 +319,7 @@ export function kitten(parent, i, x, y, z) {
   }
   return {
     g,
+    head,
     update,
     walk,
     reset() {

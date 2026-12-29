@@ -6,7 +6,10 @@ const types = {
     'Draw the runes',
     'Link four identical tiles in the shape shown. Turn or flip the shape. For a loop, return to the first tile.',
   ],
-  route: ['Follow the trail', 'Clear the gold flag to advance two spaces. Link five for one extra step.'],
+  route: [
+    'Follow the trail',
+    'Clear the gold flag to advance two spaces. Link five for one extra step.',
+  ],
   guardian: [
     'Hit the guardian',
     'Clear the guardian’s tile for three hits. Clear a neighbor for one. Cast a shape or link six for two extra hits.',
@@ -160,14 +163,14 @@ export function adventure(base, number) {
   return t
 }
 const orbit = [12, 4, 15, 8, 21, 13, 1, 19, 6, 24, 10, 3, 18, 5, 22, 9, 16, 0, 14, 7, 23, 11, 2, 17, 20]
-export function startTrial(t, s) {
+export function startTrial(t, s, boxes) {
   if (!t.plan) return {}
   const order = orbit.map((_, j) => orbit[(j + s) % 25])
   const marks =
     t.mode === 'aim'
       ? t.plan
       : t.mode === 'guardian'
-        ? [order[0]]
+        ? [order.find((i) => !boxes?.[i])]
         : t.mode === 'vault'
           ? order.slice(0, t.target * 2)
           : []
@@ -222,7 +225,7 @@ export function weakSpot(t, s) {
   const end = t.weak === 'end' || (t.weak === 'alternate' && s.turn % 2 === 1)
   for (let j = 0; j < 4; j++) {
     const id = (s.offset + s.turn + j) % 4
-    const tiles = range(25).filter((i) => s.board[i] === id)
+    const tiles = range(25).filter((i) => !s.boxes?.[i] && s.board[i] === id)
     if (tiles.some((i) => tiles.filter((k) => neighbors(k, i)).length >= 2)) return { id, end }
   }
 }
@@ -246,7 +249,11 @@ export function resolveTrial(t, s, links, cleared, groups, shape, ray) {
         (cleared.includes(marks[0]) ? 3 : cleared.some((i) => near(i, marks[0])) ? 1 : 0) +
         (shape || long ? 2 : 0)
       if (spot && s.board[spot.end ? end : links[0]] === spot.id) gain += 2
-      moves = [orbit[(s.offset + s.turn + 1) % 25]]
+      let next = orbit.indexOf(marks[0])
+      do {
+        next = (next + 1) % orbit.length
+      } while (s.boxes?.[orbit[next]])
+      moves = [orbit[next]]
       break
     }
     case 'route':

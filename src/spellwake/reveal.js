@@ -26,6 +26,7 @@ import {
 } from './craft.js'
 import { miniature, miniatureRenderer } from './outdoors.js'
 import { furniture } from './collectibles.js'
+import { lastSpell } from './last-spell.js'
 import { random } from '../rules.js'
 
 // Both halves meet at y = 0. The hinge is on the back rim.
@@ -223,7 +224,41 @@ function sparkles(scene, star) {
   }
 }
 
-export function reveal(host, home, { item, plot, star, celebrate, reduced, play }) {
+const clamp = (x) => Math.min(1, Math.max(0, x))
+function victory(scene, home, { item, plot, star }) {
+  const ring = decal(scene, 'celestial', dial, 0, 0.51, -4, 4.79, 4.79)
+  const { pivot, turn, scale, tick } = prizeModel(scene, home, item, plot)
+  const { base, lid, coins } = coffer(scene)
+  const flash = glow(scene, 0, 0, 2.4, 4.1, '#fff5b8')
+  const shine = sparkles(scene, star)
+
+  return {
+    update(t, elapsed, turnBy) {
+      const open = clamp((elapsed - 0.12) / 0.38)
+      const rise = clamp((elapsed - 0.24) / 0.66)
+      const lift = 1 - (1 - rise) ** 3
+      const gleam = Math.sin(pi * clamp((elapsed - 0.18) / 0.52))
+      base.rotation.y = -0.23 + 0.34 * (1 - lift)
+      base.position.y = -1.24 + 0.77 * (1 - lift)
+      lid.rotation.x = -2.76 * (1 - (1 - open) ** 3) - 0.19 * Math.sin(pi * open)
+      coins.visible = open > 0.1
+      pivot.visible = rise > 0
+      pivot.position.y = -0.84 + 1.61 * lift + 0.14 * Math.sin(pi * rise) + 0.052 * Math.sin(t * 2)
+      pivot.scale.setScalar(scale * lift)
+      turn.rotation.y = -0.14 - 2.32 * (1 - lift) + 0.21 * Math.sin(t * 1.15) + turnBy
+      tick?.(t, gleam)
+      ring.rotation.z = lift * 0.53 + t * 0.073
+      ring.material.opacity = 0.2 + lift * 0.8
+      flash.position.y = base.position.y + 0.25 + lift
+      flash.material.opacity = gleam
+      shine(t, lift)
+    },
+  }
+}
+
+// Both results share one WebGL canvas, motion settings and drag controls.
+export function reveal(host, home, options) {
+  const { celebrate, reduced, play, result } = options
   const renderer = miniatureRenderer(Math.min(896, Math.round(520 * devicePixelRatio)))
   const canvas = renderer.domElement
   host.append(canvas)
@@ -235,13 +270,11 @@ export function reveal(host, home, { item, plot, star, celebrate, reduced, play 
   const rim = new DirectionalLight(0xffdeab, 3.4)
   rim.position.set(4, 3, -4)
   scene.add(sun, rim, new HemisphereLight(0xfffaff, 0xffc2cb, 1.77))
-  const ring = decal(scene, 'celestial', dial, 0, 0.51, -4, 4.79, 4.79)
-  const { pivot, turn, scale, tick } = prizeModel(scene, home, item, plot)
-  const { base, lid, coins } = coffer(scene)
-  const flash = glow(scene, 0, 0, 2.4, 4.1, '#fff5b8')
-  const shine = sparkles(scene, star)
+  const model = result ? lastSpell(scene, home, result, play) : victory(scene, home, options)
   finish()
-
+  let distance = 0,
+    lastY,
+    clock = 0
   let start,
     frame,
     turnBy = 0,
@@ -249,34 +282,17 @@ export function reveal(host, home, { item, plot, star, celebrate, reduced, play 
     lastX,
     previous = -Infinity
   const estate = document.querySelector('#estate')
-  const clamp = (x) => Math.min(1, Math.max(0, x))
   function render(now) {
     if (estate.open) return
     if (!reduced.matches) frame = requestAnimationFrame(render)
     start ??= now
     const t = reduced.matches ? 0 : (now - start) / 1000
-    const elapsed = celebrate && !reduced.matches ? t : 2
+    const elapsed = celebrate && !reduced.matches ? t : 4
     if (!reduced.matches && elapsed > 1 && pointer === undefined && now - previous < 32) return
     if (pointer === undefined && !reduced.matches) turnBy *= Math.exp((previous - now) / 330)
     previous = now
-    const open = clamp((elapsed - 0.12) / 0.38)
-    const rise = clamp((elapsed - 0.24) / 0.66)
-    const lift = 1 - (1 - rise) ** 3
-    const gleam = Math.sin(pi * clamp((elapsed - 0.18) / 0.52))
-    base.rotation.y = -0.23 + 0.34 * (1 - lift)
-    base.position.y = -1.24 + 0.77 * (1 - lift)
-    lid.rotation.x = -2.76 * (1 - (1 - open) ** 3) - 0.19 * Math.sin(pi * open)
-    coins.visible = open > 0.1
-    pivot.visible = rise > 0
-    pivot.position.y = -0.84 + 1.61 * lift + 0.14 * Math.sin(pi * rise) + 0.052 * Math.sin(t * 2)
-    pivot.scale.setScalar(scale * lift)
-    turn.rotation.y = -0.14 - 2.32 * (1 - lift) + 0.21 * Math.sin(t * 1.15) + turnBy
-    tick?.(t, gleam)
-    ring.rotation.z = lift * 0.53 + t * 0.073
-    ring.material.opacity = 0.2 + lift * 0.8
-    flash.position.y = base.position.y + 0.25 + lift
-    flash.material.opacity = gleam
-    shine(t, lift)
+    clock = t
+    model.update(t, elapsed, turnBy)
     renderer.render(scene, camera)
   }
   host.onpointerdown = (e) => {
@@ -284,6 +300,11 @@ export function reveal(host, home, { item, plot, star, celebrate, reduced, play 
     host.setPointerCapture(e.pointerId)
     pointer = e.pointerId
     lastX = e.clientX
+    lastY = e.clientY
+    distance = 0
+  }
+  host.onpointerup = (e) => {
+    if (e.pointerId === pointer && distance < 9) model.tap?.(clock, reduced.matches)
   }
   host.onlostpointercapture = () => {
     pointer = undefined
@@ -291,6 +312,8 @@ export function reveal(host, home, { item, plot, star, celebrate, reduced, play 
   }
   host.onpointermove = (e) => {
     if (e.pointerId !== pointer) return
+    distance += Math.hypot(e.clientX - lastX, e.clientY - lastY)
+    lastY = e.clientY
     turnBy += ((e.clientX - lastX) * 2 * pi) / canvas.clientWidth
     lastX = e.clientX
     if (reduced.matches) render(performance.now())
@@ -303,14 +326,14 @@ export function reveal(host, home, { item, plot, star, celebrate, reduced, play 
   estate.addEventListener('close', refresh)
   reduced.addEventListener('change', refresh)
   frame = requestAnimationFrame((now) => {
-    if (celebrate && !reduced.matches) play('reveal')
+    if (!result && celebrate && !reduced.matches) play('reveal')
     render(now)
   })
   return () => {
     estate.removeEventListener('close', refresh)
     reduced.removeEventListener('change', refresh)
     cancelAnimationFrame(frame)
-    host.onpointerdown = host.onpointermove = host.onlostpointercapture = null
+    host.onpointerdown = host.onpointerup = host.onpointermove = host.onlostpointercapture = null
     canvas.remove()
     clearModel(scene)
   }

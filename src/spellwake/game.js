@@ -1,6 +1,9 @@
 import { adventure, startTrial, prepare, resolveTrial, trialStar } from './adventures.js'
 import { closed, thread, motif, figure, pathPower, arrow } from './weaving.js'
-import { random, range, trace, bloomHint, runLength } from '../rules.js'
+import { random, range, trace, runLength } from '../rules.js'
+import { catLevel, catLayout, walk, shortest, homeward } from './catwalk.js'
+import { crates, openChain, trigger } from './powers.js'
+export { charms } from './powers.js'
 
 import { extension, expand, resolveNew, modeOf, drift } from './campaign.js'
 const original = [
@@ -58,13 +61,15 @@ const legacy = [
     return { ...t, starLength, quest: 'Make a chain of ' + starLength }
   }),
 ]
-export const towers = legacy.map((t, i) => adventure(t, i + 1))
+export const towers = legacy.map((t, i) => catLevel(t, i + 1) ?? adventure(t, i + 1))
 export function extend(s, path, i) {
+  const t = towers[s.tower]
+  if (t.mode === 'cat') return walk(catLayout(t, s), path, i)
+  if (s.boxes?.[i] || s.boxes?.[path[0]]) return path
   return thread(s, path, i, towers[s.tower].mode === 'duet')
 }
-export const charms = ['', 'Gale', 'Nova', 'Time']
 const oldTargets = [75, 85, 95, 105, 120]
-function mission(tower, seed) {
+function mission(tower, seed, boxes) {
   const rng = random(seed + 423)
   const spell = []
   const t = towers[tower]
@@ -84,7 +89,7 @@ function mission(tower, seed) {
   return {
     marks,
     spell,
-    ...startTrial(t, seed),
+    ...startTrial(t, seed, boxes),
     step: 0,
     thorns: ['vine', 'ice'].includes(t.mode) ? marks : [],
     ...(t.seconds ? { remaining: t.seconds * 1000, started: false } : {}),
@@ -119,6 +124,11 @@ export function upgrade(s) {
       })
     }
     if (s.moves > 0) migrated.moves = Math.max(s.moves, Math.ceil(t.moves * (1 - fraction)))
+    if (t.mode === 'cat') {
+      migrated.bonuses = range(25).fill(0)
+      migrated.charged = false
+      if (s.moves > 0) migrated.moves = t.target - migrated.step
+    }
     prepare(t, migrated, migrated.board, random(s.seed))
     return migrated
   }
@@ -202,16 +212,27 @@ export function begin(tower = 0, seed = Math.floor(Math.random() * 4294967296)) 
     tower === 0
       ? [0, 0, 1, 2, 3, 1, 0, 2, 2, 1, 3, 1, 0, 1, 1, 3, 3, 2, 0, 3, 2, 1, 2, 3, 0]
       : range(25).map(() => Math.floor(rng() * 4))
-  const initial = mission(tower, seed)
+  const boxes = crates(tower)
+  const initial = mission(tower, seed, boxes)
   prepare(towers[tower], initial, board, rng)
-  if (towers[tower].mode !== 'duet' && !bloomHint(board)) board[0] = board[1] = board[2]
+  if (towers[tower].mode !== 'duet' && !openChain(board, boxes)) board[0] = board[1] = board[2]
   const bonuses = range(25).fill(0)
-  const chain = bloomHint(board) ?? [0, 1]
-  bonuses[tower === 0 ? 6 : chain[1]] = 1
-  bonuses[tower === 0 ? 17 : (chain[1] + 11) % 25] = 2
+  const chain = openChain(board, boxes) ?? [0, 1]
+  bonuses[tower === 0 ? 6 : chain[1]] = tower === 0 ? 1 : [1, 4, 5, 2, 6][tower % 5]
+  // Give the player a reachable pair before the first moving clouds.
+  const triple = tower === 9 || tower === 34 || tower === 64
+  const pair = triple || tower === 3 || (tower > 5 && tower % 6 === 3)
+  bonuses[tower === 0 ? 17 : pair ? chain[0] : (chain[1] + 11) % 25] = pair ? 1 : 2
   if (tower >= 2) bonuses[(chain[1] + 8) % 25] = 3
+  if (triple) bonuses[chain.at(-1)] = 5
+  if (towers[tower].mode === 'cat') bonuses.fill(0)
+  if (boxes)
+    boxes.forEach((n, i) => {
+      if (n) bonuses[i] = 0
+    })
   return {
     ...initial,
+    boxes,
     tower,
     seed,
     board,
@@ -237,6 +258,8 @@ export function status(s) {
 // Only full groups cast. Each bonus can fire once, including those in the blast.
 export function preview(s, path) {
   const t = towers[s.tower]
+  if (t.mode === 'cat') return homeward(t, s, path)
+  if (s.boxes && path.some((i) => s.boxes[i])) return null
   const loop = closed(path)
   const open = loop ? path.slice(0, -1) : path
   const tail = runLength(s.board, open)
@@ -246,7 +269,7 @@ export function preview(s, path) {
   const groups = links.filter((i, k) => s.board[i] !== s.board[links[k - 1]]).map((i) => s.board[i])
   const shape = groups.length === 1 ? figure(links, loop) : null
   const ray = t.mode === 'aim' ? arrow(links) : []
-  const cleared = expand(t, s, links)
+  let cleared = expand(t, s, links)
   let pivot = links.at(-1)
   let targets = []
   if (shape || s.charged) {
@@ -259,22 +282,9 @@ export function preview(s, path) {
     for (const i of power.extras) if (!cleared.includes(i)) cleared.push(i)
   }
   for (const i of ray) if (!cleared.includes(i)) cleared.push(i)
-  const magic = []
-  let time = 0
-  for (const i of cleared) {
-    const type = s.bonuses[i]
-    if (!type) continue
-    magic.push({ type, i })
-    if (type === 3) {
-      time += 2
-      continue
-    }
-    for (let j = 0; j < 25; j++) {
-      const dx = Math.abs((j % 5) - (i % 5)),
-        dy = Math.abs(Math.floor(j / 5) - Math.floor(i / 5))
-      if ((type === 1 ? dy === 0 : Math.max(dx, dy) <= 1) && !cleared.includes(j)) cleared.push(j)
-    }
-  }
+  const effects = trigger(s, links, cleared)
+  const { magic } = effects
+  cleared = effects.cleared
   const points = cleared.length + Math.floor((count - 2) ** 2 * 0.45)
   const objective = t.plan
     ? resolveTrial(t, s, links, cleared, groups, shape, ray)
@@ -300,11 +310,9 @@ export function preview(s, path) {
           s.tower
         ]
   return {
-    cleared,
-    magic,
+    ...effects,
     points,
     count,
-    time,
     star,
     objective,
     gain,
@@ -321,44 +329,65 @@ export function cast(s, path) {
   const hit = preview(s, path)
   if (!hit || status(s)) return null
   const { cleared, magic, points, count, time, star } = hit
+  if (towers[s.tower].mode === 'cat')
+    return {
+      ...hit,
+      spawn: [],
+      drops: [],
+      changed: [],
+      state: {
+        ...s,
+        step: s.step + 1,
+        turn: s.turn + 1,
+        moves: s.moves - 1,
+        longest: Math.max(s.longest, count),
+        star: s.star || star,
+      },
+    }
   const rng = random(s.seed)
   const drops = range(25).fill(0)
   const board = s.board.slice(),
     bonuses = s.bonuses.slice()
   const fresh = []
   for (let col = 0; col < 5; col++) {
-    let holes = 0
+    const gaps = []
     for (let i = 20 + col; i >= 0; i -= 5) {
-      if (cleared.includes(i)) {
-        holes++
-        continue
-      }
-      const dest = i + holes * 5
+      if (s.boxes?.[i]) continue
+      gaps.push(i)
+      if (cleared.includes(i)) continue
+      const dest = gaps.shift()
       board[dest] = s.board[i]
       bonuses[dest] = s.bonuses[i]
-      drops[dest] = holes
+      drops[dest] = (dest - i) / 5
     }
-    for (let i = col; i < holes * 5; i += 5) {
+    let entry = col - gaps.length * 5
+    for (const i of gaps.reverse()) {
       board[i] = Math.floor(rng() * 4)
       bonuses[i] = 0
       fresh.push(i)
-      drops[i] = holes
+      drops[i] = (i - entry) / 5
+      entry += 5
     }
   }
   const before = board.slice()
   prepare(towers[s.tower], hit.objective, board, rng)
-  if (!bloomHint(board) && towers[s.tower].mode !== 'duet') {
-    const i = fresh[0]
-    board[i] = board[i + 5] = board[i + 10]
+  if (!openChain(board, hit.boxes) && towers[s.tower].mode !== 'duet') {
+    board[0] = board[1] = board[2]
   }
   let total = bonuses.filter(Boolean).length
   const spawn = []
+  for (const i of hit.cracked)
+    if (!hit.boxes[i]) {
+      bonuses[i] = 4 + ((i + s.turn) % 3)
+      spawn.push(i)
+      total++
+    }
   const guaranteed = count >= (s.tower === 2 ? 5 : 6) || total === 0
   const choice = fresh[Math.floor(rng() * fresh.length)]
   for (const i of [choice, ...fresh.filter((k) => k !== choice)]) {
     if (i !== choice && total >= 4) continue
     if ((guaranteed && i === choice) || (total < 4 && rng() < 0.12)) {
-      bonuses[i] = 1 + Math.floor(rng() * 3)
+      bonuses[i] = 1 + Math.floor(rng() * Math.min(6, s.tower + 3))
       total++
       spawn.push(i)
     }
@@ -370,6 +399,7 @@ export function cast(s, path) {
     changed: range(25).filter((i) => board[i] !== before[i] && !fresh.includes(i)),
     state: {
       ...s,
+      boxes: hit.boxes,
       charged: count >= 7,
       ...(s.trial ? { baskets: hit.objective.baskets, locks: hit.objective.locks } : {}),
       board,
@@ -392,6 +422,7 @@ export function cast(s, path) {
 
 export function hint(s) {
   const t = towers[s.tower]
+  if (t.mode === 'cat') return shortest(catLayout(t, s))
   if (t.mode === 'sigil' && s.step < t.target) {
     const requested = motif(s.board, t.sequence[s.step])
     if (requested) return requested
@@ -407,6 +438,7 @@ export function hint(s) {
     const score = hit
       ? hit.gain * 50 +
         fall * 10 +
+        hit.cracked.length * 3 +
         Math.max(0, s.thorns.length - hit.objective.thorns.length) * 15 +
         hit.count +
         hit.time * 2
@@ -417,10 +449,11 @@ export function hint(s) {
     }
     if (path.length >= (t.mode === 'duet' ? 4 : 6) || closed(path)) return
     for (let i = 0; i < 25; i++) {
+      if (s.boxes?.[i]) continue
       const next = t.mode === 'duet' ? extend(s, path, i) : trace(s.board, path, i)
       if (next.length > path.length) visit(next)
     }
   }
-  for (let i = 0; i < 25; i++) visit([i])
+  for (let i = 0; i < 25; i++) if (!s.boxes?.[i]) visit([i])
   return result
 }

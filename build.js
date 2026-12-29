@@ -26,6 +26,7 @@ const imageURL = async (path) => {
   const file = Bun.file(path)
   return `data:${file.type};base64,${Buffer.from(await file.bytes()).toString('base64')}`
 }
+const controls = await imageURL('src/spellwake/controls.webp')
 const localIcon = `<link rel="icon" href="${await imageURL('docs/wizard-192.png')}">`
 const sheets = await Promise.all(
   [1, 2, 3, 4].map(async (i) => {
@@ -54,14 +55,15 @@ ${localIcon}
 @font-face{font-family:Fraunces;src:url(data:font/woff2;base64,${fraunces});font-weight:100 900}
 @font-face{font-family:DM;src:url(data:font/woff2;base64,${sans});font-weight:100 900}
 ${await read('src/spellwake/style.css')}
-body { --controls:url('${await imageURL('src/spellwake/controls.webp')}'); --tray:url('${await imageURL('src/spellwake/tray.webp')}') }
+body { --tray:url('${await imageURL('src/spellwake/tray.webp')}') }
 #mage { background-image: url('${await imageURL('src/spellwake/wizard.webp')}') }
 </style>
 <body>
+<div hidden id="art"><img id="controls" alt="" src="${controls}"></div>
 <script id="foley" type="application/octet-stream">${Buffer.from(await Bun.file('src/spellwake/foley.wav').bytes()).toString('base64')}</script>
 <div hidden id="relics">${sheets.join('')}</div>
 <div hidden id="lands">${lands.join('')}<img id="waypoints" alt="" src="${waypoints}"></div>
-<div hidden id="decor"><img id="materials" alt="" src="${await imageURL('src/spellwake/materials.webp')}"><img id="keepsakes" alt="" src="${await imageURL('src/spellwake/keepsakes.webp')}"><img id="valley" alt="" src="${await imageURL('src/spellwake/valley.webp')}"></div>
+<div hidden id="decor"><img id="charms" alt="" src="${await imageURL('src/spellwake/charms.webp')}"><img id="materials" alt="" src="${await imageURL('src/spellwake/materials.webp')}"><img id="keepsakes" alt="" src="${await imageURL('src/spellwake/keepsakes.webp')}"><img id="valley" alt="" src="${await imageURL('src/spellwake/valley.webp')}"></div>
 <canvas id="world" aria-hidden="true"></canvas>
 <canvas id="breeze" aria-hidden="true"></canvas>
 <main id="stage"></main>

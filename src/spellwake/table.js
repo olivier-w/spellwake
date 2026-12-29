@@ -5,6 +5,8 @@ import { Scene, OrthographicCamera, WebGLRenderer } from 'three'
 import { center, keycap } from '../board.js'
 import { inlays } from './inlay.js'
 import { range } from '../rules.js'
+import { treasure, boxes, blasts } from './effects.js'
+import { drawWalk } from './walk-board.js'
 import { drawMarkers } from './marks.js'
 
 const clamp = (x) => Math.min(1, Math.max(0, x))
@@ -27,47 +29,6 @@ export function table(el, color) {
   }
   new ResizeObserver(size).observe(el)
   size()
-  function charm(x, y, type, scale) {
-    pen.save()
-    pen.translate(x + 62 * scale, y + 58 * scale)
-    pen.scale(scale, scale)
-    pen.beginPath()
-    pen.arc(0, 0, 31, 0, 2 * Math.PI)
-    const enamel = pen.createRadialGradient(-8, -18, 1, 0, 0, 36)
-    enamel.addColorStop(0, ['', '#9cfaff', '#ffb1d5', '#8affdf'][type])
-    enamel.addColorStop(0.55, ['', '#1488d9', '#dc2371', '#14826f'][type])
-    enamel.addColorStop(1, ['', '#1c246b', '#660749', '#052e39'][type])
-    pen.fillStyle = enamel
-    const rim = pen.createLinearGradient(-8, -31, 8, 31)
-    rim.addColorStop(0, '#ffface')
-    rim.addColorStop(0.32, '#f6ad34')
-    rim.addColorStop(0.7, '#ffe797')
-    rim.addColorStop(1, '#b15e1c')
-    pen.strokeStyle = rim
-    pen.lineWidth = 5
-    pen.shadowColor = '#3a122984'
-    pen.shadowBlur = 9
-    pen.shadowOffsetY = 5
-    pen.fill()
-    pen.shadowBlur = 0
-    pen.shadowOffsetY = 0
-    pen.stroke()
-    pen.shadowColor = '#250632cc'
-    pen.shadowOffsetY = 2
-    pen.shadowBlur = 3
-    pen.fillStyle = '#fffadc'
-    pen.fill(
-      new Path2D(
-        [
-          '',
-          'M-23 0 -9 -14 V-5 H9 V-14 L23 0 9 14 V5 H-9 V14Z',
-          'M0 -23 6 -9 19 -16 11 -3 23 3 9 7 14 20 0 11 -14 20 -9 7 -23 3 -11 -3 -19 -16 -6 -9Z',
-          'M-12 -19H12V-13H10Q10 -5 4 0Q10 5 10 13H12V19H-12V13H-10Q-10 5 -4 0Q-10 -5 -10 -13H-12Z',
-        ][type],
-      ),
-    )
-    pen.restore()
-  }
   function draw(
     s,
     {
@@ -88,6 +49,14 @@ export function table(el, color) {
     const stroke = spellColor(hit, color())
     tiles.prepare(chapter)
     pen.clearRect(0, 0, 1000, 1000)
+    const t = towers[s.tower]
+    if (t.mode === 'cat') {
+      scene.visible = false
+      renderer.render(scene, camera)
+      drawWalk(pen, t, s, { path, hit, remove, drop, previous, shake, recoil, intro })
+      return
+    }
+    scene.visible = true
     const affected = previous ? [] : hit?.cleared || []
     const strong = hit?.count >= 7 || hit?.shape || hit?.charged
     for (let i = 0; i < 25; i++) {
@@ -108,7 +77,7 @@ export function table(el, color) {
       if (selected) size *= i === path.at(-1) ? 1.025 : 0.912
       if (transform) size *= 1 - 0.21 * transform
       if (spawn.includes(i)) size *= 1 + 0.048 * Math.sin(f * Math.PI)
-      p.visible = size > 0.005
+      p.visible = size > 0.005 && !s.boxes?.[i]
       p.position.set(
         x / 1000,
         1 - y / 1000 + (selected ? 0.006 : 0) + lift * (strong ? 0.037 : 0.022),
@@ -126,7 +95,8 @@ export function table(el, color) {
         pen.roundRect(cx - 87, cy - 87, 174, 174, 26)
         pen.fill()
       }
-      if (s.bonuses[i] && size > 0.02) charm(x, y, s.bonuses[i], size)
+      if (s.bonuses[i] && size > 0.02)
+        treasure(pen, s.bonuses[i] + 7, x + 58 * size, y + 56 * size, 81 * size)
       if ((selected || j >= 0) && !remove) {
         const r = selected ? 86 : 91
         pen.beginPath()
@@ -146,30 +116,11 @@ export function table(el, color) {
         pen.stroke()
       }
     }
+    boxes(pen, s, hit, remove, previous)
     if (towers[s.tower].plan) trialMarkers(pen, towers[s.tower], s, hit, remove, drop, previous)
     else drawMarkers(pen, s, hit, remove, drop, previous)
     if (path.length && !remove) cord(pen, path, hit, stroke)
-    if (remove > 0 && hit) {
-      for (const { i, type } of hit.magic) {
-        const [x, y] = points[i]
-        pen.save()
-        pen.globalAlpha = Math.sin(Math.PI * remove)
-        pen.strokeStyle = type === 1 ? '#91edff' : type === 2 ? '#ff92da' : '#75ffbd'
-        pen.shadowColor = pen.strokeStyle
-        pen.shadowBlur = 29
-        pen.lineWidth = 29 * (1 - remove) + 10
-        pen.beginPath()
-        if (type === 1) {
-          pen.moveTo(x - remove * 1370, y)
-          pen.lineTo(x + remove * 1370, y)
-        } else pen.arc(x, y, remove * (type === 2 ? 381 : 117), 0, Math.PI * 2)
-        pen.stroke()
-        pen.lineWidth = 8
-        pen.strokeStyle = 'white'
-        pen.stroke()
-        pen.restore()
-      }
-    }
+    if (remove > 0 && hit) blasts(pen, hit, remove, points)
     renderer.render(scene, camera)
   }
   return draw

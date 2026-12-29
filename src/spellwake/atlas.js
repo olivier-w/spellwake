@@ -113,7 +113,7 @@ export function atlas(home, tap, manor) {
     const action = slots[i] || saved?.turn || saved?.started ? 'Resume' : medals[i] ? 'Replay' : 'Play'
     const moves = saved?.moves ?? t.moves
     $('.passport').innerHTML =
-      `<div class="destination"><b>${i + 1} · ${t.name}</b><span>${moves} ${moves === 1 ? 'move' : 'moves'}${seconds}</span></div>
+      `<div class="destination"><b>${i + 1} · ${t.name}</b><span>${moves} ${t.mode==='cat'?(moves===1?'cat':'cats'):moves === 1 ? 'move' : 'moves'}${seconds}</span></div>
    <div class="itinerary"><button id="gift"><img alt="" src="${image}"><span><small>${label}</small>${name} ›</span></button><button id="depart">${action}</button></div>`
     click('#depart', () => {
       el.close()

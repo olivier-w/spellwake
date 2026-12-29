@@ -2,92 +2,24 @@ import { towers } from './game.js'
 import { modeOf, vertical } from './campaign.js'
 export const marker = { tide: 1, vine: 2, storm: 3, wisp: 4, ice: 5, tiles: 6, beam: 7 }
 import { circle, gradient, surface } from '../landscape.js'
+import { bramble, treasure, scatter } from './effects.js'
 import { itemTexture } from './paint.js'
 
 // The same symbols appear on the board and in the wizard's objective tray.
-export function mark(c, tower, thorn = false) {
-  function shape(d, fill, stroke, width = 4) {
-    const path = new Path2D(d)
-    c.fillStyle = fill
-    c.fill(path)
-    c.strokeStyle = stroke
-    c.lineWidth = width
-    c.lineJoin = 'round'
-    c.stroke(path)
-  }
-  if (tower === 1) {
-    circle(c, 0, 0, 36, '#114567')
-    circle(c, 0, 0, 32, '#fdd884')
-    const g = c.createRadialGradient(-11, -14, 2, 0, 0, 28)
-    g.addColorStop(0, '#fff')
-    g.addColorStop(0.44, '#d3ffff')
-    g.addColorStop(0.8, '#78d3f9')
-    g.addColorStop(1, '#8464cc')
-    circle(c, 0, 0, 28, g)
-    circle(c, -9, -10, 8, 'white')
-    shape('M-12 9 L0 17 12 9 0 26Z', '#0978ac', '#0978ac', 1)
-  }
-  if (tower === 2) {
-    shape(
-      'M-27 31Q-42 -28 34 -33Q41 27 -27 31',
-      gradient(c, -27, 32, '#c4f477', '#379951', '#165338'),
-      '#10371c',
-      5,
-    )
-    shape('M-29 30L17 -16 -21 33Z', '#eff889', '#eefd9e', 2)
-    if (thorn) shape('M-37 -9L-12 -5 6 -34 12 -6 31 -1 10 9 -5 34 -11 7Z', '#c15c32', '#542124', 3)
-  }
-  if (tower === 3) {
-    shape(
-      'M-20 19C-49 17 -48 -14 -25 -14C-19 -41 18 -40 22 -15C46 -18 47 16 25 19Z',
-      gradient(c, -33, 15, '#9478de', '#423985', '#23174b'),
-      '#291842',
-      4,
-    )
-    shape('M-2 -13L16 -13 5 3 16 3 -11 36 -6 13 -19 13Z', '#ffdf4e', '#7a4336', 2)
-  }
-  if (tower === 4) {
-    circle(c, 0, 7, 32, '#563523')
-    shape('M0 1Q-40 -52 -39 -16Q-40 8 0 12Q40 8 39 -16Q40 -52 0 1', '#bcfff0', '#22455d', 5)
-    circle(c, 0, 12, 21, '#ff9021')
-    circle(c, 0, 11, 16, '#fffb90')
-    circle(c, 0, -12, 11, '#392237')
-    circle(c, -3, 6, 7, '#fff')
-  }
-  if (tower === 5) {
-    shape(
-      'M0 -41L34 -13 22 19 0 39 -22 19 -34 -13Z',
-      gradient(c, -38, 36, '#fbffff', '#65e7ff', '#323fb2'),
-      '#16377b',
-      5,
-    )
-    shape(
-      thorn ? 'M0 -35L12 -8 0 25 -12 -8Z' : 'M5 -32L-13 0 4 3 -6 23 17 -6 1 -9Z',
-      thorn ? '#fff' : '#16377b',
-      '#deffff',
-      2,
-    )
-  }
-  if (tower === 6) {
-    shape('M0 -39L39 0 0 39 -39 0Z', '#ffce6f', '#532546', 5)
-    shape('M0 -24Q3 -3 24 0Q3 3 0 24Q-3 3 -24 0Q-3 -3 0 -24', '#d74180', '#962157')
-  }
-  if (tower === 7) {
-    shape(
-      'M0 -40L34 -17 23 26 0 37 -23 26 -34 -17Z',
-      gradient(c, -30, 30, '#ffcc44', '#fff88c', '#f6792c'),
-      '#642341',
-      6,
-    )
-    shape('M-32 -17L0 -37 32 -17Z M-20 23H20L0 33Z', '#d74739', '#642341', 4)
-    circle(c, 0, 3, 12, '#ffffdb')
+function mark(c, id, thorn) {
+  const index = id === marker.vine && !thorn ? 5 : id === marker.tiles ? 6 : id - 1
+  treasure(c, index, 0, 0, id === marker.tide ? 108 : 98)
+  if (id === marker.ice && !thorn) {
+    c.lineWidth = 5
+    c.strokeStyle = '#1a497e'
+    c.stroke(new Path2D('M9 -30L-9 0 3 3 -9 30'))
   }
 }
 export function objectiveIcons() {
   return [1, 2, 3, 4, 5, 6, 7].map((t) => {
     const c = surface(100)
     c.translate(50, 50)
-    mark(c, t)
+    mark(c, t, true)
     return c.canvas.toDataURL()
   })
 }
@@ -121,27 +53,15 @@ export function drawMarkers(c, s, hit, remove, drop, previous) {
     const cut = source.thorns.includes(i) && result && !result.thorns.includes(i)
     const done = next < 0 || (mode === 'tide' && next >= 20)
     const highlight = done || cut || (mode === 'tide' && next > i)
+    if (moving && (next < 0 || cut)) scatter(c, x - 49, y - 44, mode, drop)
     if (moving && next < 0) return
     c.save()
     if (remove && next < 0) c.globalAlpha = 1 - remove
     if (mode === 'vine') {
       c.translate(x, y)
       const thorn = source.thorns.includes(i) && !(moving && cut)
-      const vine = new Path2D('M-80 -59 Q-100 -23 -80 12 T-82 62 Q-55 88 -12 76 T71 74')
-      c.strokeStyle = '#113420'
-      c.lineWidth = 13
-      c.stroke(vine)
-      c.lineWidth = 7
-      c.strokeStyle = highlight && !moving ? '#ffde72' : thorn ? '#975233' : '#489442'
-      c.stroke(vine)
-      if (!thorn) {
-        c.fillStyle = '#92c744'
-        c.fill(new Path2D('M55 74 Q65 42 92 47 Q86 69 55 74 M-80 43 Q-58 44 -58 69 Q-79 61 -80 43'))
-      } else {
-        c.fillStyle = '#743825'
-        c.fill(new Path2D('M-81 15 L-65 10 -82 0 M-2 74 L-11 58 -19 75'))
-      }
-      c.translate(-60, -56)
+      bramble(c, thorn, highlight && !moving, highlight ? remove : 0)
+      c.translate(-57, -51)
     } else {
       const t = 1 - (1 - drop) ** 2
       const wrap = mode === 'storm' && Math.abs(next - i) === 4 ? Math.sign(i - next) : 0
@@ -161,11 +81,51 @@ export function drawMarkers(c, s, hit, remove, drop, previous) {
               : '#72cafe'
         c.stroke()
         if (frozen) {
-          c.fillStyle = '#83eaff40'
+          const glaze = c.createLinearGradient(x - 87, y - 87, x + 87, y + 87)
+          for (const [stop, tint] of [
+            [0, '#eaffffbc'],
+            [0.27, '#86ecff38'],
+            [0.28, '#ffffff90'],
+            [0.36, '#ffffff5e'],
+            [0.37, '#89ecff30'],
+            [0.85, '#1ca0ed40'],
+            [1, '#cefcffbf'],
+          ])
+            glaze.addColorStop(stop, tint)
+          c.fillStyle = glaze
           c.fill()
         }
       }
-      c.translate(x - 59 + dx, y - 56 + dy)
+      if (mode === 'tide' && highlight) {
+        const distance = (next - i) * 40
+        if (!moving) {
+          c.fillStyle = gradient(c, y - 56, y - 56 + distance, '#3ab8ff00', '#24cbff59', '#41ffff88')
+          c.fillRect(x - 78, y - 56, 52, distance)
+          c.fillStyle = '#00899e'
+          c.save()
+          c.translate(x - 52, y - 56 + distance)
+          c.fill(new Path2D('M-24 -10 L0 9 L24 -10 L24 2 L0 24 L-24 2Z'))
+          c.restore()
+        } else {
+          for (let n = 1; n <= 5; n++) {
+            circle(
+              c,
+              x - 52 + 17 * Math.sin(n * 5 + drop * 6),
+              y - 49 + dy - n * 22,
+              (1 - drop) * (14 - n),
+              '#9bedffcf',
+            )
+          }
+          if (done) scatter(c, x - 52, y + distance - 43, 'tide', Math.max(0, drop * 2 - 1))
+        }
+      }
+      c.translate(x - 52 + dx, y - 51 + dy)
+      if (moving && next !== i && !wrap) {
+        const lift = Math.sin(drop * Math.PI)
+        if (mode === 'tide') c.scale(1 - lift * 0.17, 1 + lift * 0.22)
+        if (mode === 'wisp') c.translate(0, -lift * 43)
+        c.rotate(lift * (mode === 'storm' ? 0.18 : -0.16))
+      }
       if (moving && wrap) {
         c.save()
         c.translate(-1000 * wrap, 0)
@@ -179,7 +139,7 @@ export function drawMarkers(c, s, hit, remove, drop, previous) {
       circle(c, 0, 0, 46, '#ffbc38')
     }
     if (moving && done) c.globalAlpha = 1 - drop ** 3
-    const size = highlight && !moving ? 1.07 : 0.94
+    const size = highlight && !moving ? 1.12 : 0.93
     c.scale(size, size)
     mark(c, marker[mode], (moving ? s : source).thorns.includes(i))
     c.restore()

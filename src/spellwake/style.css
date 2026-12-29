@@ -343,7 +343,7 @@ h1 {
   font-weight: 850;
   letter-spacing: -0.02em;
 }
-#bar {
+#bar, .attempt-bar {
   position: relative;
   height: max(13px, 0.83em);
   border-radius: 99px;
@@ -358,7 +358,7 @@ h1 {
     inset 0 2px 4px #120423;
   overflow: hidden;
 }
-#bar i {
+#bar i, .attempt-bar i {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
@@ -367,13 +367,13 @@ h1 {
 #forecast {
   background: linear-gradient(#edeaff, #be98ff 37%, #9850d8 64%, #5223a1);
 }
-#fill {
+#fill, .attempt-bar i {
   background: linear-gradient(#fffac2, #ffe767 35%, #ffa009 60%, #f7750b 80%, #ffd36b);
   box-shadow:
     inset -2px 0 2px #ffefa9,
     0 0 7px #ffa415;
 }
-#bar:after {
+#bar:after, .attempt-bar:after {
   content: '';
   position: absolute;
   inset: 8% 1.1% 52%;
@@ -664,7 +664,7 @@ h2 {
   text-align: left;
   gap: 9px;
 }
-.legend .emblem {
+.legend img, .legend .emblem {
   width: 30px;
 }
 .legend {
@@ -747,6 +747,23 @@ body:not([data-tower='Ember']) {
   opacity: 1;
   filter: none;
   border-radius: 24%;
+}
+#tokens.cat:not([hidden]) {
+  justify-content: flex-start;
+  gap: .46em;
+}
+#tokens.cat img {
+  width: 1.63em;
+  height: 1.63em;
+}
+#tokens.cat .now {
+  opacity: 1;
+  filter: drop-shadow(0 0 4px #ffdc88);
+}
+#tokens.cat .won {
+  background: #4ad59b6b;
+  border: 1px solid #79ffe1;
+  border-radius: 50%;
 }
 #tokens.spell .won {
   opacity: 0.32;
@@ -2469,6 +2486,34 @@ header::before {
 .winnings + .actions .emblem {
   width: 1.84em;
 }
+.moonlit {
+  background: radial-gradient(ellipse closest-side, #878af268, transparent);
+}
+.moonlit canvas {
+  mask-image: none;
+}
+.winnings.attempt {
+  width: min(94%, 342px);
+}
+.attempt h2 {
+  text-align: left;
+  font-size: clamp(17px, 5.4vw, 24px);
+  text-shadow: 0 2px #592452, 0 4px #180a2f;
+}
+.attempt b {
+  color: #ffdc86;
+  white-space: nowrap;
+  font-size: clamp(15px, 4.7vw, 19px);
+}
+.attempt + .actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.attempt + .actions button:nth-child(2):nth-last-child(2) {
+  grid-column: 1 / -1;
+}
+.attempt + .actions button:first-child .emblem {
+  width: 1.42em;
+}
 @media (max-width: 370px) {
   .winnings + .actions button {
     padding-inline: 6px;
@@ -2512,8 +2557,12 @@ header::before {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #stage dialog[open]:has(.celebrate) {
+  #stage dialog[open]:has(.celebrate, .settle) {
     animation: appear 0.3s ease-out both;
+  }
+  .settle + .attempt .attempt-bar i {
+    transform-origin: left;
+    animation: recount 0.63s cubic-bezier(.21,.77,.22,1) .15s both;
   }
   .celebrate + .winnings {
     animation: enter 0.35s cubic-bezier(0.23, 1, 0.32, 1) 0.33s both;
@@ -2521,6 +2570,9 @@ header::before {
   .celebrate + .winnings .bonus {
     animation: enter 0.35s cubic-bezier(0.23, 1, 0.32, 1) 0.44s both;
   }
+}
+@keyframes recount {
+  from { transform: scaleX(0); }
 }
 @keyframes appear {
   from {
