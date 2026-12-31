@@ -1,4 +1,11 @@
-import { CatmullRomCurve3, Vector3, TubeGeometry, MeshPhongMaterial, Mesh, DoubleSide } from 'three'
+import {
+  CatmullRomCurve3,
+  Vector3,
+  TubeGeometry,
+  MeshLambertMaterial,
+  Mesh,
+  DoubleSide,
+} from 'three'
 import {
   ball,
   group,
@@ -14,8 +21,8 @@ import {
   clearModel,
 } from './craft.js'
 
-const midnight = '#211433',
-  ice = '#8fefed',
+const midnight = '#212e42',
+  ice = '#9fded9',
   pearl = '#fff0cf',
   sides = [-1, 1]
 
@@ -42,31 +49,22 @@ function curl(parent, color, points, depth = 1) {
     }
   }
   geo.computeVertexNormals()
-  const body = new Mesh(
-    geo,
-    new MeshPhongMaterial({ color, specular: 0x372642, shininess: 25, side: DoubleSide }),
-  )
+  const body = new Mesh(geo, new MeshLambertMaterial({ color, side: DoubleSide }))
   parent.add(body)
   return body
 }
-function crest(parent, x, y, z, r, color) {
-  jewel(parent, gold, x, y, z, r * 0.84, r, r * 0.48)
-  jewel(parent, color, x, y, z + r * 0.121, r * 0.57, r * 0.76, r * 0.46)
-  light(parent, cream, x - r * 0.078, y + r * 0.116, z + r * 0.33, r * 0.1)
+function crest(parent, x, y, z, r) {
+  jewel(parent, gold, x, y, z, r * 0.68, r * 0.88, r * 0.42)
 }
-function eyes(head, x, y, z, size, color, parts) {
+function eyes(head, x, y, z, size, parts) {
   const blink = group(head, 0, y, z)
   parts.eyes.push(blink)
   for (const d of sides) {
     const p = group(blink, d * x)
     p.scale.setScalar(size)
     p.rotation.y = d * 0.25
-    ball(p, midnight, 0, 0, 0, 1.13, 1.23, 0.39)
-    ball(p, gold, 0, -0.025, 0.05, 1, 1.13, 0.44)
-    ball(p, color, 0, -0.02, 0.13, 0.93, 1.04, 0.39)
-    ball(p, '#110c24', 0, 0.05, 0.225, 0.68, 0.86, 0.31)
-    light(p, '#fffefa', -0.12, 0.23, 0.37, 0.217)
-    light(p, cream, 0.149, -0.13, 0.373, 0.088)
+    ball(p, midnight, 0, 0, 0.08, 0.98, 1.18, 0.54)
+    light(p, '#fffefa', -0.1, 0.18, 0.312, 0.22)
   }
 }
 function feet(body, color, x, y, z) {
@@ -76,12 +74,11 @@ function feet(body, color, x, y, z) {
       ball(body, cream, d * x + 0.14 * k, y - 0.12, z + 0.28, 0.124, 0.215, 0.162, -0.5)
   }
 }
-function wings(parent, parts, kind, base, edge, tip) {
+function wings(parent, parts, base, edge) {
   for (const d of sides) {
     const wing = group(parent, d * 0.53, -0.24, -0.32)
     wing.scale.x = d
     parts.wings.push(wing)
-    const dragon = kind === 'frost'
     for (let j = 0; j < 7; j++) {
       const x = 2.26 - j * 0.179,
         y = 1.49 - 0.361 * j
@@ -97,12 +94,6 @@ function wings(parent, parts, kind, base, edge, tip) {
         ],
         0.56,
       )
-      if (dragon || j % 2 === 0)
-        curl(wing, dragon ? ice : tip, [
-          [0.29, 0, 0.17, 0.033],
-          [x * 0.69, y * 0.56, 0.156, 0.052],
-          [x, y, 0.14, 0.003],
-        ])
     }
     for (let j = 0; j < 4; j++) {
       const x = 1.34 - 0.176 * j,
@@ -120,23 +111,16 @@ function wings(parent, parts, kind, base, edge, tip) {
         0,
         0.67 - j * 0.292,
       )
-      jewel(wing, tip, x * 0.87, y * 0.85, 0.374, 0.137, 0.187, 0.064, 0, 0, -0.64)
     }
-    curl(wing, gold, [
-      [0.1, 0, 0.29, 0.08],
-      [0.75, 0.56, 0.34, 0.068],
-      [1.36, 0.93, 0.27, 0.024],
-    ])
-    crest(wing, 1.21, 0.85, 0.314, 0.28, tip)
   }
 }
 function dragon(parent, parts, storm) {
-  const base = storm ? '#7136be' : '#198cbe',
-    edge = storm ? '#cc81ff' : ice,
-    gem = storm ? '#ffa640' : '#59e4ff'
+  const base = storm ? '#7459af' : '#3786a7',
+    edge = storm ? '#bd99d8' : ice
   ball(parent, base, 0, -0.5, -0.11, 1.8, 1.66, 1.39)
-  for (let i = 0; i < 4; i++) ball(parent, edge, 0, -0.5 - 0.193 * i, 0.56, 1.17 - 0.134 * i, 0.37, 0.42)
-  if (!storm) wings(parent, parts, 'frost', base, '#2568ab', ice)
+  for (let i = 0; i < 4; i++)
+    ball(parent, edge, 0, -0.5 - 0.193 * i, 0.56, 1.17 - 0.134 * i, 0.37, 0.42)
+  if (!storm) wings(parent, parts, base, '#346389')
   feet(parent, base, 0.717, -0.916, 0.534)
   for (const k of storm ? [-1, 1, 0] : [0]) {
     if (k)
@@ -175,7 +159,7 @@ function dragon(parent, parts, storm) {
       for (let j = 0; j < 3; j++)
         ball(head, edge, d * (0.827 - 0.076 * j), -0.155 - 0.075 * j, 0.44 + j * 0.094, 0.064)
     }
-    eyes(head, 0.476, 0.053, 0.61, 0.47, gem, parts)
+    eyes(head, 0.476, 0.053, 0.61, 0.47, parts)
     ball(head, midnight, 0, -0.495, 0.72, 1.15, 0.46, 0.78)
     const jaw = group(head, 0, -0.58, 0.73)
     parts.jaws.push(jaw)
@@ -185,15 +169,15 @@ function dragon(parent, parts, storm) {
       ball(head, midnight, d * 0.233, -0.224, 1.197, 0.107, 0.085, 0.036)
       cone(head, pearl, d * 0.394, -0.55, 1.057, 0.142, 0.25, 0.14, pi)
     }
-    crest(head, 0, 0.518, 0.623, 0.491, gem)
+    crest(head, 0, 0.518, 0.623, 0.491)
     for (let j = -1; j <= 1; j++)
       jewel(head, edge, j * 0.246, 0.84, 0, 0.28, j ? 0.526 : 0.87, 0.334, 0, 0, -j * 0.49)
   }
 }
 function phoenix(parent, parts) {
-  const scarlet = '#e32639',
-    amber = '#ff8538',
-    yellow = '#ffe359'
+  const scarlet = '#da5140',
+    amber = '#fb9754',
+    yellow = '#ffd06d'
   for (const d of sides) {
     const wing = group(parent, d * 0.34, -0.296, -0.38)
     wing.scale.x = d
@@ -230,7 +214,6 @@ function phoenix(parent, parts) {
         ],
         0.57,
       )
-    glow(wing, 1.386, 0.251, 0.521, 2.37, '#f86218', 0.56)
   }
   ball(parent, scarlet, 0, -0.492, -0.15, 1.296, 1.72, 1)
   for (let j = 0; j < 3; j++)
@@ -244,7 +227,7 @@ function phoenix(parent, parts) {
       0.861 - j * 0.081,
       0.391,
     )
-  crest(parent, 0, -0.59, 0.636, 0.643, '#de163e')
+  crest(parent, 0, -0.59, 0.636, 0.643)
   const head = group(parent, 0, 0.237, 0.19)
   parts.heads.push(head)
   ball(head, scarlet, 0, 0, 0, 1.76, 1.384, 1.44)
@@ -266,7 +249,7 @@ function phoenix(parent, parts) {
       [d * 1.05, 0.694, 0.385, 0.006],
     ])
   }
-  eyes(head, 0.412, -0.062, 0.618, 0.426, yellow, parts)
+  eyes(head, 0.412, -0.062, 0.618, 0.426, parts)
   curl(head, gold, [
     [0, -0.212, 0.676, 0.239],
     [0, -0.343, 0.954, 0.144],
@@ -279,13 +262,13 @@ function phoenix(parent, parts) {
       [i * 0.384 + 0.16, 1.34 - Math.abs(i) * 0.176, 0.012, 0.006],
     ])
   }
-  crest(head, 0, 0.417, 0.587, 0.53, '#fe4421')
+  crest(head, 0, 0.417, 0.587, 0.53)
 }
 function owl(parent, parts) {
   const base = '#176582',
-    edge = '#46c5bb',
-    tip = '#c0ffe1'
-  wings(parent, parts, 'wind', base, edge, tip)
+    edge = '#66b6a5',
+    tip = '#b2e4c9'
+  wings(parent, parts, base, edge)
   ball(parent, base, 0, -0.531, -0.099, 1.81, 1.81, 1.39)
   for (let j = 0; j < 3; j++)
     for (let k = -1; k <= 1; k++) {
@@ -322,9 +305,9 @@ function owl(parent, parts) {
     ball(head, pearl, d * 0.439, -0.042, 0.547, 1.082, 1.158, 0.506)
     ball(head, base, d * 0.558, 0.397, 0.806, 1.079, 0.226, 0.202, 0, d * 0.11, d * 0.448)
   }
-  eyes(head, 0.47, -0.019, 0.768, 0.691, '#5dffee', parts)
+  eyes(head, 0.47, -0.019, 0.768, 0.691, parts)
   cone(head, gold, 0, -0.308, 0.964, 0.44, 0.629, 0.481, pi - 0.33)
-  crest(head, 0, 0.49, 0.763, 0.423, tip)
+  crest(head, 0, 0.49, 0.763, 0.423)
   for (let i = -2; i <= 2; i++)
     curl(
       head,
@@ -364,7 +347,7 @@ function ram(parent, parts) {
         )
     }
     curl(horn, '#80352e', points)
-    crest(horn, 0.77, 0.04, 0.63, 0.492, '#f67328')
+    crest(horn, 0.77, 0.04, 0.63, 0.492)
     ball(parent, wool, d * 0.9, -0.795, 0.154, 0.932, 0.896, 0.956)
     jewel(parent, face, d * 0.799, -1.084, 0.482, 0.946, 0.779, 0.631)
   }
@@ -373,18 +356,18 @@ function ram(parent, parts) {
   ball(head, face, 0, 0, 0, 1.984, 2.157, 1.616)
   for (let j = -2; j <= 2; j++)
     ball(head, wool, j * 0.365, 0.91 - 0.077 * j * j, 0.287, 0.775, 0.769, 0.796)
-  eyes(head, 0.519, 0.018, 0.747, 0.435, '#ff983c', parts)
+  eyes(head, 0.519, 0.018, 0.747, 0.435, parts)
   ball(head, '#a26b5c', 0, -0.517, 0.787, 1.086, 0.73, 0.722)
   for (const d of sides) {
     ball(head, midnight, d * 0.196, -0.468, 1.127, 0.116, 0.164, 0.058, 0, 0, -d * 0.54)
     ball(head, wool, d * 0.545, 0.299, 0.813, 1.055, 0.246, 0.209, 0, d * 0.391, d * 0.377)
   }
   hoop(head, gold, 0, -0.761, 1.169, 0.483)
-  crest(head, 0, 0.735, 0.784, 0.751, '#df3f24')
+  crest(head, 0, 0.735, 0.784, 0.751)
 }
 function kraken(parent, parts) {
-  const body = '#702da9',
-    lip = '#e773c2'
+  const body = '#6f55a2',
+    lip = '#e9979b'
   for (const d of sides)
     for (let k = 0; k < 3; k++) {
       const arm = group(parent, d * 0.467, -0.605, -0.157 + k * 0.253)
@@ -392,7 +375,7 @@ function kraken(parent, parts) {
       parts.arms.push(arm)
       const x = 1.976 - k * 0.42,
         y = 1.391 - k * 0.82
-      curl(arm, k % 2 ? '#9639bb' : body, [
+      curl(arm, k % 2 ? '#8862ac' : body, [
         [0, 0, 0, 0.425],
         [x * 0.64, y * 0.4 - 0.377, 0, 0.301],
         [x + 0.208, y - 0.343, 0.038, 0.213],
@@ -412,13 +395,13 @@ function kraken(parent, parts) {
     for (let j = 0; j < 3; j++)
       light(head, ice, d * (0.933 - j * 0.041), 0.257 + j * 0.151, 0.516, 0.082 - j * 0.014)
   }
-  eyes(head, 0.514, -0.22, 0.831, 0.609, '#39ffd3', parts)
+  eyes(head, 0.514, -0.22, 0.831, 0.609, parts)
   hoop(head, lip, 0, -0.657, 0.846, 0.389, 0.364, 1.52)
   ball(head, midnight, 0, -0.646, 0.836, 0.344, 0.326, 0.141)
   hoop(head, gold, 0, 0.898, 0, 1.655, 1.405, 1.44, pi / 2)
   for (let j = -2; j <= 2; j++)
     jewel(head, gold, j * 0.336, 1.048, 0.699 - 0.055 * j * j, 0.385, 0.58, 0.254, 0, 0, -0.236 * j)
-  crest(head, 0, 0.823, 0.769, 0.516, ice)
+  crest(head, 0, 0.823, 0.769, 0.516)
 }
 
 export function creature(scene, boss) {
@@ -440,7 +423,6 @@ export function creature(scene, boss) {
     default:
       dragon(root, parts, boss.id === 'storm')
   }
-  const aura = glow(scene, 0, 0, -2, 5.8, boss.color, 0.63)
   const flare = glow(scene, 0, 0, 2, 5, '#fffac4', 0)
   const crown = group(scene, 0, 0, -1.48)
   for (let i = 0; i < 40; i++) {
@@ -494,9 +476,12 @@ export function creature(scene, boss) {
       })
       parts.eyes.forEach(
         (eyes, k) =>
-          (eyes.scale.y = 1 - 0.935 * Math.max(0, 1 - Math.abs(((t + k * 0.31) % 3.84) - 3.16) / 0.114)),
+          (eyes.scale.y =
+            1 - 0.935 * Math.max(0, 1 - Math.abs(((t + k * 0.31) % 3.84) - 3.16) / 0.114)),
       )
-      parts.jaws.forEach((jaw) => (jaw.position.y = -0.58 - 0.034 * Math.sin(t * 2) - attack * 0.239))
+      parts.jaws.forEach(
+        (jaw) => (jaw.position.y = -0.58 - 0.034 * Math.sin(t * 2) - attack * 0.239),
+      )
       parts.wings.forEach((wing, k) => {
         wing.rotation.z = (k ? 1 : -1) * (0.164 * Math.sin(t * 3.05 * speed) + 0.17 * attack)
         wing.rotation.y = (k ? 1 : -1) * 0.301 * Math.sin(t * 3.05 * speed + 0.7)
@@ -506,7 +491,6 @@ export function creature(scene, boss) {
           (arm.rotation.z = 0.147 * Math.sin(t * 2 + k * 1.66) + attack * 0.33 * (k < 3 ? -1 : 1)),
       )
       flare.material.opacity = Math.max(hurt * 0.74, attack * 0.29, Math.sin(vanish * pi) * 0.94)
-      aura.material.opacity = (0.63 + 0.21 * Math.sin(t * 2.4) + 0.15 * charge) * (1 - vanish)
     },
     dispose() {
       scene.traverse((m) => {

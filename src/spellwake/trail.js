@@ -1,5 +1,5 @@
 import { shapes, closed } from './weaving.js'
-import { haze } from '../landscape.js'
+import { circle } from '../landscape.js'
 import { knot, nova, star } from './nova.js'
 const tau = 2 * Math.PI
 const colors = [
@@ -32,105 +32,46 @@ export function spellColor(hit, tint) {
   return shapes[hit?.shape]?.color ?? (hit?.count >= 7 || hit?.charged ? '#32ebe0' : tint)
 }
 
-function gem(c, x, y, r, hue) {
-  const rim = c.createLinearGradient(x - r * 0.36, y - r, x + r * 0.36, y + r)
-  for (const [stop, shade] of [
-    [0, '#ffface'],
-    [0.27, '#ffc655'],
-    [0.57, '#a5431b'],
-    [0.83, '#ffe586'],
-    [1, '#813215'],
-  ])
-    rim.addColorStop(stop, shade)
-  c.fillStyle = rim
-  c.beginPath()
-  c.arc(x, y, r, 0, tau)
-  c.fill()
-  const core = c.createRadialGradient(x - r * 0.26, y - r * 0.38, 0, x, y, r * 0.78)
-  core.addColorStop(0, '#ffffff')
-  core.addColorStop(0.31, '#fffad8')
-  core.addColorStop(0.66, hue)
-  core.addColorStop(1, '#492957')
-  c.fillStyle = core
-  c.beginPath()
-  c.arc(x, y, r * 0.78, 0, tau)
-  c.fill()
-}
-// Paint the raised cord only when the path changes. The moving highlights run separately.
+// A dark edge keeps the player's chosen ink visible on every symbol.
 export function cord(c, path, hit, tint) {
   const hue = spellColor(hit, tint)
-  const thick = hit?.count >= 7 || hit?.charged
-  const width = thick ? 32 : hit?.count >= 5 ? 29 : 25
+  const width = hit?.count >= 7 || hit?.charged ? 19 : 15
   const points = path.map(knot)
+  const loop = closed(path)
+  const edge = '#23394a'
   c.save()
   c.lineJoin = c.lineCap = 'round'
   c.beginPath()
-  for (const [x, y] of points) c.lineTo(x, y + 6)
-  c.lineWidth = width + 5
-  c.strokeStyle = '#2d062a77'
+  for (const [x, y] of points) c.lineTo(x, y)
+  c.strokeStyle = edge
+  c.lineWidth = width + 8
   c.stroke()
-  for (let i = 1; i < points.length; i++) {
-    const [x, y] = points[i - 1],
-      [a, b] = points[i]
-    const angle = Math.atan2(b - y, a - x)
-    const f = Math.cos(angle) + 0.48 * Math.sin(angle) < 0 ? -1 : 1
-    c.save()
-    c.translate(x, y)
-    c.rotate(angle)
-    const shade = c.createLinearGradient(0, -width * 0.5 * f, 0, width * 0.5 * f)
-    for (const [stop, color] of [
-      [0, '#682c53'],
-      [0.09, '#ffdb68'],
-      [0.17, '#fff7bd'],
-      [0.23, hue],
-      [0.38, '#fff'],
-      [0.54, '#fff9d3'],
-      [0.68, hue],
-      [0.87, hue],
-      [1, '#4b2059'],
-    ])
-      shade.addColorStop(stop, color)
-    c.fillStyle = shade
-    c.fillRect(0, -width / 2, Math.hypot(b - y, a - x), width)
-    c.restore()
-  }
-  if (closed(path)) points.pop()
+  c.strokeStyle = hue
+  c.lineWidth = width
+  c.stroke()
+  if (loop) points.pop()
   for (const [i, [x, y]] of points.entries()) {
-    const head = i === points.length - 1 && !closed(path)
-    gem(c, x, y, width * (head ? 1.08 : 0.81), hue)
-    if (head) star(c, x - 5, y - 5, width * 0.53, 0.22, 'white')
+    const head = i === points.length - 1 && !loop
+    const radius = head ? 24 : 15
+    circle(c, x, y, radius, edge)
+    circle(c, x, y, radius - 4, head ? hue : '#fffef8')
+    if (head) star(c, x, y, 13, 0, edge)
   }
   c.restore()
 }
-function flow(c, points, seconds, hue, high) {
+function flow(c, points, seconds, high) {
   for (let i = 1; i < points.length; i++) {
     const [x, y] = points[i - 1],
       [b, d] = points[i]
-    const length = Math.hypot(b - x, d - y)
-    c.save()
-    c.translate(x, y)
-    c.rotate(Math.atan2(d - y, b - x))
-    const progress = (seconds * (high ? 2.15 : 1.57) + i * 0.31) % 1
-    const a = progress * length
-    const intensity = Math.sin(progress * Math.PI)
-    haze(c, a, 0, high ? 53 : 37, hue + '9c')
-    star(c, a, 0, (high ? 26 : 19) * intensity, 0.15, 'white')
-    if (high) {
-      // Project a helix around the cord, fading its far side.
-      for (const side of [-1, 1]) {
-        const phase = seconds * 5.4 + i * Math.PI
-        c.beginPath()
-        for (let j = 0; j <= 20; j++) {
-          const f = j / 20
-          c.lineTo(f * length, side * Math.sin(f * Math.PI + phase) * Math.sin(f * Math.PI) * 34)
-        }
-        c.globalAlpha = 0.7 + side * 0.28 * Math.sin(phase)
-        c.lineWidth = 5
-        c.strokeStyle = side === 1 ? '#ffb420' : '#fffddc'
-        c.stroke()
-      }
-    }
-    c.restore()
+    const f = (seconds * (high ? 1.6 : 1.15) + i * 0.31) % 1
+    star(
+      c,
+      x + (b - x) * f,
+      y + (d - y) * f,
+      (high ? 17 : 11) * Math.sin(f * Math.PI),
+      0,
+      '#fffef8',
+    )
   }
 }
 export function trail(board, reduced, color) {
@@ -182,10 +123,10 @@ export function trail(board, reduced, color) {
       }
       nova(c, hit, points, hue, t)
     } else {
-      flow(c, points, seconds, hue, high)
+      flow(c, points, seconds, high)
       const [x, y] = points.at(-1)
       const radius = high ? 62 : hit?.count >= 5 ? 49 : 36
-      const count = high ? 6 : 3
+      const count = high ? 4 : 2
       for (let i = 0; i < count; i++) {
         const a = seconds * 4.3 + (i * tau) / count
         const z = Math.cos(a)
@@ -198,7 +139,6 @@ export function trail(board, reduced, color) {
           i % 2 ? hue : '#ffef96',
         )
       }
-      if (high || hit?.shape) haze(c, x, y, 81, hue + '79')
       knots = knots.filter((k) => time - k.at < 320)
       for (const k of knots) {
         const u = Math.max(0, (time - k.at) / 320)

@@ -26,46 +26,27 @@ const imageURL = async (path) => {
   const file = Bun.file(path)
   return `data:${file.type};base64,${Buffer.from(await file.bytes()).toString('base64')}`
 }
-const controls = await imageURL('src/spellwake/controls.webp')
 const localIcon = `<link rel="icon" href="${await imageURL('docs/wizard-192.png')}">`
-const sheets = await Promise.all(
-  [1, 2, 3, 4].map(async (i) => {
-    const src = await imageURL(`src/spellwake/relics-${i}.webp`)
-    return `<img alt="" src="${src}">`
-  }),
-)
-const lands = await Promise.all(
-  [1, 2, 3, 4, 5].map(async (i) => {
-    const src = await imageURL(`src/spellwake/lands-${i}.webp`)
-    return `<img alt="" src="${src}">`
-  }),
-)
-const waypoints = await imageURL('src/spellwake/waypoints.webp')
 const html = `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#101131">
+<meta name="theme-color" content="#f8f5eb">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Spellwake</title>
 ${localIcon}
 <style>
 @font-face{font-family:Fraunces;src:url(data:font/woff2;base64,${fraunces});font-weight:100 900}
 @font-face{font-family:DM;src:url(data:font/woff2;base64,${sans});font-weight:100 900}
 ${await read('src/spellwake/style.css')}
-body { --tray:url('${await imageURL('src/spellwake/tray.webp')}') }
-#mage { background-image: url('${await imageURL('src/spellwake/wizard.webp')}') }
+${await read('src/spellwake/estate.css')}
+${await read('src/spellwake/atlas.css')}
 </style>
 <body>
-<div hidden id="art"><img id="controls" alt="" src="${controls}"></div>
 <script id="foley" type="application/octet-stream">${Buffer.from(await Bun.file('src/spellwake/foley.wav').bytes()).toString('base64')}</script>
-<div hidden id="relics">${sheets.join('')}</div>
-<div hidden id="lands">${lands.join('')}<img id="waypoints" alt="" src="${waypoints}"></div>
-<div hidden id="decor"><img id="charms" alt="" src="${await imageURL('src/spellwake/charms.webp')}"><img id="materials" alt="" src="${await imageURL('src/spellwake/materials.webp')}"><img id="keepsakes" alt="" src="${await imageURL('src/spellwake/keepsakes.webp')}"><img id="valley" alt="" src="${await imageURL('src/spellwake/valley.webp')}"></div>
 <canvas id="world" aria-hidden="true"></canvas>
-<canvas id="breeze" aria-hidden="true"></canvas>
 <main id="stage"></main>
 <script>${code.replaceAll(/<\/script/gi, '<\\/script')}</script>
 <!--${licenses.join('\n').replaceAll('--', '- -')}-->

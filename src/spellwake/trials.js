@@ -1,6 +1,6 @@
 import { weakSpot } from './adventures.js'
 import { icon } from './interior.js'
-import { circle, gradient } from '../landscape.js'
+import { circle } from '../landscape.js'
 import { shapes } from './weaving.js'
 
 function rune(name, cls = '') {
@@ -101,24 +101,14 @@ function mark(c, d, fill, edge = '#332040', width = 4) {
   c.stroke(p)
 }
 function badge(c, x, y, color, r = 36) {
-  circle(c, x, y, r + 6, '#35153b')
-  circle(c, x, y, r + 2, '#ffe58d')
+  circle(c, x, y, r + 5, '#fffef9')
   circle(c, x, y, r, color)
 }
 function target(c, hit) {
-  const lit = hit?.objective.battle.direct
-  c.shadowColor = '#371028'
-  c.shadowBlur = 14
-  circle(c, 0, 0, 51, '#5c2316')
-  c.shadowBlur = 0
-  circle(c, 0, 0, 46, gradient(c, -42, 42, '#ffffb8', '#ffad26', '#e77600'))
-  circle(c, 0, 0, 36, lit ? '#c6ffeb' : '#70163b')
-  circle(c, 0, 0, 28, lit ? '#079c90' : '#ff4c48')
-  circle(c, 0, 0, 16, '#fff3be')
-  for (let j = 0; j < 4; j++) {
-    c.rotate(Math.PI / 2)
-    mark(c, 'M-10 -54L0 -26L10 -54Z', '#fff398', '#9c481f', 2)
-  }
+  const ink = hit?.objective.battle.direct ? '#137668' : '#ca3c4a'
+  badge(c, 0, 0, ink, 45)
+  circle(c, 0, 0, 31, '#fffef9')
+  circle(c, 0, 0, 17, ink)
 }
 function marker(c, t, s, i, k, hit) {
   if (t.mode === 'guardian') return target(c, hit)
@@ -160,10 +150,7 @@ export function trialMarkers(c, t, s, hit, remove, drop, previous) {
     c.beginPath()
     c.roundRect(x - 88, y - 88, 176, 176, 30)
     c.lineWidth = 10
-    c.strokeStyle = result?.objective.battle.direct ? '#28ffc3' : '#e23e48'
-    c.stroke()
-    c.lineWidth = 4
-    c.strokeStyle = '#ffed76'
+    c.strokeStyle = result?.objective.battle.direct ? '#209b7c' : '#e23e48'
     c.stroke()
   }
   if (t.mode === 'route') {
@@ -181,11 +168,11 @@ export function trialMarkers(c, t, s, hit, remove, drop, previous) {
       const [x, y] = coords(i)
       c.lineTo(x - 56, y - 56)
     }
-    c.strokeStyle = '#36214bb3'
+    c.strokeStyle = '#284756'
     c.lineWidth = 17
     c.stroke()
     c.setLineDash([7, 23])
-    c.strokeStyle = '#ffde84'
+    c.strokeStyle = '#fffef9'
     c.lineWidth = 8
     c.stroke()
     c.setLineDash([])
@@ -195,7 +182,7 @@ export function trialMarkers(c, t, s, hit, remove, drop, previous) {
         c,
         x - 56,
         y - 56,
-        k + start < end ? '#fffabe' : k === next.length - 1 ? '#ff5e67' : '#7452ae',
+        k + start < end ? '#fffabe' : k === next.length - 1 ? '#ff5e67' : '#7858b1',
         k === next.length - 1 ? 21 : 11,
       )
     }
@@ -203,7 +190,7 @@ export function trialMarkers(c, t, s, hit, remove, drop, previous) {
     const [x, y] = coords(t.plan[Math.floor(step)])
     const [u, v] = coords(t.plan[Math.ceil(step)])
     c.translate(x + (u - x) * (step % 1) - 51, y + (v - y) * (step % 1) - 53)
-    badge(c, 0, 0, '#4f2660', 39)
+    badge(c, 0, 0, '#213b4d', 39)
     mark(c, 'M-14 27V-28L25 -15 -10 2V27Z', '#ffde52', '#fff5aa', 4)
   } else if (['guardian', 'aim', 'vault'].includes(t.mode)) {
     if (t.mode === 'aim' && result && !previous) {

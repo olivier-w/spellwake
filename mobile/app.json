@@ -4,7 +4,7 @@
     "slug": "spellwake",
     "platforms": ["ios"],
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#101131"
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#f8f5eb"
   }
 }

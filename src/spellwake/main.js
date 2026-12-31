@@ -13,7 +13,8 @@ import { arena } from './arena.js'
 import { icon } from './interior.js'
 import { extend } from './game.js'
 import { towers, begin, charms, cast, preview, status, hint, progress } from './game.js'
-import { palette, sheets } from './paint.js'
+import { emblem, wizard } from './insignia.js'
+import { palette } from './paint.js'
 import { sky } from './sky.js'
 import { table } from './table.js'
 import { soundKit } from './sound.js'
@@ -47,36 +48,6 @@ window.addEventListener('pageshow', fitDisplay)
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) fitDisplay()
 })
-const art = {
-  book: 0,
-  sound: 1,
-  mute: 2,
-  undo: 3,
-  hint: 4,
-  home: 5,
-  time: 6,
-  map: 7,
-  star: 8,
-  spark: 9,
-  gale: 10,
-  nova: 11,
-  compass: 12,
-  chest: 13,
-  gem: 14,
-  medal: 15,
-}
-function emblem(name) {
-  const i = art[name]
-  return (
-    '<i class="emblem icon-' +
-    name +
-    '" aria-hidden="true" style="--col:' +
-    (i % 4) +
-    ';--row:' +
-    Math.floor(i / 4) +
-    '"></i>'
-  )
-}
 const button = (id, label) =>
   `<button class="round" id="${id}" title="${label}" aria-label="${label}">${emblem(id)}</button>`
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -107,10 +78,10 @@ const root = $('#stage')
 root.innerHTML = `<section>
 <header>${button('book', 'Spellbook and rules')}
 <div id="beast" aria-hidden="true"></div>
-<div class="brand"><h1>Spellwake</h1><button id="chapter" aria-label="Tower map"></button></div>
+<div class="brand"><h1>Spellwake</h1><button id="chapter" aria-label="Tower map">${emblem('map')}<span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6 8 10 12 6"/></svg></button></div>
 ${button('sound', 'Sound')}</header>
 <button id="mission" aria-label="Tower map and objectives">
-<span id="mage" aria-hidden="true" data-mood="idle"></span>
+<span id="mage" aria-hidden="true" data-mood="idle">${wizard}</span>
 <div class="stats"><div class="title"><b id="goal"></b><span>${emblem('spark')}<span id="score"></span></span></div>
 <div id="bar"><i id="forecast"></i><i id="fill"></i></div><div id="tokens"></div></div>
 </button>
@@ -176,7 +147,7 @@ function showHome() {
     $('#home').prepend(cat)
   }
 }
-let stopSky, resizeFrame
+let resizeFrame
 let drag,
   crateTip,
   locked = true,
@@ -186,17 +157,9 @@ let drag,
 function scene() {
   return state.tower * 2 + Number(status(state) === 'win')
 }
-const themes = ['#101131', '#06284e', '#072f2e', '#171b38', '#702d58']
 function paint() {
   lastSky = scene()
-  const theme =
-    state.tower < 5
-      ? state.tower
-      : [2, 3, 1, 4, 0, 2, 0, 2, 4, 4, 2, 1, 1, 2, 3, 3, 0, 4, 0][Math.floor(state.tower / 5) - 1]
-  document.body.dataset.tower = towers[theme].name
-  $('meta[name=theme-color]').content = themes[theme]
-  stopSky?.()
-  stopSky = sky($('#world'), state.tower, status(state) === 'win', $('#breeze'))
+  sky($('#world'), state.tower)
 }
 window.addEventListener('resize', () => {
   fitDisplay()
@@ -473,8 +436,7 @@ function render() {
     win = status(state) === 'win'
   const value = progress(state)
   fightScene.show(tower, state)
-  $('#chapter').textContent =
-    tower.name.toUpperCase() + '  ·  ' + (state.tower + 1) + ' / ' + towers.length + '  ▾'
+  $('#chapter span').textContent = tower.name + '  ·  ' + (state.tower + 1) + ' / ' + towers.length
   $('#score').textContent = value + ' / ' + tower.target
   board.setAttribute('aria-label', tower.name + '. ' + objectiveText(state, missionGoal(tower)))
   tray.classList.toggle('charged', !!state.charged && !win)
@@ -488,12 +450,12 @@ function render() {
     '</strong> ' +
     (tower.mode === 'cat'
       ? state.moves === 1
-        ? 'CAT'
-        : 'CATS'
+        ? 'cat'
+        : 'cats'
       : state.moves === 1
-        ? 'MOVE'
-        : 'MOVES') +
-    (clock.hidden ? ' LEFT' : '')
+        ? 'move'
+        : 'moves') +
+    (clock.hidden ? ' left' : '')
   $('#sound').innerHTML = emblem(sound ? 'sound' : 'mute')
   $('#sound').setAttribute('aria-pressed', sound)
   $('#undo').disabled = !past.length || win || status(state) === 'timeout'
@@ -741,7 +703,7 @@ function rules() {
       : `<p>${t.rule}</p>${state.boxes?.some(Boolean) ? '<p>Clear beside a crate to free a charm. Hit chains twice.</p>' : ''}
     <p>Link ${t.mode === 'duet' ? 2 : 3} matching items, then switch colors. Diagonals count. Link ${state.tower === 2 ? '5' : '6'} to earn a charm or seven to charge your next cast.</p>
     <p>Link two charms for a cross at the last tile. Link three to clear the board.</p>
-    <div class="legend">${powers.map((label, i) => charmIcon(i + 1) + label).join('')}</div>`,
+    <div class="legend">${powers.map((label, i) => '<span>' + charmIcon(i + 1) + label + '</span>').join('')}</div>`,
     [
       ['Play'],
       [
@@ -924,7 +886,7 @@ function outcome(celebrate = true) {
       loot.ground && loot.item !== null
         ? '<span><img alt="" src="' + icon(loot.item) + '">' + treasures[loot.item] + '</span>'
         : ''
-    const key = loot.key ? '<span><i class="key" aria-hidden="true"></i>+1 key</span>' : ''
+    const key = loot.key ? '<span>' + keyIcon + '+1 key</span>' : ''
     const retry = !last && medals[state.tower] !== 2
     if (!last) actions.push([emblem('compass') + 'Map', () => quest(next), 'map'])
     if (retry) actions.push([emblem('star') + 'Retry', () => restart(state.tower), 'rewind'])
@@ -1511,29 +1473,19 @@ board.onkeydown = (e) => {
     announce(tileText(state, cursor, drag.path) + '. ' + pathText(drag.path, hit))
   }
 }
-document.body.style.setProperty('--controls', 'url(' + $('#controls').src + ')')
-Promise.all(
-  [...sheets(), ...document.querySelectorAll('#lands img, #decor img, #controls')].map((sheet) =>
-    sheet.decode(),
-  ),
-).then(
-  () => {
-    if (!draw) {
-      popup(
-        'WebGL 2 unavailable',
-        '<p>Turn on graphics acceleration or use a browser with WebGL 2.</p>',
-        [['Reload', () => location.reload()]],
-        false,
-      )
-      return
-    }
-    icons = objectiveIcons()
-    render()
-    animate(
-      330,
-      (t) => draw(state, { intro: t }),
-      () => outcome(false),
-    )
-  },
-  () => popup('Could not load the artwork', '', [['Reload', () => location.reload()]], false),
-)
+if (draw) {
+  icons = objectiveIcons()
+  render()
+  animate(
+    330,
+    (t) => draw(state, { intro: t }),
+    () => outcome(false),
+  )
+} else {
+  popup(
+    'WebGL 2 unavailable',
+    '<p>Turn on graphics acceleration or use a browser with WebGL 2.</p>',
+    [['Reload', () => location.reload()]],
+    false,
+  )
+}

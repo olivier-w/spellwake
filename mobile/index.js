@@ -49,7 +49,7 @@ function Spellwake() {
         bounces={false}
         contentInsetAdjustmentBehavior="never"
         automaticallyAdjustContentInsets={false}
-        style={{ flex: 1, backgroundColor: '#101131' }}
+        style={{ flex: 1, backgroundColor: '#f8f5eb' }}
       />
     </>
   )

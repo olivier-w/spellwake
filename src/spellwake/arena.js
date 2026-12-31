@@ -137,11 +137,11 @@ export function arena(host, board, reduced, play) {
     renderer ??= new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
     renderer.setSize(704, 396, false)
     scene = new Scene()
-    const key = new DirectionalLight(0xffefd5, 2.15)
+    const key = new DirectionalLight(0xffefd5, 1.7)
     key.position.set(-4, 6, 5)
-    const rim = new DirectionalLight(boss.color, 3.32)
+    const rim = new DirectionalLight(0xfff8ed, 1.45)
     rim.position.set(4, 4, -5)
-    scene.add(key, rim, new HemisphereLight(0xfff8ff, 0xffcaee, 1.69))
+    scene.add(key, rim, new HemisphereLight(0xfffef8, 0xe2f0ef, 2.2))
     actor = creature(scene, boss)
     host.style.setProperty('--glow', boss.color)
     host.append(renderer.domElement)
@@ -251,7 +251,15 @@ export function arena(host, board, reduced, play) {
             shock(c, x, y, box.height * 0.51, color, q)
           } else if (kind === 'fire') {
             for (let j = 0; j < 6; j++)
-              bolt(c, x + Math.cos(j) * rect.width * 0.48, y + rect.width * 0.83, x, y, 1.42 * q, color)
+              bolt(
+                c,
+                x + Math.cos(j) * rect.width * 0.48,
+                y + rect.width * 0.83,
+                x,
+                y,
+                1.42 * q,
+                color,
+              )
           } else
             for (const [a, b] of destinations) {
               if (kind === 'tide') bolt(c, a, b, x, y, q * 1.39, color)

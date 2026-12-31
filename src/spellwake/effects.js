@@ -1,27 +1,94 @@
-import { surface, circle, gradient, haze } from '../landscape.js'
+import { surface, circle, haze } from '../landscape.js'
 
+// Index 0–7 marks an objective. Index 8–13 marks a charm on a tile.
 const sprites = []
-export function treasure(c, index, x, y, size) {
-  if (!sprites[index]) {
-    const image = document.getElementById('charms')
-    const d = image.naturalWidth / 4
-    const stamp = surface(224)
-    stamp.shadowColor = '#30133388'
-    stamp.shadowBlur = 8
-    stamp.shadowOffsetY = 7
-    stamp.drawImage(
-      image,
-      (index % 4) * d + 2,
-      Math.floor(index / 4) * d + 2,
-      d - 4,
-      d - 4,
-      5,
-      3,
-      214,
-      214,
-    )
-    sprites[index] = stamp.canvas
+const white = '#fffef8'
+const ink = '#23394a'
+function stamp(index) {
+  const c = surface(240)
+  c.scale(2.4, 2.4)
+  c.lineCap = c.lineJoin = 'round'
+  function path(d, color, stroke, width = 5) {
+    const p = new Path2D(d)
+    if (color) {
+      c.fillStyle = color
+      c.fill(p)
+    }
+    if (stroke) {
+      c.lineWidth = width
+      c.strokeStyle = stroke
+      c.stroke(p)
+    }
   }
+  if (index >= 8 && index <= 13) {
+    const colors = ['#367cc4', '#d34a75', '#0b916e', '#d56729', '#7954bc', '#28455e']
+    const marks = [
+      'M22 50H78M38 33 21 50 38 67M62 33 79 50 62 67',
+      'M50 21v58M21 50h58M30 30l40 40M30 70l40-40',
+      'M29 22h42M29 78h42M34 24c0 27 32 25 32 52M66 24c0 27-32 25-32 52',
+      'M50 22v56M33 38 50 21 67 38M33 62 50 79 67 62',
+      'M29 29l42 42M29 71l42-42M27 40V27h13M60 27h13v13M73 60v13H60M40 73H27V60',
+    ]
+    circle(c, 50, 50, 49, white)
+    circle(c, 50, 50, 43, colors[index - 8])
+    if (index === 13) {
+      for (const [i, tint] of ['#ff7467', '#ffcd5b', '#63dfc1', '#b59afa'].entries()) {
+        c.beginPath()
+        c.arc(50, 50, 27, (i * Math.PI) / 2, ((i + 1) * Math.PI) / 2)
+        c.strokeStyle = tint
+        c.lineWidth = 11
+        c.lineCap = 'butt'
+        c.stroke()
+      }
+      path('M50 34Q52 48 66 50Q52 52 50 66Q48 52 34 50Q48 48 50 34', white)
+    } else path(marks[index - 8], null, white, index === 10 ? 7 : 9)
+  } else if (index === 0) {
+    circle(c, 50, 50, 43, '#4d87af')
+    circle(c, 47, 46, 35, '#a0ddf3')
+    circle(c, 44, 40, 29, '#e1f7ff')
+    circle(c, 34, 32, 10, white)
+  } else if (index === 1 || index === 5) {
+    path('M19 78Q3 19 82 12Q91 83 19 78Z', '#249565', white)
+    path('M14 83 61 36M44 53 42 37M33 64l25-1', null, '#125f4a', 7)
+    if (index === 1) path('M12 47 8 7 46 28Z', '#ed6350', white)
+  } else if (index === 2) {
+    path('M22 72C-3 68 3 38 22 38 29 5 71 9 72 36 98 32 105 71 76 72Z', '#647193', white)
+    path('M55 43 31 69H46L40 95 70 60H55Z', '#ffcc54')
+  } else if (index === 3) {
+    path('M46 51C-24 25 28-16 46 51M52 51C75-15 119 34 52 51', '#a0d8cd', '#387677')
+    circle(c, 50, 61, 28, ink)
+    circle(c, 50, 67, 18, '#ffd358')
+  } else if (index === 4) {
+    path('M4 15Q4 5 14 5H86Q96 5 96 15V85Q96 95 86 95H14Q4 95 4 85Z', '#9cdef1', '#5ba7c9', 2)
+    path('M12 19Q12 12 19 12H49L12 49ZM26 67 74 12H86L19 83Z', '#d8faff')
+    path('M50 26v48M29 38l42 24M29 62l42-24', null, white, 6)
+  } else if (index === 6) {
+    path('M50 6 94 50 50 94 6 50Z', '#ffbc3d', '#b87635')
+    path('M50 24Q55 46 76 50Q55 54 50 76Q45 54 24 50Q45 46 50 24', white)
+  } else if (index === 7) {
+    path('M5 66 16 49 32 16 67 15 94 58 90 85 12 85Z', '#758795')
+    path('M5 66 16 49 32 16 67 15 51 42Z', '#bbccd0')
+    path('M51 42 67 15 94 58 90 85 56 85Z', '#536779')
+  } else if (index === 16) {
+    path('M16 44H84V89H16Z', '#ffe0ae', ink)
+    path('M6 48 50 9 94 48H78L50 24 22 48Z', '#f25e53', ink)
+    path('M38 89V66a12 12 0 0 1 24 0V89Z', '#426c80')
+  } else {
+    path('M8 8H92V92H8Z', '#efbb7a', '#8b5541', 5)
+    path('M17 17H83V83H17Z', '#b5704b')
+    path('M18 18 82 82M18 82 82 18', null, '#f8c383', 10)
+    if (index === 15) {
+      path('M9 47H91M50 10V90', null, ink, 13)
+      path('M9 45H91M50 10V90', null, '#718696', 7)
+      path('M39 43V35a11 11 0 0 1 22 0V43', null, ink, 6)
+      path('M32 43H68V71H32Z', '#ffc445', ink)
+      circle(c, 50, 56, 5, ink)
+    }
+  }
+  return c.canvas
+}
+export function treasure(c, index, x, y, size) {
+  sprites[index] ??= stamp(index)
   c.drawImage(sprites[index], x - size / 2, y - size / 2, size, size)
 }
 export function charmIcon(type) {
@@ -30,43 +97,27 @@ export function charmIcon(type) {
   return '<img alt="" src="' + c.canvas.toDataURL() + '">'
 }
 
-const vines = [
-  new Path2D('M-72 -62C-110 -8 -54 7 -79 47Q-82 80 -33 79C23 76 49 92 81 61'),
-  new Path2D('M-77 -53C-57 -25 -96 16 -68 53Q-56 86 -16 70C17 56 38 92 76 64'),
-]
+const stem = new Path2D('M-70 -54C-100 -11 -46 8 -74 46Q-86 82 -33 77C-1 74 13 90 65 69')
 export function bramble(c, thorn, lit, cut) {
   c.save()
   c.lineCap = 'round'
-  if (cut) c.setLineDash([180 * (1 - cut), 280])
-  for (const [i, stem] of vines.entries()) {
-    const tint = lit ? '#ffd321' : thorn ? '#954626' : '#56a936'
-    for (const [width, color] of [
-      [i ? 10 : 17, '#1a3019'],
-      [i ? 6 : 12, tint],
-      [i ? 2 : 4, lit ? '#fff9b0' : thorn ? '#eea05b' : '#b9ff66'],
-    ]) {
-      c.strokeStyle = color
-      c.lineWidth = width
-      c.stroke(stem)
-    }
-  }
+  if (cut) c.setLineDash([275 * (1 - cut), 310])
+  c.strokeStyle = lit ? '#efab34' : thorn ? '#8f5142' : '#258064'
+  c.lineWidth = 13
+  c.stroke(stem)
   for (const [x, y, a] of [
-    [-78, -4, 2.4],
-    [-72, 48, 0.2],
-    [-39, 73, 1.5],
-    [27, 76, 2.6],
-    [69, 68, -0.35],
+    [-75, -4, 2.2],
+    [-72, 48, 0.1],
+    [-39, 76, 0.5],
+    [20, 79, 1.1],
+    [62, 71, -0.2],
   ]) {
     c.save()
     c.translate(x, y)
     c.rotate(a + cut * 2)
     if (thorn) {
-      const spike = new Path2D('M-8 3Q-7 -11 12 -21Q5 -10 9 4Z')
-      c.lineWidth = 3
-      c.strokeStyle = '#522530'
-      c.stroke(spike)
-      c.fillStyle = gradient(c, -21, 3, '#ffdf9a', '#ee5162', '#9a2130')
-      c.fill(spike)
+      c.fillStyle = lit ? '#ffce4c' : '#d84d48'
+      c.fill(new Path2D('M-12 3Q-12-14 13-28Q5-10 12 4Z'))
     } else treasure(c, 5, 0, -6, 42)
     c.restore()
   }

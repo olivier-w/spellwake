@@ -110,22 +110,16 @@ export function table(el, color) {
       if (s.bonuses[i] && size > 0.02)
         treasure(pen, s.bonuses[i] + 7, x + 58 * size, y + 56 * size, 81 * size)
       if ((selected || j >= 0) && !remove) {
-        const r = selected ? 86 : 91
+        const r = selected && i !== path.at(-1) ? 82 : 89
         pen.beginPath()
-        pen.roundRect(x - r, y - r - (selected ? 7 : 2), 2 * r, 2 * r - 3, 28)
-        pen.lineWidth = selected ? 10 : 7
-        pen.strokeStyle = j < 0 ? '#9b7dea' : selected ? stroke : s.charged ? '#2ae9f6' : '#fd56b5'
-        pen.shadowColor = j < 0 ? '#9177fd' : stroke
-        pen.shadowBlur = 14
+        pen.roundRect(x - r, y - r - (selected ? 5 : 1), 2 * r, 2 * r - 3, 28)
+        pen.lineWidth = 9
+        pen.strokeStyle = selected ? (j < 0 ? '#415665' : stroke) : '#ce5869'
         pen.stroke()
-        pen.shadowBlur = 0
         if (!selected) {
-          pen.fillStyle = '#f92b7738'
+          pen.fillStyle = '#e758652b'
           pen.fill()
         }
-        pen.lineWidth = 4
-        pen.strokeStyle = j < 0 ? '#fff' : '#fffbb0'
-        pen.stroke()
       }
     }
     boxes(pen, s, hit, remove, previous)
