@@ -9,6 +9,13 @@ import { icon } from './interior.js'
 import { souvenir } from './outdoors.js'
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+const marks = {
+  star: 'M12 2L15 9L22 9L17 14L18 21L12 17L6 21L7 14L2 9L9 9Z',
+  check: 'M2 12L5 9L10 14L19 4L22 7L10 20Z',
+  current: 'M2 12L12 2L22 12L12 22Z',
+  pause: 'M5 4H10V20H5ZM14 4H19V20H14Z',
+  crown: 'M2 6L8 11L12 3L16 11L22 6L20 19H4Z',
+}
 function clock(ms) {
   const seconds = Math.ceil(ms / 1000)
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
@@ -16,16 +23,15 @@ function clock(ms) {
 export function atlas(home, tap, manor) {
   const el = document.createElement('dialog')
   el.id = 'atlas'
-  el.style.setProperty('--gems', `url(${document.querySelector('#waypoints').src})`)
   el.setAttribute('aria-label', 'World map')
   document.body.append(el)
   const $ = (q) => el.querySelector(q)
   el.innerHTML = `<div class="globe">
- <canvas class="terrain"></canvas><canvas class="ribbon"></canvas><canvas class="weather"></canvas>
+ <canvas class="terrain" aria-hidden="true"></canvas><canvas class="ribbon" aria-hidden="true"></canvas><canvas class="weather" aria-hidden="true"></canvas>
  <div class="route"></div>
  <nav><button class="seal" id="leave" aria-label="Close map">${glyph('close')}</button>
  <button id="regions" aria-expanded="false" aria-controls="chapters" aria-label="All chapters"><small></small><strong></strong></button>
- <button class="seal" id="locate" aria-label="Current level"><i class="emblem" style="--col:0;--row:3" aria-hidden="true"></i></button></nav>
+ <button class="seal" id="locate" aria-label="Current level"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.3"/><path d="M16 8l-2.5 5.5L8 16l2.5-5.5Z"/></svg></button></nav>
  <button class="seal" id="earlier" aria-label="Previous chapter">${glyph('back')}</button><button class="seal" id="later" aria-label="Next chapter">${glyph('next')}</button>
  <button id="scenery" class="seal" aria-label="View landscape" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
  <div class="passport" aria-live="polite" aria-atomic="true"></div>
@@ -99,8 +105,7 @@ export function atlas(home, tap, manor) {
         const earned = medals.slice(i * 5, i * 5 + 5).filter(Boolean)
         const n = earned.length
         const stars = earned.filter((v) => v === 2).length
-        const [, mid, , rock] = atlasColors[i]
-        return `<button data-region="${i}" aria-label="${name}, levels ${i * 5 + 1} to ${i * 5 + 5}, ${n} complete, ${stars} gold stars" aria-current="${i === page}" style="--mid:${mid};--shadow:${rock}"><canvas aria-hidden="true"></canvas><b>${i * 5 + 1}–${i * 5 + 5}</b>${name}<span>${n}/5<small>★ ${stars}</small></span></button>`
+        return `<button data-region="${i}" aria-label="${name}, levels ${i * 5 + 1} to ${i * 5 + 5}, ${n} complete, ${stars} gold stars" aria-current="${i === page}"><canvas aria-hidden="true"></canvas><b>${i * 5 + 1}–${i * 5 + 5}</b>${name}<span>${n}/5<small>★ ${stars}</small></span></button>`
       })
       .join('')
     for (const b of $('.list').children) {
@@ -161,7 +166,7 @@ export function atlas(home, tap, manor) {
           { transform: 'scale(1.09)' },
           { transform: 'scale(1)' },
         ],
-        { duration: 290 },
+        { duration: 210 },
       )
   }
   function go(n, i) {
@@ -172,9 +177,7 @@ export function atlas(home, tap, manor) {
     const points = locations(page)
     stop?.()
     stop = landscape($('.globe'), page, medals)
-    const [bg, mid, , , dark] = atlasColors[page]
-    el.style.background =
-      'radial-gradient(ellipse at 50% 35%,' + mid + ',' + bg + ' 66%,' + dark + ')'
+    el.style.background = atlasColors[page][0]
     $('#regions small').textContent = 'Chapter ' + (page + 1) + ' / ' + chapters.length + ' ▾'
     $('#regions strong').textContent = chapters[page]
     $('#regions').setAttribute(
@@ -186,17 +189,20 @@ export function atlas(home, tap, manor) {
         const t = start + k
         const mark =
           medals[t] === 2
-            ? '★'
+            ? marks.star
             : medals[t]
-              ? '✓'
+              ? marks.check
               : t === state.tower
-                ? '◆'
+                ? marks.current
                 : slots[t]
-                  ? 'Ⅱ'
+                  ? marks.pause
                   : towers[t].boss
-                    ? '♛'
+                    ? marks.crown
                     : ''
-        return `<button data-place="${t}" aria-current="${state.tower === t ? 'step' : 'false'}" aria-label="${t + 1} ${towers[t].name}${towers[t].boss ? ', ' + towers[t].boss.name : ''}${medals[t] === 2 ? ', gold star' : medals[t] ? ', complete' : ''}${slots[t] ? ', in progress' : ''}" class="waypoint ${medals[t] ? 'lit' : ''}" style="${position([x, y])}"><b>${t + 1}</b>${mark ? '<i>' + mark + '</i>' : ''}</button>`
+        const badge = mark
+          ? `<i><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${mark}"/></svg></i>`
+          : ''
+        return `<button data-place="${t}" aria-current="${state.tower === t ? 'step' : 'false'}" aria-label="${t + 1} ${towers[t].name}${towers[t].boss ? ', ' + towers[t].boss.name : ''}${medals[t] === 2 ? ', gold star' : medals[t] ? ', complete' : ''}${slots[t] ? ', in progress' : ''}" class="waypoint ${medals[t] ? 'lit' : ''}" style="${position([x, y])}"><b>${t + 1}</b>${badge}</button>`
       })
       .join('')
     for (const node of $('.route').children)
@@ -217,10 +223,10 @@ export function atlas(home, tap, manor) {
         : ['.terrain', '.route', '.ribbon', '.weather']) {
         $(layer).animate(
           [
-            { opacity: 0.28, transform: 'translateX(' + (prev > page ? -12 : 12) + '%)' },
+            { opacity: 0.6, transform: 'translateX(' + (prev > page ? -14 : 14) + 'px)' },
             { opacity: 1, transform: 'none' },
           ],
-          { duration: 345, easing: 'cubic-bezier(.2,.75,.3,1)' },
+          { duration: 220, easing: 'cubic-bezier(.2,.75,.3,1)' },
         )
       }
   }

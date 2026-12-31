@@ -1,6 +1,6 @@
 import { drawPlace, width, height } from './sky.js'
 import { animateScene } from './weather.js'
-import { haze, circle } from '../landscape.js'
+import { circle } from '../landscape.js'
 
 // Routes weave around the buildings and follow each valley uphill.
 const routes = [
@@ -184,17 +184,10 @@ function drawPath(c, segments) {
       c.strokeStyle = color
       c.stroke(line)
     }
-    c.shadowColor = '#10042d'
-    c.shadowBlur = 10
-    c.shadowOffsetY = 6
-    stroke(18, '#341530bb')
-    c.shadowBlur = c.shadowOffsetY = 0
-    stroke(15, lit ? '#ffd267' : '#bb7951')
-    stroke(12, lit ? '#239a91' : '#744060')
-    stroke(9, lit ? '#7cf5bc' : '#ed9a57')
-    stroke(6, lit ? '#e2ffd0' : '#ffda8c')
-    c.setLineDash([0.1, 14])
-    stroke(4, '#fff9db')
+    stroke(14, '#23394a20')
+    stroke(11, '#fff9e8')
+    c.setLineDash([0.2, 11])
+    stroke(4, lit ? '#22816e' : '#7e8c87')
     c.setLineDash([])
   }
 }
@@ -202,11 +195,21 @@ export function landscape(el, page, medals) {
   const points = locations(page)
   const segments = road(points, medals, page * 5)
   const canvas = el.querySelector('.terrain')
-  canvas.width = width * 2
-  canvas.height = height * 2
-  const c = canvas.getContext('2d')
-  c.scale(2, 2)
-  drawPlace(c, page)
+  let paintedWidth
+  function paint() {
+    // Extend the landscape into the side margins without stretching the route.
+    const span = Math.round((width * canvas.clientWidth) / el.clientWidth)
+    if (!span || paintedWidth === span) return
+    paintedWidth = span
+    canvas.width = Math.min(3840, span * 2)
+    canvas.height = height * 2
+    const c = canvas.getContext('2d')
+    const margin = (span - width) / 2
+    c.scale(canvas.width / span, 2)
+    c.translate(margin, 0)
+    drawPlace(c, page, margin)
+  }
+  paint()
   const path = el.querySelector('.ribbon')
   path.width = width * 2
   path.height = height * 2
@@ -222,8 +225,10 @@ export function landscape(el, page, medals) {
   const route = el.querySelector('.route')
   let routeScale = 1
   const observer = new ResizeObserver(() => {
+    paint()
     if (el.clientHeight) routeScale = route.clientHeight / el.clientHeight
   })
+  observer.observe(canvas)
   observer.observe(route)
   observer.observe(el)
   const stop = animateScene(el.querySelector('.weather'), page, {
@@ -232,11 +237,11 @@ export function landscape(el, page, medals) {
       c.save()
       c.scale(1, routeScale)
       for (const [k, { at, lit }] of segments.entries()) {
-        const f = (t * 0.39 + k * 0.63) % 1
+        if (!lit) continue
+        const f = (t * 0.2 + k * 0.63) % 1
         const [x, y] = at(f)
         c.globalAlpha = Math.sin(f * Math.PI)
-        haze(c, x, y, 17, lit ? '#94ffdc' : '#ffeb89')
-        circle(c, x, y, 3.6, '#fffdf1')
+        circle(c, x, y, 4, '#22816e')
       }
       c.restore()
     },
