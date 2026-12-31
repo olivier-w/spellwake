@@ -1,0 +1,171 @@
+.charm-guide {
+  display: grid;
+  gap: 12px;
+  margin-block: 16px;
+  container-type: inline-size;
+}
+.charm-demo {
+  display: grid;
+  grid-template-columns: min(50%, 162px) 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.charm-grid {
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: 3px;
+  padding: 6px;
+  border-radius: 14px;
+  background: #bad5ce;
+}
+.charm-grid > span {
+  display: grid;
+  place-items: center;
+  border-radius: 19%;
+  background: var(--card);
+  box-shadow: 0 1px 0 #678e8740;
+}
+.charm-grid img,
+.charm-grid .hit::before {
+  grid-area: 1 / 1;
+  width: 94%;
+  min-width: 0;
+}
+.charm-grid .hit:not(:has(img + img))::before {
+  content: '';
+  width: 60%;
+  aspect-ratio: 1;
+  background: var(--jade);
+  clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%);
+}
+.charm-grid .hit img:first-child {
+  opacity: 0;
+}
+.charm-grid .hit img + img {
+  width: 100%;
+}
+.charm-symbol {
+  display: inline-flex;
+  justify-content: center;
+}
+.charm-symbol img {
+  display: block;
+  width: 30px;
+  height: 30px;
+}
+.charm-symbol img + img {
+  margin-inline-start: -9px;
+}
+.charm-action {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  text-align: center;
+  line-height: 1.16;
+  font-size: clamp(16px, 5.75cqi, 20px);
+  text-wrap: balance;
+}
+.charm-action .charm-symbol img {
+  width: 2.4em;
+  height: 2.4em;
+}
+.charm-options,
+.charm-links {
+  display: grid;
+  gap: 5px;
+}
+.charm-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.charm-guide button {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 11px;
+  font-size: clamp(13px, 4.6cqi, 15px);
+  line-height: 1.18;
+  background: var(--wash);
+  padding: 6px;
+  gap: 4px;
+}
+.charm-options button {
+  justify-content: center;
+}
+.charm-links {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.charm-links button {
+  text-align: left;
+  background: transparent;
+  gap: 9px;
+  line-height: 1.29;
+  text-wrap: pretty;
+}
+.charm-links .charm-symbol {
+  width: 49px;
+  flex: none;
+}
+.charm-links .charm-symbol img {
+  width: 22px;
+  height: 22px;
+}
+.charm-links b {
+  font-weight: 780;
+}
+.charm-guide button[aria-pressed='true'] {
+  background: var(--jade);
+  color: var(--card);
+}
+@container (max-width: 311px) {
+  .charm-options button {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .charm-links button {
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .charm-grid .hit img:first-child {
+    animation: charm-clear 240ms ease-in calc(180ms + var(--step) * 88ms) backwards;
+  }
+  .charm-grid .hit::before {
+    animation: charm-mark 240ms ease-out calc(380ms + var(--step) * 88ms) backwards;
+  }
+  .charm-grid .hit img + img {
+    animation: charm-trigger 340ms ease-out 60ms backwards;
+  }
+  @keyframes charm-clear {
+    from {
+      opacity: 1;
+    }
+    42% {
+      transform: scale(1.08);
+      opacity: 1;
+    }
+    to {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+  }
+  @keyframes charm-mark {
+    from {
+      transform: scale(0.15);
+      opacity: 0;
+    }
+    75% {
+      transform: scale(1.1);
+    }
+  }
+  @keyframes charm-trigger {
+    from {
+      transform: translate(27%, 27%) scale(0.57);
+    }
+    76% {
+      transform: scale(1.15);
+    }
+  }
+}

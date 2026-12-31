@@ -1,0 +1,54 @@
+.lesson {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  width: 100%;
+  max-width: 374px;
+  margin-inline: auto;
+  text-align: left;
+}
+.lesson-cue {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.lesson button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--jade);
+  border-radius: 50%;
+}
+.lesson button:hover {
+  background: var(--wash);
+}
+.lesson button.show-result svg:first-child,
+.lesson button:not(.show-result) svg:last-child {
+  display: none;
+}
+.lesson canvas {
+  display: block;
+  grid-column: 1 / -1;
+  width: calc(100% - 8px);
+  margin: 4px;
+  aspect-ratio: 5 / 3;
+  background: #b8d5cc;
+  border-radius: 5% / 8%;
+  box-shadow:
+    0 0 0 4px #b8d5cc,
+    0 2px 0 4px #8fb9ad;
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.lesson canvas:active {
+  cursor: grabbing;
+}
+.lesson canvas:focus-visible {
+  outline: 3px solid var(--jade);
+  outline-offset: 3px;
+}
