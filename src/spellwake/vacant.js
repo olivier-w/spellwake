@@ -20,10 +20,10 @@ import {
 import { surface } from './surfaces.js'
 
 const sides = [-1, 1],
-  ivory = '#ffe2bd',
-  copper = '#b75a3d',
-  pine = '#247964',
-  rock = '#46456a'
+  ivory = '#f7e0bd',
+  copper = '#bf704b',
+  pine = '#478774',
+  rock = '#50647a'
 function motes(p, dance, color, height) {
   const dust = group(p)
   for (let i = 0; i < 26; i++) {
@@ -56,7 +56,7 @@ function stables(p, dance) {
     for (let i = 0; i < 6; i++)
       box(
         gate,
-        i % 2 ? '#cb3647' : '#a72243',
+        i % 2 ? '#d85b52' : '#bd5047',
         x * 0.74,
         2.67,
         0.65 - i * 0.26,
@@ -101,7 +101,7 @@ function farm(p, dance) {
         for (const j of sides)
           ball(
             bed,
-            j < 0 ? '#8ac334' : '#58a641',
+            j < 0 ? '#9bc16f' : '#569a70',
             x + j * 0.1,
             0.49,
             z,
@@ -127,7 +127,7 @@ function farm(p, dance) {
     const a = (i * pi) / 3
     box(
       wheel,
-      i % 2 ? cream : '#ed5149',
+      i % 2 ? cream : '#db6049',
       Math.sin(a) * 0.55,
       Math.cos(a) * 0.55,
       0,
@@ -199,7 +199,7 @@ function harbor(p, dance) {
   }
   const buoy = group(p, 1.28, 0, 1.18)
   for (let j = 0; j < 4; j++)
-    drum(buoy, j % 2 ? ivory : '#e53344', 0, 0.185 + j * 0.27, 0, 1.15 - j * 0.24, 0.28)
+    drum(buoy, j % 2 ? ivory : '#de584d', 0, 0.185 + j * 0.27, 0, 1.15 - j * 0.24, 0.28)
   hoop(buoy, gold, 0, 0.19, 0, 1.4, 1.4, 1, pi / 2)
   light(buoy, cream, 0, 1.19, 0, 0.24, 0.32, 0.24)
   glow(buoy, 0, 1.23, 0, 1.23)
@@ -227,7 +227,16 @@ function pasture(p, dance) {
     surface(p, 10, x, 0.15 + 0.004 * i, z, 3.22, 1.74, true)
     for (const j of sides)
       for (let k = 0; k < 4; k++)
-        ball(p, k % 2 ? '#a5a6a3' : '#6c7281', x + 0.49 * k - 0.69, 0.17, z + 0.84 * j, 0.58, 0.34, 0.52)
+        ball(
+          p,
+          k % 2 ? '#a5a6a3' : '#6c7281',
+          x + 0.49 * k - 0.69,
+          0.17,
+          z + 0.84 * j,
+          0.58,
+          0.34,
+          0.52,
+        )
   }
   for (let j = -5; j <= 5; j++)
     box(p, j % 2 ? copper : oak, 0, 0.54 - 0.012 * j * j, j * 0.32 + 0.24, 1.73, 0.18, 0.28)
@@ -237,7 +246,7 @@ function pasture(p, dance) {
       ball(p, gold, j * 0.82, 1.26, 0.23 + k * 1.47, 0.26)
     }
     box(p, ivory, j * 0.82, 1.07, 0.23, 0.11, 0.13, 3.09)
-    ball(p, '#64a344', 1.69 * j, 0.16, -2.11, 3.23, 1.21, 2.54)
+    ball(p, '#74a777', 1.69 * j, 0.16, -2.11, 3.23, 1.21, 2.54)
     for (let i = 0; i < 12; i++)
       ball(
         p,
@@ -260,7 +269,8 @@ function forge(p, dance) {
     drum(p, '#ed7531', x, h + 0.03, z, 0.91, 0.08)
     cone(p, umber, x, h + 0.46, z, 0.9, 0.78)
   }
-  for (let i = 0; i < 3; i++) drum(p, i === 1 ? gold : rock, 0, 0.17 + i * 0.25, 0.65, 3.6 - 0.6 * i, 0.3)
+  for (let i = 0; i < 3; i++)
+    drum(p, i === 1 ? gold : rock, 0, 0.17 + i * 0.25, 0.65, 3.6 - 0.6 * i, 0.3)
   vase(p, umber, 0, 1.07, 0.65, 2.26, 0.83)
   drum(p, gold, 0, 1.42, 0.65, 2.34, 0.17)
   const coals = group(p, 0, 1.49, 0.65)
@@ -293,10 +303,11 @@ function court(p, dance) {
       drum(p, ivory, x, h / 2, z, 0.66, h)
       for (const y of [0.24, h - 0.25]) drum(p, gold, x, y, z, 0.78, 0.18)
       for (const y of [0.11, h]) box(p, ivory, x, y, z, 0.92, 0.22, 0.92)
-      jewel(p, '#855ce1', x, h + 0.52, z, 0.51, 0.86)
+      jewel(p, '#927aba', x, h + 0.52, z, 0.51, 0.86)
     }
-  for (let j = 0; j < 4; j++) drum(p, j % 2 ? gold : ivory, 0, 0.11 + j * 0.2, 0, 3.9 - j * 0.42, 0.21)
-  drum(p, '#552452', 0, 0.85, 0, 2.41, 0.1)
+  for (let j = 0; j < 4; j++)
+    drum(p, j % 2 ? gold : ivory, 0, 0.11 + j * 0.2, 0, 3.9 - j * 0.42, 0.21)
+  drum(p, '#534c73', 0, 0.85, 0, 2.41, 0.1)
   const crown = group(p, 0, 1.61, 0)
   drum(crown, gold, 0, 0, 0, 1.87, 0.38)
   for (let i = 0; i < 10; i++) {

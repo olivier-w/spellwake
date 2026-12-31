@@ -1,4 +1,4 @@
-import { LatheGeometry, Mesh, MeshPhongMaterial, Vector2, DoubleSide } from 'three'
+import { LatheGeometry, Mesh, MeshLambertMaterial, Vector2, DoubleSide } from 'three'
 import {
   ball,
   box,
@@ -8,7 +8,6 @@ import {
   decal,
   glow,
   group,
-  hoop,
   jewel,
   light,
   pi,
@@ -18,51 +17,24 @@ import {
 import { kitten } from './collectibles.js'
 import { random } from '../rules.js'
 
-const indigo = '#332364',
-  velvet = '#58298e',
-  bronze = '#a65538',
-  mint = '#67e8f3'
+const indigo = '#34527b'
+const velvet = '#536db2'
+const mint = '#287e76'
+const coral = '#e85849'
 const unit = (x) => Math.max(0, Math.min(1, x))
 
-// A night sky etched with two rings of stars. Keep the center clear for the model.
 function nightSky() {
-  return draw(768, 768, (c) => {
-    c.translate(384, 384)
-    const haze = c.createRadialGradient(0, 0, 10, 0, 0, 380)
-    for (const [stop, tone] of [
-      [0, '#c1f9ff'],
-      [0.44, '#7cbcf3'],
-      [0.63, '#8975deab'],
-      [0.82, '#6c62c04d'],
-      [1, '#766fd600'],
-    ])
-      haze.addColorStop(stop, tone)
-    c.fillStyle = haze
-    c.fillRect(-384, -384, 768, 768)
-    c.strokeStyle = '#c8e7ff9c'
-    for (const r of [231, 240, 282]) {
+  return draw(512, 512, (c) => {
+    c.translate(256, 256)
+    c.fillStyle = '#d6e9df'
+    c.beginPath()
+    c.arc(0, 0, 192, 0, pi * 2)
+    c.fill()
+    c.fillStyle = '#fff7db'
+    for (let i = 0; i < 10; i++) {
+      c.rotate(pi / 5)
       c.beginPath()
-      c.arc(0, 0, r, 0, pi * 2)
-      c.lineWidth = r === 240 ? 3 : 1.5
-      c.stroke()
-    }
-    const rng = random(18)
-    for (let j = 0; j < 96; j++) {
-      c.rotate(pi / 48)
-      c.fillStyle = j % 4 ? '#cbf9ffad' : '#ffedac'
-      c.fillRect(-1, -241, 2, j % 4 ? -5 : -13)
-      if (j % 8 === 0) {
-        c.beginPath()
-        c.moveTo(0, -263)
-        c.lineTo(8, -282)
-        c.lineTo(0, -302)
-        c.lineTo(-8, -282)
-        c.fill()
-      }
-      const d = 250 + 112 * rng()
-      c.fillStyle = '#ffeeb5'
-      c.beginPath()
-      c.arc(0, -d, rng() * 2.2, 0, 2 * pi)
+      c.arc(0, -163, i % 2 ? 4 : 7, 0, pi * 2)
       c.fill()
     }
   })
@@ -72,29 +44,16 @@ function spellbook(parent, y, turn, width, height, color) {
   const book = group(parent, 0, y, 0)
   book.rotation.y = turn
   const depth = width * 0.66
-  const w = width / 2,
-    d = depth / 2
-  box(book, '#fbd698', 0, 0, 0, width - 0.17, height - 0.06, depth - 0.13)
-  for (const s of [-1, 1]) {
-    box(book, color, 0, (s * height) / 2, 0, width, 0.082, depth)
-    box(book, gold, 0, (s * height) / 2, 0, width + 0.014, 0.022, depth + 0.015)
-    for (const k of [-1, 1]) {
-      box(book, gold, s * (w - 0.17), (k * height) / 2, d - 0.095, 0.36, 0.105, 0.22)
-      jewel(book, cream, s * (w - 0.17), (k * height) / 2, d + 0.03, 0.08, 0.07, 0.04)
-      box(book, '#cb8753', 0, s * 0.046, k * (d - 0.06), width - 0.23, 0.012, 0.014)
-    }
+  box(book, cream, 0, 0, 0, width - 0.15, height - 0.04, depth - 0.13)
+  box(book, '#dfbd8f', 0, -0.053, 0, width - 0.137, 0.016, depth - 0.12)
+  for (const side of [-1, 1]) {
+    box(book, color, 0, (side * height) / 2, 0, width, 0.105, depth)
   }
-  box(book, color, -w + 0.053, 0, 0, 0.19, height + 0.07, depth)
-  for (const z of [-0.72, -0.53, 0.53, 0.72])
-    box(book, gold, -w + 0.035, 0, z, 0.21, height + 0.08, 0.057)
-  const ribbon = group(book, 0.69, 0, d + 0.065)
-  box(ribbon, '#a52559', 0, -0.116, 0, 0.25, 0.385, 0.041)
-  jewel(ribbon, gold, 0, -0.225, 0.025, 0.201, 0.188, 0.035)
-  jewel(ribbon, '#df365c', 0, -0.225, 0.04, 0.112, 0.115, 0.036)
-  for (const s of [-1, 1]) {
-    box(book, bronze, 0, 0, s * d, 0.355, height + 0.05, 0.08)
-    hoop(book, gold, 0, 0, s * (d + 0.05), 0.33)
-    jewel(book, mint, 0, 0, s * (d + 0.064), 0.21, 0.3, 0.124)
+  box(book, color, -width / 2 + 0.05, 0, 0, 0.24, height + 0.09, depth)
+  if (color === mint) {
+    const ribbon = group(book, 0.69, 0, depth / 2 + 0.04)
+    box(ribbon, coral, 0, -0.024, 0, 0.28, 0.34, 0.046)
+    for (const a of [0, pi / 2]) jewel(ribbon, gold, 0, -0.023, 0.023, 0.064, 0.215, 0.044, 0, 0, a)
   }
 }
 
@@ -129,28 +88,14 @@ function apprentice(parent, pet, play) {
   cat.g.scale.setScalar(1.51)
   const cap = group(cat.head, -0.16, 0.415, -0.025)
   cap.rotation.z = 0.19
-  cap.add(new Mesh(hat, new MeshPhongMaterial({ color: velvet, side: DoubleSide, specular: 0x734b99 })))
+  cap.add(new Mesh(hat, new MeshLambertMaterial({ color: velvet, side: DoubleSide })))
   ball(cap, indigo, 0, 0, 0, 1.17, 0.128, 1.02)
-  hoop(cap, gold, 0, 0, 0, 1.18, 1.04, 0.57, pi / 2)
-  drum(cap, '#a42457', 0, 0.118, 0, 0.78, 0.138, 0.78)
-  for (const y of [0.061, 0.18]) hoop(cap, gold, 0, y, 0, 0.81, 0.81, 0.36, pi / 2)
-  for (let j = 0; j < 10; j++) {
-    const a = (j * pi) / 5
-    jewel(cap, gold, 0.395 * Math.sin(a), 0.119, 0.395 * Math.cos(a), 0.09, 0.088, 0.09)
-  }
-  jewel(cap, gold, 0, 0.122, 0.402, 0.225, 0.235, 0.094)
-  jewel(cap, '#64edff', 0, 0.122, 0.43, 0.147, 0.16, 0.08)
-  for (const [x, y, z, size] of [
-    [-0.11, 0.36, 0.245, 0.12],
-    [0.11, 0.274, 0.276, 0.066],
-    [-0.26, 0.49, 0.191, 0.058],
-  ]) {
-    for (const a of [0, pi / 2]) jewel(cap, cream, x, y, z, size * 0.34, size, 0.036, 0, 0, a)
-  }
+  drum(cap, coral, 0, 0.118, 0, 0.784, 0.134, 0.784)
+  for (const a of [0, pi / 2]) jewel(cap, gold, -0.1, 0.33, 0.253, 0.078, 0.233, 0.07, 0, 0, a)
   const tassel = group(cap, -0.43, 0.52, 0)
-  drum(tassel, gold, 0, -0.06, 0, 0.019, 0.12, 0.019)
-  ball(tassel, gold, 0, -0.15, 0, 0.128)
-  glow(tassel, 0, -0.15, 0.069, 0.29, cream, 0.5)
+  drum(tassel, gold, 0, -0.06, 0, 0.021, 0.12, 0.021)
+  ball(tassel, gold, 0, -0.15, 0, 0.152)
+
   let touched = -2
   return {
     tap(t, still) {
@@ -207,12 +152,10 @@ function hourglass(parent, play) {
   const pivot = group(parent, 0, 1.52, 0)
   const clock = group(pivot)
   shadow(parent, 0, 0.058, 0, 2.27, 1.98, 0.98)
-  const glass = new MeshPhongMaterial({
-    color: '#5daef5',
+  const glass = new MeshLambertMaterial({
+    color: '#5da3b0',
     transparent: true,
-    opacity: 0.24,
-    specular: 0xffffff,
-    shininess: 52,
+    opacity: 0.21,
     side: DoubleSide,
     depthWrite: false,
   })
@@ -220,50 +163,31 @@ function hourglass(parent, play) {
     const half = group(clock)
     if (side < 0) half.rotation.z = pi
     half.add(new Mesh(bulb, glass))
-    drum(half, bronze, 0, 1.105, 0, 1.62, 0.11, 1.62)
-    drum(half, indigo, 0, 1.233, 0, 1.84, 0.18, 1.84)
-    for (const y of [1.149, 1.325]) drum(half, gold, 0, y, 0, 1.91, 0.056, 1.91)
-    hoop(half, gold, 0, 1.37, 0, 1.5, 1.5, 0.75, pi / 2)
-    for (let j = 0; j < 24; j++) {
-      const a = (j * pi) / 12
-      jewel(
-        half,
-        j % 3 === 0 ? mint : gold,
-        0.928 * Math.sin(a),
-        1.23,
-        0.928 * Math.cos(a),
-        0.09,
-        j % 3 === 0 ? 0.152 : 0.09,
-        0.09,
-      )
-    }
-    for (const dir of [-1, 1]) {
-      const post = group(half, dir * 0.81, 0, 0)
-      drum(post, gold, 0, 0.56, 0, 0.093, 1.12, 0.093)
-      for (const y of [0.15, 0.84, 1.04]) drum(post, bronze, 0, y, 0, 0.164, 0.095, 0.164)
-      ball(post, gold, 0, 0.936, 0, 0.208, 0.24, 0.208)
-      jewel(post, mint, 0, 0.926, 0.077, 0.127, 0.194, 0.112)
+    ball(half, cream, -0.43, 0.81, 0.49, 0.064, 0.295, 0.043)
+    ball(half, cream, -0.39, 0.574, 0.46, 0.071)
+    drum(half, mint, 0, 1.094, 0, 1.62, 0.11, 1.62)
+    drum(half, indigo, 0, 1.236, 0, 1.95, 0.208, 1.95)
+    drum(half, velvet, 0, 1.354, 0, 1.83, 0.05, 1.83)
+    for (const x of [-0.824, 0.824]) {
+      const post = group(half, x, 0, 0)
+      drum(post, mint, 0, 0.57, 0, 0.129, 1.14, 0.129)
+      drum(post, gold, 0, 1.03, 0, 0.187, 0.164, 0.187)
     }
   }
-  for (const x of [-0.81, 0.81]) jewel(clock, gold, x, 0, 0, 0.21, 0.34, 0.21)
-  hoop(clock, gold, 0, 0, 0, 0.225, 0.225, 0.85, pi / 2)
+  for (const side of [-1, 1]) ball(clock, gold, 0.824 * side, 0, 0, 0.225)
+
   // Both bulbs have the same profile. At half a turn the sand starts to pour back.
   const grains = group(pivot)
   const pile = group(grains, 0, -1.09, 0)
-  const sand = new MeshPhongMaterial({
-    color: '#ffc455',
-    emissive: '#b5510c',
-    specular: 0xffdf7d,
-    shininess: 26,
-  })
+  const sand = new MeshLambertMaterial({ color: '#ffb13f' })
   pile.add(new Mesh(mound, sand))
   const rng = random(37)
-  for (let j = 0; j < 68; j++) {
+  for (let j = 0; j < 25; j++) {
     const a = rng() * pi * 2,
       r = Math.sqrt(rng()) * 0.58
     light(
       pile,
-      j % 3 ? cream : '#ffbe52',
+      j % 3 ? gold : cream,
       Math.sin(a) * r,
       0.764 - r * 0.742,
       Math.cos(a) * r,
@@ -272,7 +196,7 @@ function hourglass(parent, play) {
   }
   const last = group(grains)
   last.add(new Mesh(reserve, sand))
-  for (let i = 0; i < 41; i++) {
+  for (let i = 0; i < 16; i++) {
     const a = rng() * pi * 2,
       h = 0.18 + 0.45 * rng()
     const r = 0.14 + (0.43 * (h - 0.18)) / 0.45
@@ -280,7 +204,14 @@ function hourglass(parent, play) {
   }
   const stream = group(grains)
   for (let i = 0; i < 21; i++)
-    light(stream, i % 2 ? cream : '#ffba3d', rng() * 0.046 - 0.023, -i * 0.021, 0, 0.021 + rng() * 0.024)
+    light(
+      stream,
+      i % 2 ? gold : '#ffba3d',
+      rng() * 0.046 - 0.023,
+      -i * 0.021,
+      0,
+      0.021 + rng() * 0.024,
+    )
   const shine = glow(grains, 0, -0.48, 0.39, 1.54, '#ffb03e', 0.47)
   let flipped = -10
   return {
@@ -304,7 +235,7 @@ function hourglass(parent, play) {
       stream.visible = fill < 1
       stream.scale.y = (1.11 - 0.74 * amount) / 0.42
       stream.position.y = -0.021 * ((t * 16) % 1)
-      shine.material.opacity = 0.47 + 0.12 * Math.cos(3 * t) + 0.35 * Math.sin(pi * flip)
+      shine.material.opacity = 0.09 + 0.04 * Math.cos(3 * t) + 0.12 * Math.sin(pi * flip)
     },
   }
 }
@@ -316,14 +247,14 @@ export function lastSpell(scene, home, result, play) {
   const turn = group(pivot)
   spellbook(turn, -0.56, -0.21, 2.97, 0.39, indigo)
   shadow(turn, 0, -0.315, 0, 3.6, 2.37, 0.95)
-  spellbook(turn, -0.15, 0.14, 2.74, 0.32, '#146078')
+  spellbook(turn, -0.15, 0.14, 2.74, 0.32, mint)
   const model = result === 'timeout' ? hourglass(turn, play) : apprentice(turn, home.pet, play)
   const stars = []
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 9; i++) {
     const star = group(scene)
-    const size = i % 3 ? 0.114 : 0.208
+    const size = i % 3 ? 0.19 : 0.31
     for (const a of [0, pi / 2])
-      jewel(star, i % 2 ? mint : cream, 0, 0, 0, size * 0.24, size, 0.053, 0, 0, a)
+      jewel(star, i % 2 ? mint : gold, 0, 0, 0, size * 0.24, size, 0.053, 0, 0, a)
     stars.push(star)
   }
   return {

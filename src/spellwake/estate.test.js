@@ -6,15 +6,17 @@ import { finish, clearModel } from './craft.js'
 import { expand } from './campaign.js'
 import { begin, cast, towers } from './game.js'
 
-// Stand in for the decoded texture atlas and glow canvas in geometry tests.
+// Stand in for the painted surfaces and glow canvas in geometry tests.
 const previous = globalThis.document
 globalThis.document ??= {
-  getElementById: () => ({ naturalWidth: 1024 }),
   createElement: () => ({
     getContext: () => ({
       createRadialGradient: () => ({ addColorStop() {} }),
       fillRect() {},
-      drawImage() {},
+      beginPath() {},
+      roundRect() {},
+      ellipse() {},
+      fill() {},
     }),
   }),
 }

@@ -20,13 +20,13 @@ import {
 } from './craft.js'
 import { random } from '../rules.js'
 
-const stone = '#ffe2b6',
-  shade = '#aa7592',
-  jade = '#27876a'
-export function grounds(scene, n, style) {
-  const leaf = ['#75be61', '#b878d7', '#f69640'][style]
-  const water = ['#27bfe0', '#986cf8', '#ff9870'][style]
-  const gleam = ['#9bfeff', '#ffd7ff', '#fff29b'][style]
+const stone = '#f5e3bd',
+  shade = '#b78b72',
+  jade = '#3c826d'
+export function grounds(scene, n, style, miniature = false) {
+  const leaf = ['#6eaa76', '#a38dc6', '#db874a'][style]
+  const water = ['#58a9c3', '#8e80bd', '#e99a69'][style]
+  const gleam = ['#c8f1e8', '#eedffa', '#ffdf9d'][style]
   const g = group(scene),
     latest = group(g)
   // All pieces of the newest reward drop in together.
@@ -40,13 +40,14 @@ export function grounds(scene, n, style) {
     }
   }
   function lamp(p, x, z, h) {
-    drum(p, umber, x, h / 2, z, 0.085, h)
+    shadow(p, x, 0.027, z, 0.97, 0.89, 0.46)
+    drum(p, umber, x, h / 2, z, 0.101, h)
     drum(p, gold, x, 0.09, z, 0.25, 0.18)
     drum(p, gold, x, h, z, 0.36, 0.09)
     light(p, cream, x, h + 0.19, z, 0.3, 0.39, 0.3)
-    cone(p, oak, x, h + 0.49, z, 0.48, 0.3)
-    for (const side of [-1, 1]) box(p, gold, x + side * 0.15, h + 0.2, z, 0.033, 0.46, 0.033)
-    jewel(p, gold, x, h + 0.66, z, 0.14, 0.25)
+    cone(p, umber, x, h + 0.49, z, 0.56, 0.3)
+    for (const side of [-1, 1]) box(p, umber, x + side * 0.15, h + 0.2, z, 0.033, 0.46, 0.033)
+    ball(p, gold, x, h + 0.66, z, 0.14)
     glow(p, x, h + 0.2, z, 1.15, '#ffc552', 0.53)
   }
   function tree(p, x, z, pink = false) {
@@ -54,83 +55,146 @@ export function grounds(scene, n, style) {
     canopy(p, x, 2.58, z, 1.5, pink)
     drum(p, oak, x, 1, z, 0.36, 2)
     for (const j of [-1, 1]) drum(p, oak, x + j * 0.33, 1.53, z, 0.19, 1.2, 0.19, 0, 0, -j * 0.74)
-    around(8, 1, (u, v, a, i) => {
-      const y = 2.2 + 0.25 * Math.sin(a * 3)
+    for (let j = 0; j < 4; j++)
       ball(
         p,
-        pink ? (i % 2 ? '#ffbed4' : '#f484a8') : i % 2 ? leaf : jade,
-        x + u * 0.81,
-        y,
-        z + v * 0.74,
-        1.44,
-        1.24,
-        1.23,
+        jade,
+        x + 0.29 * Math.sin(j * 2.4),
+        0.13,
+        z + 0.29 * Math.cos(j * 2.4),
+        0.18,
+        0.53,
+        0.15,
+        0.84,
+        j * 2.4,
       )
-      for (let j = 0; j < 3; j++)
-        ball(p, pink ? '#ffe2ee' : '#f83d42', x + 1.4 * u, y - 0.3 + j * 0.19, z + 1.32 * v, 0.19)
-    })
-    ball(p, pink ? '#ffbaca' : leaf, x, 2.82, z, 2.01, 1.42, 1.81)
   }
   function flower(p, x, y, z, color) {
     around(5, 0.108, (u, v) => ball(p, color, x + u, y, z + v, 0.17, 0.12, 0.17))
     ball(p, cream, x, y + 0.06, z, 0.13)
   }
-  vase(g, '#422655', 0, -0.76, 0, 9.32, 1.17, 9.32)
-  drum(g, gold, 0, -0.4, 0, 9.38, 0.11)
-  drum(g, oak, 0, -0.23, 0, 9.55, 0.29)
-  drum(g, gold, 0, -0.08, 0, 9.65, 0.08)
-  drum(g, n ? '#338363' : '#564468', 0, -0.02, 0, 9.54, 0.08)
   landscapeBase(g, 0, style, dance)
-  around(32, 4.44, (x, z, a, i) => {
-    box(g, i % 2 ? shade : stone, x, 0.04, z, 0.82, 0.16, 0.43, 0, a)
-    if (i % 2) jewel(g, gold, x, -0.78, z, 0.29, 0.62, 0.29)
-  })
   // Mark the future pool site with a moon dial.
-  if (n < 4) {
-    const p = n ? part(1) : g
-    const x = n ? 1.28 : 0,
-      z = n ? 0.64 : 0
-    const rim = n ? gleam : gold
-    hoop(p, rim, x, 0.062, z, 3.4, 3.4, 0.32, pi / 2)
-    hoop(p, rim, x, 0.062, z, 3, 3, 0.16, pi / 2)
-    around(12, 1.85, (u, v, a) => jewel(p, rim, x + u, 0.09, z + v, 0.19, 0.13, 0.33, 0, a))
-    if (n) around(16, 0.57, (u, v, a) => drum(p, cream, x + u, 0.093, z + v, 0.18, 0.07, 0.95, 0, a))
+  if (n && n < 4) {
+    const p = part(1)
+    const x = 1.28,
+      z = 0.64
+    hoop(p, gleam, x, 0.062, z, 3.4, 3.4, 0.32, pi / 2)
+    hoop(p, gleam, x, 0.062, z, 3, 3, 0.16, pi / 2)
+    around(12, 1.85, (u, v, a) => jewel(p, gleam, x + u, 0.09, z + v, 0.19, 0.13, 0.33, 0, a))
+    around(16, 0.57, (u, v, a) => drum(p, cream, x + u, 0.093, z + v, 0.18, 0.07, 0.95, 0, a))
   }
   if (!n) {
-    around(30, 3.94, (x, z, a, k) => {
-      const h = 0.48 + 0.45 * Math.sin(a * 3) ** 2
-      ball(g, '#443764', x, h * 0.4, z, 1.03, h, 0.88)
-      if (k % 2 === 0) jewel(g, '#b38bdc', x, h, z, 0.22, 0.58, 0.22)
+    around(21, 4.04, (x, z, a, k) => {
+      if (k % 4 === 0 || z > 2.94) return
+      const h = 0.51 + 0.33 * Math.sin(a * 3) ** 2
+      ball(g, k % 3 ? jade : leaf, x, h * 0.29, z, 1.24, h, 0.98)
+      if (!(k % 2)) flower(g, x, h * 0.79, z, cream)
     })
     for (const x of [-2.42, 2.42]) lamp(g, x, -1.47, 1.89)
-    hoop(g, gold, 0, 1.93, 0, 2.15, 2.54, 0.92)
-    box(g, umber, 0, 1, 0, 3, 1.95, 1.1)
-    box(g, gold, 0, 1, 0.57, 2.74, 1.72, 0.08)
-    drum(g, umber, 0, 1.21, 0.66, 0.62, 0.1, 0.62, pi / 2)
-    box(g, umber, 0, 0.87, 0.66, 0.29, 0.63, 0.1)
-    const orbit = group(g, 0, 1.64, 0)
-    around(14, 2.21, (x, z, a, i) => {
-      jewel(orbit, i % 2 ? gold : '#ab83ff', x, 0, z, 0.16, 0.37)
-      light(orbit, cream, x, 0.24, z, 0.09)
+    // A painted plant marker and a butterfly mark the first garden bed.
+    const post = group(g, -0.16, 0, -0.85)
+    post.rotation.y = -0.26
+    shadow(post, 0, 0.033, 0, 3.42, 1.28)
+    box(post, oak, 0, 1.12, 0, 0.28, 2.24, 0.27)
+    box(post, '#c68c60', 0, 1.87, 0.14, 2.21, 1.52, 0.28)
+    box(post, cream, 0, 1.87, 0.249, 2.093, 1.41, 0.161)
+    for (const side of [-1, 1]) {
+      ball(post, oak, side * 0.83, 1.87, 0.342, 0.091)
+      ball(
+        post,
+        side < 0 ? leaf : jade,
+        side * 0.26,
+        1.95 + side * 0.071,
+        0.346,
+        0.717,
+        0.348,
+        0.053,
+        0,
+        0,
+        side * 0.554,
+      )
+    }
+    box(post, jade, 0, 1.656, 0.344, 0.087, 0.47, 0.043)
+    ball(post, jade, 0, 1.414, 0.35, 0.66, 0.142, 0.052)
+    for (let j = -2; j <= 2; j++) {
+      const h = j % 2 ? 0.62 : 0.417
+      ball(post, j % 2 ? jade : leaf, j * 0.58, 0.11, 0.09, 0.864, h, 0.87)
+      if (j) flower(post, j * 0.58, 0.12 + h * 0.5, 0.09, j % 2 ? '#e8695c' : cream)
+    }
+    for (let j = 0; j < 5; j++)
+      drum(
+        g,
+        stone,
+        Math.sin(j * 1.1) * 0.35,
+        0.047,
+        0.43 + j * 0.795,
+        1.11,
+        0.074,
+        0.611,
+        0,
+        0.17 * Math.cos(j * 1.3),
+      )
+    const butterfly = group(g)
+    ball(butterfly, umber, 0, 0, 0, 0.118, 0.471, 0.117)
+    const wings = [-1, 1].map((side) => {
+      const wing = group(butterfly)
+      ball(wing, '#e7824f', side * 0.181, 0.124, 0, 0.312, 0.438, 0.074, 0, 0, -side * 0.69)
+      ball(wing, gold, side * 0.155, -0.134, 0, 0.273, 0.277, 0.074)
+      return wing
     })
     dance.push((t) => {
-      orbit.rotation.y = t * 0.36
-      orbit.rotation.z = 0.34 * Math.cos(t * 0.98)
+      butterfly.position.set(
+        1.23 + 0.36 * Math.cos(t * 1.35),
+        3.23 + 0.166 * Math.sin(t * 2),
+        -0.76,
+      )
+      butterfly.rotation.set(-0.47, -0.58, 0.439 * Math.cos(t))
+      wings[0].rotation.y = 0.39 + 0.64 * Math.sin(t * 9)
+      wings[1].rotation.y = -wings[0].rotation.y
     })
   }
   if (n >= 1) {
-    around(42, 3.98, (x, z, a, i) => {
-      if (z > 3.48) return
+    around(24, 4.03, (x, z, a, i) => {
+      if (i % 5 === 1 || z > 3.35) return
       const p = part(1),
-        h = 0.25 + 0.43 * rng()
-      ball(p, i % 2 ? leaf : '#2d9d66', x, h * 0.45, z, 0.96, h, 0.93)
-      flower(p, x, h, z, i % 3 ? '#fff1ad' : '#f97199')
+        h = 0.48 + 0.36 * rng()
+      ball(p, i % 2 ? leaf : jade, x, h * 0.21, z, 1.27, h, 1.04, 0, a)
+      if (i % 2) flower(p, x, h * 0.72, z, i % 3 ? '#fff1cf' : '#ed7878')
+      if (i % 3) {
+        for (const k of [-1, 1]) {
+          const angle = a - 0.151 + k * 0.088
+          ball(
+            p,
+            i % 2 ? jade : leaf,
+            4.14 * Math.sin(angle),
+            h * 0.48,
+            4.14 * Math.cos(angle),
+            0.205,
+            0.71,
+            0.16,
+            0.18,
+            a,
+            -k * 0.49,
+          )
+        }
+      }
     })
-    around(12, 2.95, (x, z, a, k) => {
-      if (z < 1.8 || x < 0) drum(part(1), '#abd276', x, 0.03, z, 0.73, 0.05, 0.67)
-    })
+    for (const [x, z, a] of [
+      [-1.9, -2.45, -0.2],
+      [-1.05, -2.97, 0.12],
+      [0.08, -3.03, 0.07],
+      [1.11, -2.91, 0.36],
+      [1.94, -2.29, 0.84],
+    ]) {
+      drum(part(1), stone, x, 0.035, z, 0.78, 0.081, 0.53, 0, a)
+    }
   }
-  if (n >= 2)
+  // Group scattered decorations for the small prize illustrations.
+  if (miniature && n === 2) {
+    lamp(latest, -0.36, 0.15, 0.89)
+    lamp(latest, 0.36, -0.15, 1.54)
+  } else if (n >= 2)
     for (const j of [-1, 1]) {
       lamp(part(2), j * 1.77, 3.55, 1.06)
       lamp(part(2), j * 3.81, -0.2, 1.59)
@@ -138,30 +202,30 @@ export function grounds(scene, n, style) {
   if (n >= 3) tree(part(3), -2.67, -1.51)
   if (n >= 4) {
     const p = part(4)
-    shadow(p, 1.28, 0.029, 0.64, 5.28, 5.17)
+    shadow(p, 1.28, 0.029, 0.64, 5.78, 5.78, 0.92)
     for (const [col, r, y] of [
       [shade, 4.29, 0.15],
-      [gold, 4.31, 0.22],
       [stone, 4.27, 0.29],
-      ['#156599', 3.85, 0.31],
+      ['#477985', 3.85, 0.31],
       [water, 3.65, 0.32],
     ]) {
       drum(p, col, 1.28, y, 0.64, r, y === 0.15 ? 0.3 : 0.093, r)
     }
     const pool = surface(p, 10, 1.28, 0.37, 0.64, 3.61, 3.61, true)
     pool.material.transparent = true
-    pool.material.opacity = style ? 0.41 : 0.89
+    pool.material.opacity = style ? 0.28 : 0.72
     pool.material.depthWrite = false
-    around(24, 2, (x, z, a, i) =>
-      box(p, i % 3 ? stone : cream, 1.28 + x, 0.345, 0.64 + z, 0.5, 0.11, 0.29, 0, a),
+    around(16, 2, (x, z, a, i) =>
+      box(p, i % 3 ? stone : cream, 1.28 + x, 0.345, 0.64 + z, 0.74, 0.11, 0.31, 0, a),
     )
-    for (let i = 0; i < 3; i++) {
+    // Slender ripples leave the water and the koi visible between casts.
+    for (let i = 0; i < 2; i++) {
       const ripple = group(p, 1.31, 0.378, 0.61)
       hoop(ripple, gleam, 0, 0, 0, 3.48, 3.48, 0.13, pi / 2)
       dance.push((t, f) => {
-        const q = (t * 0.34 + i / 3) % 1
-        ripple.scale.setScalar(q)
-        ripple.position.y = 0.378 + 0.027 * Math.sin(q * pi) + f * 0.04
+        const q = (t * 0.25 + i / 2) % 1
+        ripple.scale.setScalar(0.04 + q * 0.86)
+        ripple.position.y = 0.352 + 0.047 * Math.sin(q * pi) + f * 0.04
       })
     }
   }
@@ -169,28 +233,43 @@ export function grounds(scene, n, style) {
     for (const [x, z] of [
       [0.15, 1.26],
       [0.58, 1.77],
-      [2.37, -0.2],
-      [2.7, 0.34],
+      ...(miniature && n === 5
+        ? []
+        : [
+            [2.37, -0.2],
+            [2.7, 0.34],
+          ]),
     ]) {
       drum(part(5), jade, x, 0.428, z, 0.56, 0.045, 0.5)
-      flower(part(5), x, 0.52, z, '#ff94ce')
+      flower(part(5), x, 0.52, z, '#f08e9c')
     }
   if (n >= 6)
     for (let i = 0; i < 9; i++) {
       const x = -3.64 + 0.3 * i,
         z = 0.55 + 0.26 * i
       ball(part(6), jade, x, 0.36, z, 0.81, 0.75, 0.83)
-      flower(part(6), x, 0.75, z, '#ff456f')
+      flower(part(6), x, 0.75, z, '#e85e68')
     }
   if (n >= 7)
     for (let j = 0; j < 3; j++)
       box(part(7), stone, 1.22, 0.245 - j * 0.075, 2.86 + j * 0.31, 1.45, 0.18, 0.38)
   if (n >= 8) {
     const shoal = group(part(8), 1.28, 0.46, 0.64)
-    around(3, 1.01, (x, z, a, i) => {
+    around(3, miniature && n === 8 ? 0.56 : 1.01, (x, z, a, i) => {
       ball(shoal, i ? '#ff7236' : cream, x, 0, z, 0.62, 0.16, 0.23, 0, a)
       ball(shoal, i ? cream : '#e86933', x, 0, z, 0.21, 0.18, 0.24, 0, a)
-      jewel(shoal, '#ff9966', x - 0.37 * Math.cos(a), 0, z + 0.37 * Math.sin(a), 0.22, 0.1, 0.31, 0, a)
+      jewel(
+        shoal,
+        '#ff9966',
+        x - 0.37 * Math.cos(a),
+        0,
+        z + 0.37 * Math.sin(a),
+        0.22,
+        0.1,
+        0.31,
+        0,
+        a,
+      )
     })
     dance.push((t, f) => {
       shoal.rotation.y = t * 0.59 + f * 0.5
@@ -207,9 +286,9 @@ export function grounds(scene, n, style) {
   if (n >= 10) {
     const p = part(10)
     drum(p, gold, -2.72, 1.14, 0.32, 0.09, 2.3)
-    cone(p, '#ff5d61', -2.72, 2.36, 0.32, 2.48, 0.86)
+    cone(p, '#d8544b', -2.72, 2.36, 0.32, 2.48, 0.86)
     around(10, 1.02, (x, z, a, i) =>
-      ball(p, i % 2 ? cream : '#ff655b', x - 2.72, 1.97, z + 0.32, 0.75, 0.35, 0.54, 0, a),
+      ball(p, i % 2 ? cream : '#d8544b', x - 2.72, 1.97, z + 0.32, 0.75, 0.35, 0.54, 0, a),
     )
     jewel(p, gold, -2.72, 2.79, 0.32, 0.29, 0.61)
   }
@@ -221,11 +300,11 @@ export function grounds(scene, n, style) {
       cone(part(11), leaf, x, h / 2 + 1, -3, 0.93, h * 0.78)
     }
   if (n >= 12)
-    for (const j of [-1, 1])
+    for (const j of miniature && n === 12 ? [1] : [-1, 1])
       for (let i = 0; i < 4; i++) {
         jewel(
           part(12),
-          i % 2 ? '#6ce7f4' : '#7277ed',
+          i % 2 ? '#7ac1c5' : '#897eb1',
           j * (3.45 - i * 0.18),
           0.57,
           1.55 + 0.27 * i,
@@ -256,8 +335,17 @@ export function grounds(scene, n, style) {
   }
 
   if (n >= 14)
-    for (let i = 0; i < 11; i++)
-      drum(part(14), stone, -0.68 + 0.24 * Math.cos(i * 0.64), 0.089, 3.86 - i * 0.72, 0.72, 0.119, 0.55)
+    for (let i = 0; i < (miniature && n === 14 ? 4 : 11); i++)
+      drum(
+        part(14),
+        stone,
+        -0.68 + 0.24 * Math.cos(i * 0.64),
+        0.089,
+        3.86 - i * 0.72,
+        0.72,
+        0.119,
+        0.55,
+      )
   if (n >= 15) {
     const p = part(15)
     for (const x of [-1, 1]) {
@@ -266,15 +354,26 @@ export function grounds(scene, n, style) {
     }
     for (let i = 0; i <= 12; i++) {
       const a = ((i - 6) * pi) / 12
-      box(p, i === 6 ? gold : stone, Math.sin(a), 2.29 + Math.cos(a), -2.87, 0.28, 0.44, 0.43, 0, 0, -a)
+      box(
+        p,
+        i === 6 ? gold : stone,
+        Math.sin(a),
+        2.29 + Math.cos(a),
+        -2.87,
+        0.28,
+        0.44,
+        0.43,
+        0,
+        0,
+        -a,
+      )
     }
-    hoop(p, gold, 0, 2.32, -2.87, 1.94, 1.94, 0.53)
   }
   if (n >= 16)
     for (let i = 0; i < 45; i++) {
       const x = -1 - rng() * 1.8,
         z = 2.47 + rng() * 0.59
-      cone(part(16), i % 3 ? '#bd92ff' : '#9539b8', x, 0.42, z, 0.16, 0.6 + rng() * 0.69)
+      cone(part(16), i % 3 ? '#a08ac3' : '#8672a8', x, 0.42, z, 0.16, 0.6 + rng() * 0.69)
     }
   if (n >= 17) {
     const p = part(17)
@@ -283,28 +382,29 @@ export function grounds(scene, n, style) {
     for (let i = 0; i < 2; i++) box(p, gold, 0, 0.8 + i * 0.25, 3.29, 1.68, 0.21, 0.12)
   }
   if (n >= 18)
-    for (let i = 0; i < 40; i++) {
-      const a = (pi * i) / 39
+    for (let i = 0; i < 19; i++) {
+      const a = (pi * i) / 18
       ball(
         part(18),
         i % 3 ? leaf : jade,
-        1.19 * Math.cos(a),
+        (1.03 + (i % 2) * 0.098) * Math.cos(a),
         2.25 + 1.09 * Math.sin(a),
         -2.61,
-        0.23,
-        0.35,
-        0.23,
+        0.16,
+        0.378,
+        0.12,
         0,
         0,
-        a,
+        a + (i % 2 ? 0.94 : -0.94),
       )
     }
   if (n >= 19) {
     const candles = group(part(19))
-    around(10, 3.92, (x, z, a, i) => {
+    const small = miniature && n === 19
+    around(small ? 3 : 10, small ? 0.28 : 3.92, (x, z, a, i) => {
       if (z > 2) return
-      drum(candles, cream, x, 1.94 + 0.47 * (i % 2), z, 0.15, 0.31)
-      light(candles, '#ffe480', x, 2.21 + 0.47 * (i % 2), z, 0.09, 0.22, 0.09)
+      drum(candles, '#ffdfa2', x, 1.94 + 0.47 * (i % 2), z, 0.15, 0.31)
+      light(candles, '#f99233', x, 2.21 + 0.47 * (i % 2), z, 0.09, 0.22, 0.09)
       glow(candles, x, 2.21 + 0.47 * (i % 2), z, 0.72, '#ffb034', 0.58)
     })
     dance.push((t) => (candles.position.y = 0.27 * Math.sin(1.7 * t)))
@@ -314,7 +414,7 @@ export function grounds(scene, n, style) {
     drum(p, stone, 3, 0.48, -1.41, 1.32, 0.91)
     drum(p, water, 3, 0.96, -1.41, 1.05, 0.052)
     for (const x of [2.41, 3.59]) box(p, oak, x, 1.48, -1.41, 0.12, 1.21, 0.13)
-    cone(p, '#95549b', 3, 2.39, -1.41, 1.97, 1)
+    cone(p, '#617399', 3, 2.39, -1.41, 1.97, 1)
     ball(p, gold, 3, 2.91, -1.41, 0.25)
   }
   if (n >= 21) {
@@ -324,9 +424,21 @@ export function grounds(scene, n, style) {
   }
   if (n >= 22) {
     const flies = group(part(22))
-    around(35, 3.28, (x, z, a, i) =>
-      light(flies, cream, x, 1 + 0.64 * Math.sin(3 * a) + (i % 3) * 0.34, z, 0.086),
-    )
+    if (miniature && n === 22) {
+      for (const [x, y, scale] of [
+        [0, 1, 1],
+        [-0.45, 1.37, 0.53],
+        [0.38, 0.57, 0.69],
+      ]) {
+        for (const angle of [0, pi / 2])
+          jewel(flies, gold, x, y, 0, 0.24 * scale, 0.94 * scale, 0.18, 0, 0, angle)
+        light(flies, cream, x, y, 0.09, 0.14 * scale)
+      }
+    } else {
+      around(35, 3.28, (x, z, a, i) =>
+        light(flies, cream, x, 1 + 0.64 * Math.sin(3 * a) + (i % 3) * 0.34, z, 0.086),
+      )
+    }
     dance.push((t) => {
       flies.rotation.y = t * 0.29
       flies.position.y = 0.23 * Math.cos(t * 2)
@@ -338,14 +450,14 @@ export function grounds(scene, n, style) {
       const a = (i - 11) * 0.208
       light(
         part(24),
-        cream,
+        gold,
         -0.66 * Math.cos(a),
         2.21 + 0.66 * Math.sin(a),
         -2.32,
         0.29 * (1 - Math.abs(i - 11) / 12),
       )
     }
-    glow(part(24), 0, 2.22, -2.32, 2.84, '#ffe868', 0.45)
+    glow(part(24), 0, 2.22, -2.32, 1.97, '#ffe868', 0.45)
   }
   if (n >= 25) {
     const crown = group(part(25), 0, 4.4, -2.85)

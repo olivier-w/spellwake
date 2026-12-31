@@ -58,7 +58,7 @@ function lockModel(g) {
   return { lock, bow, spark, key, shine }
 }
 function sparks(scene) {
-  const n = 46
+  const n = 24
   const star = new InstancedMesh(
     new OctahedronGeometry(0.5),
     new MeshBasicMaterial({ depthTest: false }),
@@ -107,8 +107,8 @@ export function dollhouse(view, home, action) {
   })
   const scene = new Scene()
   const camera = new OrthographicCamera(-10, 10, 10, -10, 0.1, 160)
-  const sky = new HemisphereLight(0xffeee1, 0xffb6da, 1.69)
-  const sun = new DirectionalLight(0xffe2b2, 2.01)
+  const sky = new HemisphereLight(0xfff9ef, 0xb7cde4, 2.03)
+  const sun = new DirectionalLight(0xfff4e0, 2.05)
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
   renderer.shadowMap.autoUpdate = false
@@ -117,13 +117,13 @@ export function dollhouse(view, home, action) {
   sun.shadow.normalBias = 0.024
   sun.shadow.bias = -0.00014
   sun.shadow.radius = 2.15
-  sun.shadow.intensity = 0.71
+  sun.shadow.intensity = 0.88
   scene.add(sun.target)
   let shadows = ''
-  const fill = new DirectionalLight(0xb3ceff, 0.93)
+  const fill = new DirectionalLight(0xd2e5f7, 0.76)
   fill.position.set(4, 3, 2)
-  const lamp = new PointLight(0xffab49, 0, 7, 1.65)
-  const rim = new DirectionalLight(0xb3deff, 1.42)
+  const lamp = new PointLight(0xffdfa4, 0, 7, 1.65)
+  const rim = new DirectionalLight(0xe7f0fb, 0.49)
   rim.position.set(4, 7, -6)
   scene.add(sky, sun, fill, lamp, rim)
   const rooms = home.rooms.map((_, i) => {
@@ -138,12 +138,12 @@ export function dollhouse(view, home, action) {
   const dust = new InstancedMesh(
     new OctahedronGeometry(1),
     new MeshBasicMaterial({ color: 0xffefa2 }),
-    48,
+    15,
   )
   dust.frustumCulled = false
   scene.add(dust)
   const seed = random(52)
-  const lights = Array.from({ length: 48 }, () => [seed(), seed(), seed(), seed()])
+  const lights = Array.from({ length: 15 }, () => [seed(), seed(), seed(), seed()])
   const mote = new Object3D()
   const arrival = glow(scene, 0, 0, 0, 2.55, '#ffdd5b', 0)
   const now = () => performance.now() * 0.001
@@ -212,12 +212,16 @@ export function dollhouse(view, home, action) {
     const w = view.clientWidth,
       h = view.clientHeight
     if (w < 1 || h < 1) return
-    const ratio = Math.min(devicePixelRatio, 2.4, 1740 / Math.max(w, h))
-    if (w === width && h === height && ratio === renderer.getPixelRatio()) return
+    // Keep the drawing buffer stable when a room's controls change height.
+    // WebKit can drop the canvas after a resize. The camera fits the visible area.
+    const surface = view.parentElement.clientHeight
+    const ratio = Math.min(devicePixelRatio, 2.4, 1740 / Math.max(w, surface))
+    const resize =
+      canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(surface * ratio)
+    if (w === width && h === height && !resize) return
     width = w
     height = h
-    renderer.setPixelRatio(ratio)
-    renderer.setSize(w, h, false)
+    if (resize) renderer.setDrawingBufferSize(w, surface, ratio)
     dirty = true
   }
   new ResizeObserver(dimensions).observe(view)
@@ -226,7 +230,7 @@ export function dollhouse(view, home, action) {
   })
   function rest() {
     yaw = index === null ? -0.05 : index === 4 ? -0.36 : -0.24
-    pitch = index === null ? 0.13 : index === 4 ? 0.63 : 0.39
+    pitch = index === null ? 0.18 : index === 4 ? 0.6 : 0.34
     zoom = 1
     pan = zero()
     velocity = zero()
@@ -245,7 +249,7 @@ export function dollhouse(view, home, action) {
     const center = rooms[index]?.g.position
     return {
       x: center?.x ?? 0,
-      y: index === 4 ? 1.15 : center ? center.y + 2.31 : 7.53,
+      y: index === 4 ? 0.89 : center ? center.y + 2.31 : 7.53,
       yaw,
       pitch,
       w: bounds(),
@@ -351,17 +355,17 @@ export function dollhouse(view, home, action) {
     if (unlocked === 1) unlock = null
     const night =
       !wide && index !== 4 && !rooms[index].furnished ? 0 : settle(cap((unlocked - 0.21) / 0.57))
-    sky.intensity = 0.73 + night * 0.42
-    sun.intensity = 0.46 + night * 1.74
-    fill.intensity = 0.92 - night * 0.41
+    sky.intensity = 1.13 + night * 0.51
+    sun.intensity = 0.89 + night * 1.25
+    fill.intensity = 0.99 - night * 0.23
     lamp.intensity = 0
     if (rooms[index]) {
       lamp.position.copy(rooms[index].g.position)
       lamp.position.y += index === 3 ? 1.05 : 3.35
       lamp.position.z = index === 3 ? -0.62 : 1.23
-      lamp.color.set([0xffb562, 0xffdf92, 0x9eddff, 0xff822b][index])
+      lamp.color.set([0xffdeb2, 0xfff1c6, 0xc3e9ff, 0xffae69][index])
       lamp.intensity =
-        night * (4.4 + (idle ? 0.35 * Math.sin(time * 4.5) + 0.18 * Math.sin(time * 7) : 0))
+        night * (1.8 + (idle ? 0.18 * Math.sin(time * 4.5) + 0.08 * Math.sin(time * 7) : 0))
     }
     outside.g.visible = wide || (opening < 0.32 && index !== 4)
     const clock = idle ? time : 0
@@ -370,18 +374,18 @@ export function dollhouse(view, home, action) {
       outside.tick(clock)
       stray.update(clock, idle)
     }
-    dust.visible = idle
-    if (idle) {
-      const room = rooms[index]?.g.position
+    dust.visible = idle && !!rooms[index]
+    if (dust.visible) {
+      const room = rooms[index].g.position
       lights.forEach(([u, v, w, k], i) => {
         const y = (v + clock * 0.039) % 1
         const blink = Math.sin(y * pi) * (0.5 + 0.5 * Math.sin(clock * 2.51 + 47 * k))
         mote.position.set(
-          (room?.x ?? 0) + (u - 0.5) * (wide ? 17 : 7) + 0.245 * Math.cos(k * 37 + clock),
-          (room?.y ?? 0) + y * (wide ? 14 : 5),
+          room.x + (u - 0.5) * 7 + 0.245 * Math.cos(k * 37 + clock),
+          room.y + y * 5,
           3.18 - w * 4.3,
         )
-        mote.scale.setScalar((wide ? 0.059 : 0.029) * blink)
+        mote.scale.setScalar(0.026 * blink)
         mote.updateMatrix()
         dust.setMatrixAt(i, mote.matrix)
       })
@@ -419,7 +423,7 @@ export function dollhouse(view, home, action) {
         r.lock.rotation.y = cap((f - 0.39) * 2.77) * pi * 1.92
         r.lock.position.y = 1.29 + 0.07 * Math.sin(clock * 2) + f * 0.92
         r.lock.scale.setScalar(Math.max(0.001, 1 - settle(cap((f - 0.39) * 2.9))))
-        r.spark.material.opacity = 0.27 + 0.73 * Math.sin(f * pi)
+        r.spark.material.opacity = 0.08 + 0.46 * Math.sin(f * pi)
         if (f > 0.32) spray((f - 0.32) / 0.68, r.g.position.x, r.g.position.y + 1.74, 2.1, 3.75)
       }
       r.wings[0].visible = wide || pose.yaw >= 0

@@ -1,9 +1,12 @@
 import {
   Scene,
+  Shape,
+  ExtrudeGeometry,
+  Mesh,
+  MeshLambertMaterial,
   OrthographicCamera,
   HemisphereLight,
   DirectionalLight,
-  Box3,
   Vector3,
   LinearFilter,
 } from 'three'
@@ -14,7 +17,6 @@ import {
   ball,
   drum,
   jewel,
-  hoop,
   glow,
   draw,
   decal,
@@ -24,142 +26,104 @@ import {
   gold,
   cream,
 } from './craft.js'
-import { miniature, miniatureRenderer } from './outdoors.js'
+import { miniature, miniatureRenderer, prizeBounds } from './outdoors.js'
 import { furniture } from './collectibles.js'
 import { lastSpell } from './last-spell.js'
 import { random } from '../rules.js'
 
-// Both halves meet at y = 0. The hinge is on the back rim.
-function coffer(scene) {
+// A cloth-bound book opens at its spine. The page block stays on the table.
+function spellbook(scene) {
   const base = group(scene, 0, -1.24, 0)
   base.rotation.set(0.24, -0.23, 0, 'XYZ')
   const lid = group(base, 0, 0, -0.64)
-  const wood = '#491c54',
-    enamel = '#763391',
-    bronze = '#a45426'
-  cushion(base, wood, 0, -0.39, 0, 2.35, 0.82, 1.32)
-  box(base, gold, 0, -0.71, 0, 2.38, 0.1, 1.36)
-  box(base, bronze, 0, -0.61, 0, 2.35, 0.05, 1.34)
-  box(base, gold, 0, -0.07, 0, 2.41, 0.14, 1.38)
-  box(base, '#ff9b36', 0, 0.002, 0, 2.19, 0.03, 1.14)
-  box(lid, gold, 0, 0.06, 0.64, 2.41, 0.12, 1.38)
-  box(lid, wood, 0, -0.01, 0.64, 2.21, 0.03, 1.21)
-  for (const z of [0.12, 1.16]) box(lid, gold, 0, -0.028, z, 2.02, 0.015, 0.025)
-  for (let i = -4; i <= 4; i++)
-    jewel(lid, gold, i * 0.225, -0.04, 1.02, 0.067, 0.041, i % 2 ? 0.11 : 0.21)
-  cushion(lid, enamel, 0, 0.31, 0.64, 2.36, 0.63, 1.33)
+  const indigo = '#385581'
+  const cloth = '#2b837b'
+  box(base, indigo, 0, -0.76, 0, 2.68, 0.17, 1.56)
+  box(base, cream, 0, -0.43, 0, 2.51, 0.57, 1.41)
+  box(base, '#ddb47e', 0, -0.43, 0, 2.52, 0.026, 1.42)
+  box(base, indigo, 0, -0.11, 0, 2.68, 0.16, 1.56)
+  cushion(base, indigo, 0, -0.42, -0.67, 2.69, 0.8, 0.38)
+  box(base, cloth, 0, -0.01, 0, 2.44, 0.09, 1.32)
+  box(lid, indigo, 0, 0.075, 0.64, 2.68, 0.17, 1.56)
+  box(lid, cloth, 0, -0.006, 0.64, 2.44, 0.08, 1.32)
+  for (const [x, z, size] of [
+    [0, 0.67, 0.63],
+    [-0.52, 0.49, 0.19],
+    [0.52, 0.82, 0.19],
+  ]) {
+    for (const a of [0, pi / 2]) jewel(lid, cream, x, -0.058, z, size * 0.28, size, 0.05, pi / 2, a)
+  }
+  // A ribbon and a four-point star repeat the wizard's colors.
+  box(base, '#e85849', 0.65, -0.49, 0.734, 0.29, 0.46, 0.04)
+  for (const a of [0, pi / 2]) {
+    jewel(base, gold, 0.65, -0.48, 0.76, 0.062, 0.236, 0.04, 0, 0, a)
+    jewel(lid, gold, 0, 0.164, 0.64, 0.29, 0.97, 0.07, pi / 2, a)
+  }
   for (const side of [-1, 1]) {
-    const x = side * 0.91
-    for (const z of [-0.47, 0.47]) ball(base, gold, x, -0.77, z, 0.29, 0.24, 0.29)
-    for (let i = 0; i < 3; i++)
-      box(base, enamel, side * 0.45, -0.215 - i * 0.164, 0.657, 0.76, 0.145, 0.035)
-    cushion(lid, gold, x, 0.32, 0.64, 0.245, 0.68, 1.38)
-    box(base, gold, x, -0.38, 0, 0.24, 0.69, 1.41)
-    for (const y of [-0.56, -0.22, 0.24, 0.43])
-      ball(y < 0 ? base : lid, cream, x, y, y < 0 ? 0.71 : 1.33, 0.074)
-    for (const y of [-0.2, -0.57]) box(base, gold, 1.17 * side, y, 0, 0.046, 0.05, 1.26)
-    jewel(base, gold, 1.18 * side, -0.38, 0, 0.12, 0.39, 0.5)
-    jewel(base, gold, 0.55 * side, -0.38, 0.69, 0.3, 0.19, 0.08)
+    drum(base, gold, side * 0.89, 0, -0.65, 0.26, 0.29, 0.26, 0, 0, pi / 2)
   }
-  drum(base, bronze, 0, -0.3, 0.735, 0.68, 0.12, 0.68, pi / 2)
-  hoop(base, gold, 0, -0.3, 0.815, 0.7)
-  drum(base, wood, 0, -0.3, 0.804, 0.59, 0.04, 0.59, pi / 2)
-  for (let i = 0; i < 4; i++)
-    jewel(
-      base,
-      i % 2 ? gold : cream,
-      0,
-      -0.3,
-      0.85,
-      0.14,
-      i % 2 ? 0.43 : 0.69,
-      0.14,
-      0,
-      0,
-      (i * pi) / 4,
-    )
-  ball(base, '#26ddee', 0, -0.3, 0.95, 0.19)
-  const coins = group(base)
-  const rng = random(76)
-  for (let i = 0; i < 48; i++) {
-    const x = 2 * rng() - 1
-    drum(
-      coins,
-      i % 3 ? gold : cream,
-      x,
-      0.04 + 0.13 * rng() - 0.06 * x * x,
-      rng() - 0.5,
-      0.24,
-      0.07,
-      0.24,
-      rng(),
-      0,
-      rng(),
-    )
-  }
-  glow(coins, 0, 0.32, 0.45, 3.3, '#ffad33', 0.58)
-  glow(coins, 0, 0.21, 0.57, 1.55, '#fff2a1', 0.68)
-  return { base, lid, coins }
+  return { base, lid }
 }
 
-// Engrave a translucent celestial dial once, then turn it behind the prize.
+// A paper sun behind the prize. The cut rays rotate with the reveal.
 function dial() {
-  return draw(768, 768, (c) => {
-    c.translate(384, 384)
-    const haze = c.createRadialGradient(0, 0, 30, 0, 0, 380)
-    for (const [r, tone] of [
-      [0, '#fff9d9'],
-      [0.34, '#ffd580'],
-      [0.59, '#fe9f56a0'],
-      [0.8, '#e05aff42'],
-      [1, '#be53fb00'],
-    ])
-      haze.addColorStop(r, tone)
-    c.fillStyle = haze
-    c.fillRect(-384, -384, 768, 768)
-    const rng = random(83)
-    c.strokeStyle = '#ffde89bb'
-    for (const r of [219, 225, 255]) {
-      c.lineWidth = r === 225 ? 3 : 1.5
+  return draw(512, 512, (c) => {
+    c.translate(256, 256)
+    c.fillStyle = '#ffebbb'
+    c.beginPath()
+    c.arc(0, 0, 177, 0, 2 * pi)
+    c.fill()
+    c.strokeStyle = '#f4b050'
+    c.lineWidth = 9
+    c.lineCap = 'round'
+    for (let i = 0; i < 16; i++) {
+      c.rotate(pi / 8)
       c.beginPath()
-      c.arc(0, 0, r, 0, 2 * pi)
-      c.stroke()
-    }
-    const ray = c.createLinearGradient(0, -65, 0, -351)
-    ray.addColorStop(0, '#fff6bbbf')
-    ray.addColorStop(1, '#ffdd7800')
-    for (let i = 0; i < 96; i++) {
-      c.rotate(pi / 48)
-      c.fillStyle = ray
-      c.beginPath()
-      c.moveTo(0, -45)
-      c.lineTo(4 + 12 * rng(), -363)
-      c.lineTo(-6 * rng(), -363)
-      c.fill()
-      c.fillStyle = '#fff4b0'
-      c.fillRect(-1, -230, 2, i % 4 ? -6 : -16)
-      if (i % 8) continue
-      c.beginPath()
-      c.moveTo(0, -279)
-      c.lineTo(8, -255)
-      c.lineTo(0, -234)
-      c.lineTo(-8, -255)
-      c.closePath()
-      c.fill()
+      c.moveTo(0, -199)
+      c.lineTo(0, i % 2 ? -214 : -231)
       c.stroke()
     }
   })
 }
 
+// A wooden version of the smiling star on the board.
+const outline = new Shape()
+const tips = Array.from({ length: 10 }, (_, i) => {
+  const a = (i * pi) / 5
+  const r = i % 2 ? 0.6 : 1.13
+  return [r * Math.sin(a), r * Math.cos(a)]
+})
+for (let i = 0; i < 10; i++) {
+  const [x, y] = tips[i]
+  const [a, b] = tips[(i + 9) % 10]
+  const [u, v] = tips[(i + 1) % 10]
+  const inset = i % 2 ? 0.12 : 0.22
+  const startX = x + (a - x) * inset,
+    startY = y + (b - y) * inset
+  if (i === 0) outline.moveTo(startX, startY)
+  else outline.lineTo(startX, startY)
+  outline.quadraticCurveTo(x, y, x + (u - x) * inset, y + (v - y) * inset)
+}
+outline.closePath()
+const cutout = new ExtrudeGeometry(outline, {
+  depth: 0.2,
+  bevelThickness: 0.09,
+  bevelSize: 0.055,
+  bevelSegments: 4,
+  curveSegments: 4,
+})
+
 function trophy(parent) {
   const star = group(parent)
-  drum(star, '#832e67', 0, 0, 0, 1.42, 0.24, 1.42, pi / 2)
-  hoop(star, gold, 0, 0, 0, 1.59)
-  for (let i = 0; i < 5; i++) {
-    const a = (i * 2 * pi) / 5
-    jewel(star, gold, 0.47 * Math.sin(a), 0.47 * Math.cos(a), 0.16, 0.69, 1.17, 0.43, 0, 0, -a)
+  const model = new Mesh(cutout, new MeshLambertMaterial({ color: '#ffbd36' }))
+  model.position.z = -0.1
+  star.add(model)
+  for (const side of [-1, 1]) {
+    const x = side * 0.29
+    ball(star, '#23394a', x, -0.01, 0.19, 0.145, 0.23, 0.083)
+    ball(star, '#ee7952', side * 0.44, -0.17, 0.19, 0.189, 0.11, 0.07)
   }
-  jewel(star, cream, 0, 0, 0.36, 0.59, 0.77, 0.28)
+  ball(star, '#23394a', 0, -0.151, 0.19, 0.168, 0.147, 0.093)
   return star
 }
 
@@ -174,13 +138,7 @@ function prizeModel(scene, home, item, plot) {
       : trophy(center)
   if (plot) center.add(model)
   finish()
-  // Frame the solid parts, excluding floor shadows and oversized glow sprites.
-  const bounds = new Box3()
-  model.updateWorldMatrix(true, true)
-  model.traverse((node) => {
-    if (node.userData.shadow) node.visible = false
-    else if (node.isMesh) bounds.expandByObject(node)
-  })
+  const bounds = prizeBounds(model)
   const size = bounds.getSize(new Vector3())
   center.position.sub(bounds.getCenter(new Vector3()))
   const flat = size.y < size.z * 0.45
@@ -193,11 +151,11 @@ function prizeModel(scene, home, item, plot) {
 // One transparent sheet of sparks in front of the miniature.
 function sparkles(scene, star) {
   const rng = random(247)
-  const dust = Array.from({ length: star ? 64 : 40 }, (_, i) => ({
+  const dust = Array.from({ length: star ? 23 : 14 }, (_, i) => ({
     angle: rng() * 2 * pi,
     offset: rng(),
-    radius: 128 + rng() * 114,
-    size: i % 4 ? 1.3 + rng() * 2 : 5 + rng() * 8,
+    radius: 155 + rng() * 81,
+    size: i % 4 ? 3 + rng() * 2 : 8 + rng() * 9,
   }))
   const sheet = decal(scene, 'stardust', () => draw(512, 512, () => {}), 0, 0, 3, 5, 5)
   const map = sheet.material.map
@@ -214,7 +172,7 @@ function sparkles(scene, star) {
       const x = 256 + Math.cos(a) * d
       const y = 374 + (Math.sin(a) * d * 0.74 - f * 58 - 141) * lift
       const r = size * Math.sin(pi * f)
-      c.fillStyle = size < 5 ? '#ffdd84' : '#fff8d7'
+      c.fillStyle = size < 5 ? '#278c79' : '#ee9950'
       c.globalAlpha = Math.min(1, 1.5 * Math.sin(pi * f)) * lift
       c.beginPath()
       c.moveTo(x, y - r)
@@ -224,16 +182,16 @@ function sparkles(scene, star) {
       c.quadraticCurveTo(x, y, x, y - r)
       c.fill()
     }
-    // Sparks follow two corkscrew paths out of the chest.
-    for (let i = 0; i < 36; i++) {
-      const f = (i / 36 + t * 0.57) % 1
+    // The sparks rise in two spirals from the open book.
+    for (let i = 0; i < 12; i++) {
+      const f = (i / 12 + t * 0.57) % 1
       const angle = f * 5 + i * pi + t * 1.2
       const x = 256 + (26 + 140 * f) * Math.cos(angle)
       const y = 364 - 200 * f + Math.sin(angle) * 12
       c.globalAlpha = lift * Math.sin(pi * f) ** 2
-      c.fillStyle = i % 3 ? '#ffd35f' : '#fffce1'
+      c.fillStyle = i % 3 ? '#f5b244' : '#e85849'
       c.beginPath()
-      c.arc(x, y, i % 3 ? 1.4 : 3, 0, 2 * pi)
+      c.arc(x, y, i % 3 ? 2 : 3.5, 0, 2 * pi)
       c.fill()
     }
     map.needsUpdate = true
@@ -242,9 +200,9 @@ function sparkles(scene, star) {
 
 const clamp = (x) => Math.min(1, Math.max(0, x))
 function victory(scene, home, { item, plot, star }) {
-  const ring = decal(scene, 'celestial', dial, 0, 0.51, -4, 4.79, 4.79)
+  const ring = decal(scene, 'celestial', dial, 0, 0.54, -4, 4.07, 4.07)
   const { pivot, turn, scale, tick } = prizeModel(scene, home, item, plot)
-  const { base, lid, coins } = coffer(scene)
+  const { base, lid } = spellbook(scene)
   const flash = glow(scene, 0, 0, 2.4, 4.1, '#fff5b8')
   const shine = sparkles(scene, star)
 
@@ -255,9 +213,8 @@ function victory(scene, home, { item, plot, star }) {
       const lift = 1 - (1 - rise) ** 3
       const gleam = Math.sin(pi * clamp((elapsed - 0.18) / 0.52))
       base.rotation.y = -0.23 + 0.34 * (1 - lift)
-      base.position.y = -1.24 + 0.77 * (1 - lift)
+      base.position.y = -1.38 + 0.77 * (1 - lift)
       lid.rotation.x = -2.76 * (1 - (1 - open) ** 3) - 0.19 * Math.sin(pi * open)
-      coins.visible = open > 0.1
       pivot.visible = rise > 0
       pivot.position.y = -0.84 + 1.61 * lift + 0.14 * Math.sin(pi * rise) + 0.052 * Math.sin(t * 2)
       pivot.scale.setScalar(scale * lift)
@@ -266,7 +223,7 @@ function victory(scene, home, { item, plot, star }) {
       ring.rotation.z = lift * 0.53 + t * 0.073
       ring.material.opacity = 0.2 + lift * 0.8
       flash.position.y = base.position.y + 0.25 + lift
-      flash.material.opacity = gleam
+      flash.material.opacity = 0.24 * gleam
       shine(t, lift)
     },
   }
@@ -281,11 +238,11 @@ export function reveal(host, home, options) {
   const scene = new Scene()
   const camera = new OrthographicCamera(-2.5, 2.5, 2.5, -2.5, 0.1, 40)
   camera.position.z = 10
-  const sun = new DirectionalLight(0xffeed1, 2.15)
+  const sun = new DirectionalLight(0xfff4e0, 2.05)
   sun.position.set(-5, 7, 4)
-  const rim = new DirectionalLight(0xffdeab, 3.4)
+  const rim = new DirectionalLight(0xe7f0fb, 0.54)
   rim.position.set(4, 3, -4)
-  scene.add(sun, rim, new HemisphereLight(0xfffaff, 0xffc2cb, 1.77))
+  scene.add(sun, rim, new HemisphereLight(0xfff9ef, 0xb7cde4, 2.14))
   const model = result ? lastSpell(scene, home, result, play) : victory(scene, home, options)
   finish()
   let distance = 0,

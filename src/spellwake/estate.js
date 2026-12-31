@@ -18,13 +18,13 @@ import {
   towerOf,
   findTreasure,
 } from './manor.js'
-import { icon } from './interior.js'
+import { emblem } from './insignia.js'
+import { icon, finishSheet } from './interior.js'
 import { dollhouse } from './dollhouse.js'
 import { towers } from './game.js'
 
-export const keyIcon =
-  '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="7.5" cy="7.5" r="5"/><path d="M11 11l10 10m-2-2 3-3m-7-1 2-2"/></svg>'
-const padlock = '<i class="padlock" aria-hidden="true"></i>'
+export const keyIcon = emblem('key')
+const padlock = '<i class="padlock" aria-hidden="true">' + emblem('lock') + '</i>'
 const picture = (id) => '<img src="' + icon(id) + '" alt="">'
 
 export function estate(home, save, play, seek) {
@@ -39,13 +39,8 @@ export function estate(home, save, play, seek) {
     '</button><button aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="3"/></svg></button><button aria-label="Zoom in">' +
     glyph('plus') +
     '</button><button aria-label="Hide controls" class="expand"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div><button class="collapse" aria-label="Show controls"><svg viewBox="0 0 24 24"><path d="M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3"/></svg></button><div class="panel"></div>'
-  document.body.style.setProperty(
-    '--keepsakes',
-    'url(' + document.getElementById('keepsakes').src + ')',
-  )
   const panel = get('.panel')
   const tour = get('#tour')
-  get('.night').style.backgroundImage = 'url(' + document.querySelector('#valley').src + ')'
   const labels = get('.signs')
   let area = 0,
     fromMap = false
@@ -165,7 +160,8 @@ export function estate(home, save, play, seek) {
       '</h2><b aria-label="' +
       home.keys +
       (home.keys === 1 ? ' key' : ' keys') +
-      '"><i class="key" aria-hidden="true"></i>' +
+      '">' +
+      keyIcon +
       home.keys +
       '</b>'
     click('.return', back)
@@ -409,7 +405,7 @@ export function estate(home, save, play, seek) {
         )
         .join('') +
       '<div class="actions pair"><button class="save-style">Save</button><button class="cancel-style">Cancel</button></div>'
-    panel.style.setProperty('--materials', 'url(' + document.getElementById('materials').src + ')')
+    panel.style.setProperty('--materials', 'url(' + finishSheet() + ')')
     selectSlot(i)
     for (const [k, row] of panel.querySelectorAll('.samples').entries()) {
       const buttons = row.querySelectorAll('button')
