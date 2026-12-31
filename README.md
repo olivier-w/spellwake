@@ -100,7 +100,11 @@ Each chapter has four symbols and a trail color. Earn gold stars on three differ
 
 Levels 31–100 add three new effects. The wheel clears a second tile a quarter turn clockwise from each link. A burst clears the tiles around the last link in a chain of five or more. A cross clears the row and column of the last link in a chain of six or more. Tap the book to check the rule for each level.
 
-The [sound preview](Spellwake.wav) uses the same sounds that play in the game. Run `bun sound-check.js` to render the preview again. Compare chains of 3, 5, 8, and 18 tiles. The last two casts also trigger charms.
+## Sound
+
+Tap the speaker to mute the game. Tap it again to turn sound on. Each tile color has a different sound. The pitch rises with your chain. In **Spellbook → Charms**, tap a charm to hear its effect.
+
+The [19-second sound preview](Spellwake.wav) includes chains of 3, 5, 6, 8 and 18 tiles, a cat walk, the Spellbook, the manor and a tower win. Run `bun sound-check.js` to make a new preview with the game mixer.
 
 ## Play on an iPhone
 
