@@ -178,6 +178,13 @@ export function arena(host, board, reduced, play) {
     return {
       duration: delay,
       draw(fraction) {
+        const ms = fraction * delay
+        if (!played && ms > 260) {
+          played = true
+          if (won && !reduced.matches) play('vanquish')
+          else if (!won && fight.blocked) play('parry')
+          else if (!won && fight.strike) play('attack-' + kind)
+        }
         if (fraction === 1 || reduced.matches) {
           hurt = attack = 0
           vanish = won ? 1 : 0
@@ -189,7 +196,6 @@ export function arena(host, board, reduced, play) {
           }
           return
         }
-        const ms = fraction * delay
         const blow = cap((ms - 141) / 325)
         const retaliate = cap((ms - 310) / 458)
         const finish = cap((ms - 236) / 554)
@@ -197,12 +203,6 @@ export function arena(host, board, reduced, play) {
         hurt = fight.dealt ? pulse(blow) : 0
         attack = fight.strike ? pulse(retaliate) : 0
         vanish = won ? finish : 0
-        if (!played && ms > 260) {
-          played = true
-          if (won) play('vanquish')
-          else if (fight.blocked) play('parry')
-          else if (fight.strike) play('attack-' + kind)
-        }
         c.clearRect(0, 0, w, h)
         if (won) {
           c.fillStyle = 'rgba(14,4,42,' + 0.63 * pulse(fraction) + ')'

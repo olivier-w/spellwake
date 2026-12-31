@@ -2,6 +2,15 @@ import { test, expect } from 'bun:test'
 import { synth, mixer, mixSample, variations, rate } from './sound.js'
 import { readReel, cues } from './foley.js'
 import cuts from './foley.json'
+import { begin, cast, towers, charms } from './game.js'
+import {
+  castCues,
+  castTiming,
+  charmEffect,
+  columnPan,
+  descent,
+  dropProgress,
+} from './cast-feedback.js'
 
 const bytes = await Bun.file(new URL('./foley.wav', import.meta.url)).bytes()
 const bank = readReel(bytes)
@@ -45,7 +54,9 @@ test('Repeated touches vary independently for each sound', () => {
   expect(next('link').speed).toBe(1)
 })
 test('The four tile types have distinct attacks at the same chain length', () => {
-  const attacks = [0, 1, 2, 3].map((material) => synth('link', 3, bank, 0, material)[0].slice(0, 2400))
+  const attacks = [0, 1, 2, 3].map((material) =>
+    synth('link', 3, bank, 0, material)[0].slice(0, 2400),
+  )
   expect(new Set(attacks.map((data) => Bun.hash(data))).size).toBe(4)
 })
 test('Rapid menu changes fade the previous sound', () => {
@@ -69,7 +80,10 @@ function record() {
 
 test('Five changes both the contact and release. Large casts have a longer tail.', () => {
   function energy(kind, n, start = 0) {
-    return synth(kind, n).reduce((sum, ch) => sum + ch.slice(start).reduce((v, x) => v + x * x, 0), 0)
+    return synth(kind, n).reduce(
+      (sum, ch) => sum + ch.slice(start).reduce((v, x) => v + x * x, 0),
+      0,
+    )
   }
   expect(energy('link', 5)).toBeGreaterThan(energy('link', 4) * 1.25)
   expect(energy('cast', 5)).toBeGreaterThan(energy('cast', 4) * 1.2)
@@ -115,6 +129,114 @@ test('Manor sounds have a clean fade and leave headroom', () => {
       expect(data.every((sample) => Math.abs(sample) < 0.7)).toBe(true)
       expect(data.some((sample) => Math.abs(sample) > 0.05)).toBe(true)
       expect(Math.abs(data.at(-1))).toBeLessThan(0.001)
+    }
+  }
+})
+
+test('Deterministic preview and play use the same sounds for each charm and fusion', () => {
+  for (const types of [[1], [2], [3], [4], [5], [6], [1, 4], [2, 4, 5]]) {
+    const old = begin(0, 29)
+    const path = [0, 1, 6]
+    old.bonuses.fill(0)
+    types.forEach((type, k) => (old.bonuses[path[k]] = type))
+    const hit = cast(old, path)
+    const audio = castCues(towers[0], old, hit)
+    const cue =
+      types.length === 1
+        ? charms[types[0]].toLowerCase()
+        : types.length === 2
+          ? 'cross'
+          : 'starfall'
+    expect(audio).toEqual([cue])
+    expect(charmEffect(types)).toBe(cue)
+  }
+})
+
+test('Shape spells, charged casts and ordinary clears have distinct feedback', () => {
+  for (const [path, expected] of [
+    [[0, 1, 6], []],
+    [[0, 1, 2, 3], ['gale']],
+    [[0, 5, 10, 15], ['torrent']],
+    [[0, 1, 2, 7], ['nova']],
+    [[0, 1, 6, 7], ['comet']],
+    [[0, 1, 6, 5, 0], ['prism']],
+  ]) {
+    const old = begin(0, 29)
+    old.bonuses.fill(0)
+    for (const i of path) old.board[i] = 0
+    expect(castCues(towers[0], old, cast(old, path))).toEqual(expected)
+    old.charged = true
+    expect(castCues(towers[0], old, cast(old, path))).toEqual(['prism'])
+  }
+})
+
+test('Landings follow the first moving column, including Tide and the longest clears', () => {
+  for (const mode of ['energy', 'tide']) {
+    for (const count of [3, 6, 8]) {
+      const drops = Array(25).fill(0)
+      drops[13] = 1
+      drops[21] = 2
+      const timing = castTiming({ count, magic: [], drops }, mode)
+      const { mix, events } = record()
+      mix.play(0, 'link', count - 1)
+      mix.play(0, 'link', count)
+      mix.cast(0, count, [], timing)
+      const t = (events.find((e) => e.kind === 'land').at * 1000 - timing.removal) / timing.fall
+      expect(descent(dropProgress(t, 1))).toBeCloseTo(1, 6)
+      expect(descent(dropProgress(t, 3))).toBeLessThan(1)
+      expect(descent(dropProgress(t - 0.01, 1))).toBeLessThan(1)
+    }
+  }
+})
+
+test('Charm bursts finish scheduling during the clear and do not move the guardian impact', () => {
+  const { mix, events } = record()
+  mix.play(0, 'link', 7)
+  mix.play(0, 'link', 8)
+  mix.cast(0, 8, ['impact', 'nova', 'gale', 'prism', 'comet', 'shatter'], {
+    removal: 195,
+    landing: 360,
+  })
+  expect(events.find((e) => e.kind === 'impact').at).toBeCloseTo(0.217)
+  expect(events.find((e) => e.kind === 'shatter').at).toBeLessThan(0.195)
+  expect(events.at(-1).at).toBeCloseTo(0.36)
+})
+
+test('A new touch cancels pending effects and mute clears the next contact delay', () => {
+  const { mix, events } = record()
+  mix.cast(0, 6, ['pearl'])
+  mix.play(0.05, 'link', 1)
+  expect(events.find((e) => e.kind === 'land').stop).toBe(0.05)
+  expect(events.find((e) => e.kind === 'pearl').stop).toBe(0.05)
+  mix.play(0.06, 'link', 2)
+  mix.stop(0.065)
+  mix.play(0.07, 'link', 1)
+  expect(events.at(-1).at).toBe(0.07)
+})
+
+test('Reduced motion keeps the cast and skips the delayed landing', () => {
+  const { mix, events } = record()
+  mix.cast(0, 5, ['pearl'], { quick: true })
+  expect(events.map((e) => e.kind)).toEqual(['cast', 'pearl'])
+  expect(events.every((e) => e.at < 0.1)).toBe(true)
+})
+
+test('Contacts keep their center in mono, with space for repeat hits', () => {
+  expect(columnPan(0)).toBe(-columnPan(4))
+  expect(columnPan(12)).toBe(0)
+  for (const material of [0, 1, 2, 3]) {
+    for (const n of [1, 3, 5, 7, 8, 18, 25]) {
+      const [l, r] = synth('link', n, bank, n % 2, material)
+      let peak = 0,
+        total = 0,
+        mono = 0
+      for (let i = 0; i < l.length; i++) {
+        peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]))
+        mono += ((l[i] + r[i]) / 2) ** 2
+        total += (l[i] ** 2 + r[i] ** 2) / 2
+      }
+      expect(peak).toBeLessThan(0.8)
+      expect(mono).toBeGreaterThan(total * 0.85)
     }
   }
 })

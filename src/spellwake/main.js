@@ -18,6 +18,7 @@ import { palette } from './paint.js'
 import { sky } from './sky.js'
 import { table } from './table.js'
 import { soundKit } from './sound.js'
+import { castCues, castTiming, columnPan } from './cast-feedback.js'
 import { marker, objectiveIcons, glyphs } from './marks.js'
 import { catLayout, fishLeft } from './catwalk.js'
 import { spellbook } from './spellbook.js'
@@ -271,9 +272,15 @@ function tick() {
   }
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) suspend()
+  if (document.hidden) {
+    suspend()
+    kit.hush()
+  }
 })
-window.addEventListener('pagehide', suspend)
+window.addEventListener('pagehide', () => {
+  suspend()
+  kit.hush()
+})
 window.addEventListener('blur', suspend)
 let timer
 function syncClock() {
@@ -284,6 +291,7 @@ function syncClock() {
   }
 }
 function pause() {
+  kit.play(state.started ? 'pause' : 'resume')
   if (!state.started) return startClock()
   suspend()
   openBook('home', true)
@@ -884,7 +892,7 @@ function control(id, fn, cue) {
   }
 }
 control('#sound', toggleSound)
-control('#clock', pause, 'pause')
+control('#clock', pause)
 control('#book', openBook, 'book')
 control('#mission', () => openBook('help'), 'book')
 control('#chapter', quest, 'map')
@@ -999,22 +1007,18 @@ function complete(path) {
   const cat = t.mode === 'cat'
   const items = cat ? [] : discover(manor.relics, old, hit.links)
   save()
-  if (items.length && !reduced.matches) pocket(items, board, $('#book'), motion, bounce)
+  const timing = castTiming(hit, t.mode)
+  const { removal, fall } = timing
   if (cat) kit.play('purr')
   else {
-    const sounds = hit.magic.map(({ type }) => charms[type].toLowerCase())
-    if (hit.cracked.length)
-      sounds.push(hit.cracked.some((i) => old.boxes[i] === 3) ? 'shatter' : 'crack')
-    if (t.boss && hit.objective.battle.dealt) sounds.push('impact')
-    const mode = modeOf(t, old)
-    if (mode === 'tide' && hit.objective.moves.some((i, k) => i > old.marks[k]))
-      sounds.push('pearl')
-    if (hit.gain || old.thorns.length > state.thorns.length) {
-      if (mode === 'vine') sounds.push('snip')
-      if (mode === 'ice') sounds.push('shatter')
-    }
-    kit.cast(hit.count, sounds)
+    kit.cast(hit.count, castCues(t, old, hit), {
+      ...timing,
+      size: hit.cleared.length,
+      quick: reduced.matches,
+      pan: columnPan(hit.pivot) * 0.5,
+    })
   }
+  if (items.length && !reduced.matches) pocket(items, board, $('#book'), motion, bounce)
   fly(hit)
   const wave = t.encore && old.step < t.marks.length && state.step === t.marks.length
   const nextPearls =
@@ -1074,13 +1078,6 @@ function complete(path) {
   }
   const won = status(state) === 'win'
   const battle = t.boss && fightScene.cast(hit, won)
-  const removal =
-    hit.count >= 7 || hit.charged || hit.fusion >= 2
-      ? 260
-      : hit.magic.length || hit.shape || hit.count >= 5 || hit.cracked?.length
-        ? 195
-        : 134
-  const fall = t.mode === 'tide' ? 330 : 244
   const total = battle?.duration ?? removal + fall
   const landing = hit.beforeAttack ? { ...state, ...hit.beforeAttack } : state
   let landed = false
@@ -1125,6 +1122,10 @@ function complete(path) {
             bounce(el, 1.22)
       }
       if (state.star && !old.star) bounce($('#challenge'))
+      if (!status(state)) {
+        if (state.star && !old.star) kit.play('star')
+        else if (state.charged && !old.charged) kit.play('charge')
+      }
       if (hit.time) bounce(clock.hidden ? $('output') : clock)
       if (nextPearls || wave || phase) bounce($('#mission'), 1.08)
       outcome()
@@ -1148,6 +1149,14 @@ function follow(i, x, y) {
   for (const line of tip.children) line.setAttribute('d', d)
 }
 board.oncontextmenu = (e) => e.preventDefault()
+function contact(i, length) {
+  const t = towers[state.tower]
+  const pan = columnPan(i)
+  if (t.mode !== 'cat') return kit.play('link', length, state.board[i], pan)
+  const tile = catLayout(t, state)[i]
+  const kind = tile === 'F' ? 'fish' : tile === 'K' || tile === 'G' ? 'key' : 'step'
+  kit.play(kind, 0, 0, pan)
+}
 function startChain(start, pointer) {
   tray.querySelector('.reward')?.remove()
   tip.firstElementChild.setAttribute('stroke', trailColor())
@@ -1173,7 +1182,7 @@ function startChain(start, pointer) {
   startClock()
   drag = { ...pointer, path: [start] }
   touch?.link(1)
-  kit.play('link', 1, state.board[drag.path[0]])
+  contact(start, 1)
   sparks.follow(drag.path, null)
   showScore(null, drag.path)
   draw(state, drag)
@@ -1193,7 +1202,7 @@ function link(d, i) {
   if (next === d.path) return false
   if (next.length > d.path.length) {
     touch?.link(next.length)
-    kit.play('link', next.length, state.board[i])
+    contact(i, next.length)
   } else {
     touch?.back()
     kit.play('back')

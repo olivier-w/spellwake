@@ -1,3 +1,4 @@
+import { descent, dropProgress } from './cast-feedback.js'
 import { towers } from './game.js'
 import { trialMarkers } from './trials.js'
 import { cord, spellColor } from './trail.js'
@@ -74,10 +75,8 @@ export function table(el, color) {
       const pop = j < 0 || !remove ? 0 : clamp((remove - (0.32 * j) / affected.length) / 0.68)
       const lift = Math.sin(Math.PI * pop)
       p.material.uniforms.flash.value = lift
-      const f = drops[i] ? clamp((drop - (i % 5) * 0.028) / 0.888) : 1
-      const descent =
-        f < 0.74 ? (f / 0.74) ** 2 : 1 + 0.032 * Math.sin(((f - 0.74) / 0.26) * Math.PI)
-      const y = cy - (1 - descent) * (drops[i] || 0) * 200
+      const f = drops[i] ? dropProgress(drop, i % 5) : 1
+      const y = cy - (1 - descent(f)) * (drops[i] || 0) * 200
       let x = cx + (shake.includes(i) ? recoil * 13 : 0)
       const a = clamp(intro * 1.56 - i * 0.022)
       let size = (1 + lift * 0.12 - pop ** 1.87) * (0.79 + 0.21 * (1 - (1 - a) ** 3))
