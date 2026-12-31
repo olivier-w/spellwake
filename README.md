@@ -2,7 +2,13 @@
 
 [Play Spellwake](https://olivier-w.github.io/spellwake/) in a browser with WebGL 2.
 
-Light 100 towers across 20 chapters. Bring the sun back to Starfall Manor. Tap the wizard to open the world map. Swipe left or right to follow the trail. Tap the eye to hide the route and explore each landscape. Touch the scene to stir the snow, leaves, or sparks. Tap the eye again to show the levels. Tap the chapter name to jump to a region or the compass to return to your current level. Select a level to see its move limit, timer and reward. Tap the reward to inspect it. **Full preview** shows the completed grounds without changing your save. You can switch towers and keep your board and undo history in each one. Tap the book for rules and restart options. The wand shows a possible chain.
+Light 100 towers across 20 chapters. Bring the sun back to Starfall Manor.
+
+Tap the wizard or the goal to see how to play. Try a chain on the practice board. It does not use a move. Tap the wand for a hint on your own board.
+
+Tap the book to check your progress, see your relics, or restart a level. Select **Charms** to try each effect or **Spells** to learn the shapes. Tap the gear to change the sound, trail color, or iPhone haptics.
+
+Tap the level name below **Spellwake** to open the tower map. Swipe left or right to follow the trail. Tap the eye to hide the route and explore each landscape. Touch the scene to stir the snow, leaves, or sparks. Tap the eye again to show the levels. Tap the chapter name to jump to a region or the compass to return to your current level. Select a level to see its move limit, timer and reward. Tap the level title to read the rules. Tap **Play** to start. Tap the reward to inspect it. **Full preview** shows the completed grounds without changing your save. You can switch towers and keep your board and undo history in each one.
 
 ![Spellwake](Spellwake.png)
 
@@ -18,7 +24,7 @@ Every fifth level from 10 to 100 also has a time limit. The clock starts when yo
 
 Open **Spellbook → Progress** to check the current night and your permanent collection. Tap the chapter name on the map to find the next unlit tower or missing gold star.
 
-Open **Spellbook → Keyboard** for the controls. Press Tab to reach the board. Use the arrow keys to move and Space to select each tile. Press Enter to cast, Backspace to remove one link, or Escape to cancel the path. Press H for a hint, U to undo a cast, or P to start or pause the timer.
+Open **Spellbook → Settings → Keyboard** for the controls. Press Tab to reach the board. Use the arrow keys to move and Space to select each tile. Press Enter to cast, Backspace to remove one link, or Escape to cancel the path. Press H for a hint, U to undo a cast, or P to start or pause the timer.
 
 Use the arrows to select a relic. Page Up and Page Down change shelves. On a result screen, use Left and Right to rotate the model. Press Home to reset its position.
 
@@ -78,7 +84,7 @@ Link four or more tiles of one symbol. Rotate or flip the shape to fit the board
 
 Link seven or more tiles in one drag to charge the next cast. Start that cast on the symbol you want to clear across the board. A canceled drag keeps the charge.
 
-Each chapter has four symbols and a trail color. Earn gold stars on three different levels in a chapter to unlock its color. Select the color on the win screen or open **Spellbook → Shape spells & trails**. The unlocked colors stay with your manor.
+Each chapter has four symbols and a trail color. Earn gold stars on three different levels in a chapter to unlock its color. Select the color on the win screen or open **Spellbook → Spells → Trail color**. The unlocked colors stay with your manor.
 
 ## New objectives
 
@@ -109,7 +115,7 @@ Safari cannot control vibration during a drag. The iPhone test build uses [Expo 
 1. Connect your computer and iPhone to the same trusted network.
 2. Install the dependencies with `bun install --frozen-lockfile` in the project folder and again in `mobile`.
 3. From the project folder, run `bun run iphone`. Scan the terminal QR code with the iPhone camera. Open it in Expo Go.
-4. Try the first move above. Open the spellbook. Under **Haptics**, choose **Off**, **Low**, **Med**, or **High**. High is the default. Med gives the original feedback. The sound button works separately.
+4. Try the first move above. Open **Spellbook → Settings**. Under **Haptics**, choose **Off**, **Low**, **Med**, or **High**. High is the default. Med gives the original feedback. The sound button works separately.
 
 The test build uses its own save. Keep the server running to open or reload the game. Press **Ctrl+C** in the terminal to stop it. If you feel no taps, turn off Low Power Mode and check your iPhone haptic settings.
 
