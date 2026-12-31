@@ -305,8 +305,12 @@ output {
 #bar #forecast {
   background: #f6ba53;
 }
+#bar i {
+  width: 100%;
+  transform-origin: left;
+}
 #fill {
-  transition: width 0.26s ease-out;
+  transition: transform 0.24s ease-out;
 }
 #tokens:not([hidden]) {
   display: flex;
@@ -624,15 +628,39 @@ output strong {
   pointer-events: none;
   position: absolute;
   text-align: center;
-  top: 44%;
-  left: 0;
-  width: 100%;
+  top: 12%;
+  inset-inline: 0;
+  width: fit-content;
+  max-width: 94%;
+  margin-inline: auto;
+  border-radius: 14px;
+  padding: 0.48em 0.85em;
+  background: var(--ink);
+  box-shadow: 0 3px 8px #17324526;
   z-index: 5;
-  font-size: 1.54em;
-  color: #fff8d1;
-  letter-spacing: -0.02em;
-  -webkit-text-stroke: 0.2em #23394a;
-  paint-order: stroke fill;
+  font:
+    750 max(14px, 0.95em)/1.1 DM,
+    sans-serif;
+  color: var(--card);
+  letter-spacing: -0.01em;
+}
+.reward::before {
+  content: '✦';
+  margin-right: 0.42em;
+  color: #ffce68;
+}
+.hint-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 7%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: var(--card);
+  box-shadow: 0 2px 5px #23394a38;
+  pointer-events: none;
+  z-index: 3;
 }
 .pickup {
   position: fixed;

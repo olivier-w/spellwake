@@ -346,7 +346,7 @@ function counter(t) {
   if (length > 14 && !meter) tokens.classList.add('compact')
   $('#bar').hidden = !meter
   tokens.hidden = meter
-  $('#fill').style.width = Math.min(1, value / t.target) * 100 + '%'
+  $('#fill').style.transform = 'scaleX(' + Math.min(1, value / t.target) + ')'
   tokens.innerHTML = meter
     ? ''
     : Array.from({ length }, (_, j) => {
@@ -369,7 +369,8 @@ function counter(t) {
 function showScore(hit, path = []) {
   const tower = towers[state.tower]
   const value = progress(state)
-  $('#forecast').style.width = Math.min(1, (value + (hit?.gain ?? 0)) / tower.target) * 100 + '%'
+  $('#forecast').style.transform =
+    'scaleX(' + Math.min(1, (value + (hit?.gain ?? 0)) / tower.target) + ')'
   $('#goal').textContent = hit
     ? (hit.shape ? shapes[hit.shape].label + ' · ' + hit.count : hit.count + ' linked') +
       (hit.gain > 0 ? '  +' + hit.gain : '')
@@ -983,6 +984,7 @@ function undo() {
   animate(160, (t) => draw(state, { intro: 0.78 + 0.22 * t }))
 }
 function stopHint() {
+  board.querySelector('.hint-dot')?.remove()
   if (crateTip) {
     clearTimeout(crateTip)
     crateTip = null
@@ -999,6 +1001,19 @@ function suggest() {
   if (!path) return
   announce('Hint. ' + path.map(position).join('. '))
   if (document.activeElement === board) setCursor(path[0], false)
+  // Move the guide between cell centers while the board marks each link.
+  if (!reduced.matches) {
+    const dot = document.createElement('span')
+    dot.className = 'hint-dot'
+    board.append(dot)
+    const size = board.getBoundingClientRect().width
+    const frames = path.map((i) => {
+      const [x, y] = point(i)
+      return { transform: `translate(${x * size}px,${y * size}px) translate(-50%,-50%)` }
+    })
+    dot.animate(frames, { duration: (path.length - 1) * 185, fill: 'forwards' })
+    motion(dot, [{ opacity: 1 }, { opacity: 0 }], 150, (path.length - 1) * 185).fill = 'forwards'
+  }
   function run(n) {
     const part = path.slice(0, n)
     draw(state, { path: part, hit: preview(state, part) })
@@ -1196,16 +1211,15 @@ function complete(path) {
     tray.append(el)
     if (reduced.matches) setTimeout(() => el.remove(), 760)
     else {
-      // Leave the first impact unobstructed, then float the result above it.
+      // Move the result toward the goal while the new tiles settle.
       const reveal = el.animate(
         [
-          { transform: 'translateY(6px) scale(.78)', opacity: 0 },
-          { transform: 'translateY(-4px) scale(1.07)', opacity: 1, offset: 0.22 },
-          { transform: 'translateY(-6px)', opacity: 1, offset: 0.42 },
-          { transform: 'translateY(-10px)', opacity: 1, offset: 0.7 },
-          { transform: 'translateY(-24px)', opacity: 0 },
+          { transform: 'translateY(6px) scale(.93)', opacity: 0 },
+          { transform: 'translateY(-10px)', opacity: 1, offset: 0.21 },
+          { transform: 'translateY(-14px)', opacity: 1, offset: 0.74 },
+          { transform: 'translateY(-30px)', opacity: 0 },
         ],
-        { duration: 545, delay: hit.count >= 7 ? 168 : 112, fill: 'both', easing: 'ease-out' },
+        { duration: 690, delay: 70, fill: 'both', easing: 'ease-out' },
       )
       reveal.onfinish = () => el.remove()
     }
@@ -1250,9 +1264,9 @@ function complete(path) {
       render()
       if (document.activeElement === board)
         announce(objectiveText(state, missionGoal(t)) + '. ' + tileText(state, cursor))
-      bounce(mage)
+      if (hit.count >= 5 || hit.gain > 0) bounce(mage, 1.08)
       if (hit.gain > 0) {
-        bounce($('#score'), 1.2)
+        bounce($('#score'), 1.12)
         const tokens = Array.from($('#tokens').children)
         const start = Number($('#tokens').dataset.start)
         if (!battle)
@@ -1260,7 +1274,7 @@ function complete(path) {
             Math.max(0, progress(old) - start),
             progress(state) - start,
           ))
-            bounce(el, 1.45)
+            bounce(el, 1.22)
       }
       if (state.star && !old.star) bounce($('#challenge'))
       if (hit.time) bounce(clock.hidden ? $('output') : clock)
