@@ -124,14 +124,14 @@ export function spellbook(game, start = 'home') {
       top: body.lastElementChild.querySelector('.book-scroll')?.scrollTop,
       focus: name,
     })
-    tap(name === 'relics' ? 'relics' : name === 'spells' ? 'spells' : 'book')
+    tap({ relics: 'relics', spells: 'spells', settings: 'piece', colors: 'ink' }[name] ?? 'pages')
     show(name)
   }
   function back() {
     if (closing || drag) return
     const entry = stack.pop()
     if (!entry) return leave()
-    tap('back')
+    tap('pages')
     show(entry.name, entry)
   }
   dialog.onkeydown = () => {

@@ -262,6 +262,7 @@ export function atlas(home, tap, manor, levelInfo) {
     }
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault()
+      tap('pages')
       go(page + (e.key === 'ArrowRight' ? 1 : -1))
     } else if (!$('.globe').classList.contains('scenic')) {
       const digit = /^[1-5]$/.test(e.key)
@@ -272,6 +273,7 @@ export function atlas(home, tap, manor, levelInfo) {
         : delta
           ? Math.max(0, Math.min(towers.length - 1, selected + delta))
           : edge * (towers.length - 1)
+      if (i !== selected) tap(Math.floor(i / 5) === page ? 'waypoint' : 'pages')
       if (Math.floor(i / 5) === page) select(i)
       else go(Math.floor(i / 5), i)
       waypoint().focus({ preventScroll: true })

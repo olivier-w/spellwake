@@ -221,7 +221,10 @@ export function lesson(container, state, tap) {
 
   function link(i) {
     if (playing) ready()
+    const last = path
     path = path.length ? thread(example, path, i, duet) : [i]
+    if (path.length > last.length) tap('link', path.length, board[i])
+    if (path.length < last.length) tap('back')
     const length = runLength(board, path)
     if (length < count) message(`${length} of ${count} matching tiles`)
     else if (tide)
@@ -237,7 +240,7 @@ export function lesson(container, state, tap) {
       status.textContent = prompt
       return
     }
-    tap('inspect')
+    tap('cast', path.length)
     status.textContent = outcome()
     if (reduced.matches) showResult()
     else play(false)

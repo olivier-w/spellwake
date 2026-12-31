@@ -1,3 +1,4 @@
+import { charmEffect } from './cast-feedback.js'
 import { trigger, charms } from './powers.js'
 import { charmIcon } from './effects.js'
 import { objectTexture } from './paint.js'
@@ -66,7 +67,7 @@ export function charmGuide(container, state, tap) {
   for (const [index, button] of choices.entries()) {
     button.onclick = () => {
       choose(index)
-      tap()
+      tap(charmEffect(examples[index][0]))
     }
     button.onkeydown = (event) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return

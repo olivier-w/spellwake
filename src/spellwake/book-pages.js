@@ -134,7 +134,7 @@ export function pages(game, nav) {
   }
   function charms(box) {
     box.innerHTML = `<p>Link ${state.tower === 2 ? 5 : 6} tiles to earn a charm. Link its tile to use it.</p><div></div>`
-    charmGuide(box.lastElementChild, state, () => tap('inspect'))
+    charmGuide(box.lastElementChild, state, tap)
   }
   function spells(box) {
     box.innerHTML = `<p>Link four or more matching tiles to cast a shape spell.</p>
