@@ -124,10 +124,7 @@ const openManor = estate(
     if (sound === 'place') touch?.cast(5, false)
     if (sound === 'purr') touch?.link(1)
   },
-  (i) => {
-    seek(i)
-    if (i >= 5) popup(towers[i].name, journal(i), [['Play']])
-  },
+  seek,
 )
 function showHome() {
   $('#home b').textContent = manor.keys
@@ -761,7 +758,18 @@ function rules() {
     dialog.querySelector('.actions').before(row)
   }
 }
-const map = atlas(manor, kit.play, openManor)
+const map = atlas(manor, kit.play, openManor, (index, action) => {
+  popup(
+    index + 1 + ' · ' + towers[index].name,
+    journal(index),
+    [
+      [action, () => seek(index)],
+      ['Back to map', null, 'close'],
+    ],
+    true,
+    'book',
+  )
+})
 function quest(selected = state.tower) {
   map.visit(
     selected,
@@ -771,20 +779,7 @@ function quest(selected = state.tower) {
     () => {
       if (status(state)) outcome(false)
     },
-    (i) => {
-      const go = () => seek(i)
-      if ((i === state.tower && !status(state)) || slots[i]) go()
-      else
-        popup(
-          i + 1 + ' · ' + towers[i].name,
-          journal(i),
-          [
-            ['Play', go],
-            ['Map', () => quest(i), 'map'],
-          ],
-          !status(state),
-        )
-    },
+    seek,
   )
 }
 function runStats() {

@@ -196,11 +196,21 @@ body #atlas[open] {
   padding: 3.6cqw 4.2cqw;
 }
 .destination {
+  width: 100%;
+  text-align: left;
+  min-height: 44px;
+  margin-top: -2cqw;
   border-bottom: 1px solid #23394a26;
-  padding-bottom: 2.2cqw;
+  padding-bottom: 1cqw;
   gap: 8px;
 }
+.destination .emblem {
+  color: var(--jade);
+  width: 1.2em;
+  height: 1.2em;
+}
 .destination b {
+  margin-right: auto;
   font-size: clamp(17px, 5.3cqw, 30px);
 }
 .destination span {
@@ -330,6 +340,15 @@ body #atlas[open] {
   touch-action: none;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .globe .index:not([hidden]) {
+    animation: open-index 0.2s cubic-bezier(0.2, 0.8, 0.25, 1);
+  }
+  @keyframes open-index {
+    from {
+      transform: translateY(-12px);
+      opacity: 0;
+    }
+  }
   .globe > :is(.passport, .route, nav, .ribbon, #earlier, #later) {
     transition: opacity 0.18s;
   }

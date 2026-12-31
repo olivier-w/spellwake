@@ -1,4 +1,5 @@
 import { glyph } from './navigation.js'
+import { emblem } from './insignia.js'
 import { thumbnail } from './sky.js'
 import { landscape, locations, position } from './landscape-map.js'
 import { chapters } from './campaign.js'
@@ -20,7 +21,7 @@ function clock(ms) {
   const seconds = Math.ceil(ms / 1000)
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
 }
-export function atlas(home, tap, manor) {
+export function atlas(home, tap, manor, levelInfo) {
   const el = document.createElement('dialog')
   el.id = 'atlas'
   el.setAttribute('aria-label', 'World map')
@@ -53,6 +54,7 @@ export function atlas(home, tap, manor) {
     '#depart': 'depart',
     '#gift': 'manor',
     '#regions': 'regions',
+    '.destination': 'book',
   }
   function click(q, fn) {
     $(q).onclick = () => {
@@ -149,8 +151,9 @@ export function atlas(home, tap, manor) {
           : 'Play'
     const moves = saved?.moves ?? t.moves
     $('.passport').innerHTML =
-      `<div class="destination"><b>${i + 1} · ${t.boss?.name ?? t.name}</b><span>${moves} ${t.mode === 'cat' ? (moves === 1 ? 'cat' : 'cats') : moves === 1 ? 'move' : 'moves'}${seconds}</span></div>
+      `<button class="destination" aria-haspopup="dialog" title="Level rules">${emblem('book')}<b>${i + 1} · ${t.boss?.name ?? t.name}</b><span>${moves} ${t.mode === 'cat' ? (moves === 1 ? 'cat' : 'cats') : moves === 1 ? 'move' : 'moves'}${seconds}</span><span class="spoken">Level rules</span></button>
    <div class="itinerary"><button id="gift"><img alt="" src="${image}"><span><small>${label}</small>${name} ›</span></button><button id="depart">${action}</button></div>`
+    click('.destination', () => levelInfo(i, action))
     click('#depart', () => {
       el.close()
       launch(i)
@@ -159,7 +162,14 @@ export function atlas(home, tap, manor) {
       if (upgrade) manor(null, 4, upgrade.area, upgrade.id, i)
       else manor()
     })
-    if (!reduce.matches)
+    if (!reduce.matches) {
+      $('.destination b').animate(
+        [
+          { opacity: 0.35, transform: 'translateY(4px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 160, easing: 'ease-out' },
+      )
       $('#gift img').animate(
         [
           { transform: 'scale(.65) rotate(-8deg)' },
@@ -168,6 +178,7 @@ export function atlas(home, tap, manor) {
         ],
         { duration: 210 },
       )
+    }
   }
   function go(n, i) {
     const refocus = document.activeElement?.matches('.waypoint, #depart, #gift')
