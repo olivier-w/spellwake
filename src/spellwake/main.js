@@ -1,8 +1,8 @@
 import { cursorStep, position, tileText, objectiveText, pathText } from './controls.js'
-import { cabinet, pocket } from './cabinet.js'
-import { discover, names } from './relics.js'
+import { pocket } from './cabinet.js'
+import { discover } from './relics.js'
 import { shapes, closed } from './weaving.js'
-import { trialCounter, updateTrial, spellGuide } from './trials.js'
+import { trialCounter, updateTrial } from './trials.js'
 import { trail, ink, spellColor } from './trail.js'
 import { atlas } from './atlas.js'
 import { chapters, modeOf, vertical, chainTarget } from './campaign.js'
@@ -20,9 +20,9 @@ import { table } from './table.js'
 import { soundKit } from './sound.js'
 import { marker, objectiveIcons, glyphs } from './marks.js'
 import { catLayout, fishLeft } from './catwalk.js'
-import { charmIcon } from './effects.js'
+import { spellbook } from './spellbook.js'
 import { storageSession } from './saves.js'
-import { hapticKit, strengths } from './haptics.js'
+import { hapticKit } from './haptics.js'
 
 const $ = (q) => document.querySelector(q)
 
@@ -80,7 +80,7 @@ root.innerHTML = `<section>
 <div id="beast" aria-hidden="true"></div>
 <div class="brand"><h1>Spellwake</h1><button id="chapter" aria-label="Tower map">${emblem('map')}<span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6 8 10 12 6"/></svg></button></div>
 ${button('sound', 'Sound')}</header>
-<button id="mission" aria-label="Tower map and objectives">
+<button id="mission" aria-label="How to play">
 <span id="mage" aria-hidden="true" data-mood="idle">${wizard}</span>
 <div class="stats"><div class="title"><b id="goal"></b><span>${emblem('spark')}<span id="score"></span></span></div>
 <div id="bar"><i id="forecast"></i><i id="fill"></i></div><div id="tokens"></div></div>
@@ -250,6 +250,7 @@ function tick() {
     document.hidden ||
     map.open ||
     dialog.open ||
+    $('#spellbook') ||
     $('#estate').open ||
     status(state)
   )
@@ -285,17 +286,7 @@ function syncClock() {
 function pause() {
   if (!state.started) return startClock()
   suspend()
-  popup(
-    'Paused',
-    journal(state.tower),
-    [
-      ['Resume', startClock, 'resume'],
-      ['Tower map', quest],
-      ['Restart', confirmRestart, 'rewind'],
-    ],
-    true,
-    'time',
-  )
+  openBook('home', true)
 }
 function missionGoal(t) {
   const mode = modeOf(t, state)
@@ -481,15 +472,16 @@ function render() {
     'aria-label',
     'Tower map. Level ' + (state.tower + 1) + ', ' + tower.name,
   )
-  $('#mission').setAttribute('aria-label', 'Tower map. ' + objectiveText(state, missionGoal(tower)))
+  $('#mission').setAttribute(
+    'aria-label',
+    'How to play. ' + objectiveText(state, missionGoal(tower)),
+  )
   resetCursor()
   if (lastSky !== scene()) paint()
   save()
 }
 function actionSound(run, crest) {
   if (run === quest) return 'map'
-  if (run === rules) return 'book'
-  if (run === magicBook) return 'spells'
   if (crest === 'book') return 'close'
   if (crest === 'chest' && !run) return 'store'
   if (crest === 'hint' && !run) return 'seal'
@@ -518,12 +510,6 @@ function popup(heading, html, actions, canClose = true, crest = 'gem') {
   }
   dialog.showModal()
   dialog.scrollTop = 0
-}
-function confirmRestart() {
-  popup('Restart tower?', '<p>You will lose your progress on this tower.</p>', [
-    ['Keep playing'],
-    ['Restart', () => restart(state.tower), 'rewind'],
-  ])
 }
 function restart(tower) {
   delete slots[tower]
@@ -585,178 +571,48 @@ function seek(tower) {
   else if (status(state)) restart(tower)
   else render()
 }
-function magicBook() {
-  const swatches = ['Gold', ...chapters]
-    .map((name, index) => {
-      const i = index - 1
-      const locked = i >= 0 && !manor.inks.includes(i)
-      const label = locked ? name + ', ' + chapterStars(i) + ' of 3 gold stars' : name
-      return `<button data-ink="${i}" aria-label="${label}" title="${label}" style="--tone:${ink(i)}" ${i < 0 || manor.inks.includes(i) ? '' : 'disabled'} aria-pressed="${i === (manor.ink ?? -1)}">${i < 0 ? '✦' : i + 1}</button>`
-    })
-    .join('')
-  popup(
-    'Shape spells',
-    '<div class="spells">' +
-      spellGuide() +
-      '</div><p>Link at least four of one symbol for a shape. Link seven to charge the next cast. It clears all copies of its first symbol.</p><h3>Trail colors</h3><p>Earn three gold stars in a chapter to unlock its color.</p><div class="inks">' +
-      swatches +
-      '</div>',
-    [['Play'], ['Spellbook', rules]],
-    true,
-    'hint',
-  )
-  for (const b of dialog.querySelectorAll('[data-ink]'))
-    b.onclick = () => {
-      manor.ink = Number(b.dataset.ink)
-      for (const k of dialog.querySelectorAll('[data-ink]')) k.setAttribute('aria-pressed', k === b)
-      kit.play('ink')
-      save()
-    }
+function toggleSound() {
+  sound = kit.toggle()
+  $('#sound').innerHTML = emblem(sound ? 'sound' : 'mute')
+  $('#sound').setAttribute('aria-pressed', sound)
+  save()
+  return sound
 }
-function ledger(rows) {
-  return (
-    '<dl class="ledger">' +
-    rows.map(([label, value]) => '<dt>' + label + '</dt><dd>' + value + '</dd>').join('') +
-    '</dl>'
-  )
-}
-function record() {
-  const total = (n, size) => n + ' / ' + size
-  const guardians = towers.flatMap((t, i) => (t.boss ? [i] : []))
-  const complete = chapters.filter(
-    (_, i) => medals.slice(5 * i, 5 * i + 5).filter(Boolean).length === 5,
-  )
-  const chapter = Math.floor(state.tower / 5)
-  popup(
-    'Night ' + night,
-    ledger([
-      ['Towers lit', total(medals.filter(Boolean).length, towers.length)],
-      ['Gold stars', total(medals.filter((v) => v === 2).length, towers.length)],
-      ['Chapters complete', total(complete.length, chapters.length)],
-      ['Guardians defeated', total(guardians.filter((i) => medals[i]).length, guardians.length)],
-      ['Stars in chapter ' + (chapter + 1), total(chapterStars(chapter), 5)],
-    ]) +
-      '<h3>Collection</h3>' +
-      ledger([
-        ['Trail colors', total(manor.inks.length, chapters.length)],
-        ['Relics', total(manor.relics.length, names.length)],
-        ['Treasures', total(manor.items.length, treasures.length)],
-        ['Cats', total(manor.cats.length, rooms.length)],
-        ['Grounds', total(manor.grounds.length, towers.length - 5)],
-      ]),
-    [['Play'], ['Tower map', quest], ['Spellbook', rules]],
-    true,
-    'medal',
-  )
-}
-function keyboard() {
-  popup(
-    'Keyboard',
-    ledger([
-      ['Move on the board', 'Arrows'],
-      ['Select tile', 'Space'],
-      ['Cast', 'Enter'],
-      ['Remove last tile', 'Backspace'],
-      ['Cancel path', 'Esc'],
-      ['Hint', 'H'],
-      ['Undo cast', 'U'],
-      ['Start or pause timer', 'P'],
-    ]) +
-      '<h3>Tower map</h3>' +
-      ledger([
-        ['Level in chapter', '1–5'],
-        ['Change level', '↑ ↓'],
-        ['Change chapter', '← →'],
-        ['First or last level', 'Home / End'],
-      ]) +
-      '<h3>Manor</h3>' +
-      ledger([
-        ['Turn or pan', 'Arrows'],
-        ['Zoom', '+ / −'],
-        ['Reset view', '0'],
-        ['Room or grounds', 'PgUp / PgDn'],
-      ]),
-    [
-      ['Play', () => board.focus(), 'resume'],
-      ['Spellbook', rules],
-    ],
-    true,
-    'book',
-  )
-}
-function rules() {
+function openBook(start = 'home', paused = false) {
   const t = towers[state.tower]
-  const powers = [
-    'Clear a row',
-    'Blast nearby items',
-    clock.hidden ? 'Gain two moves' : 'Gain four seconds',
-    'Clear a column',
-    'Clear both diagonals',
-    'Clear one color',
-  ]
-  popup(
-    'Spellbook',
-    t.mode === 'cat'
-      ? '<p>' + t.rule + '</p>'
-      : `<p>${t.rule}</p>${state.boxes?.some(Boolean) ? '<p>Clear beside a crate to free a charm. Hit chains twice.</p>' : ''}
-    <p>Link ${t.mode === 'duet' ? 2 : 3} matching items, then switch colors. Diagonals count. Link ${state.tower === 2 ? '5' : '6'} to earn a charm or seven to charge your next cast.</p>
-    <p>Link two charms for a cross at the last tile. Link three to clear the board.</p>
-    <div class="legend">${powers.map((label, i) => '<span>' + charmIcon(i + 1) + label + '</span>').join('')}</div>`,
-    [
-      ['Play'],
-      [
-        'Relics · ' + manor.relics.length + ' / ' + names.length,
-        () =>
-          cabinet(dialog, popup, manor.relics, Math.floor(state.tower / 5), {
-            tap: kit.play,
-            motion,
-            quest,
-            rules,
-          }),
-        'relics',
-      ],
-      ['Shape spells & trails', magicBook],
-      ['Tower map', quest],
-      ['Restart tower', confirmRestart],
-    ],
-    true,
-    'book',
+  const timed = state.remaining !== undefined
+  spellbook(
+    {
+      state,
+      night,
+      medals,
+      manor,
+      sound,
+      kit,
+      save,
+      quest,
+      strength,
+      paused,
+      toggleSound,
+      goal: t.boss?.name ?? missionGoal(t),
+      time: timed ? duration(state.remaining) : '',
+      resume:
+        timed && (paused || state.turn || state.remaining < t.seconds * 1000)
+          ? startClock
+          : undefined,
+      restart: () => restart(state.tower),
+      hint: suggest,
+      focusBoard: () => board.focus(),
+      setStrength: touch
+        ? (level) => {
+            strength = level
+            touch.setStrength(level)
+            save()
+          }
+        : null,
+    },
+    start,
   )
-  const tools = document.createElement('div')
-  tools.className = 'book-tools'
-  tools.innerHTML = '<button>Progress</button><button>Keyboard</button>'
-  tools.firstElementChild.onclick = () => {
-    closePopup()
-    kit.play('book')
-    record()
-  }
-  tools.lastElementChild.onclick = () => {
-    closePopup()
-    kit.play('book')
-    keyboard()
-  }
-  dialog.querySelector('.actions').lastElementChild.before(tools)
-  if (touch) {
-    const row = document.createElement('fieldset')
-    row.className = 'strength'
-    row.innerHTML =
-      '<legend>Haptics</legend>' +
-      strengths
-        .map(
-          (level) => '<button aria-pressed="' + (level === strength) + '">' + level + '</button>',
-        )
-        .join('')
-    row.querySelectorAll('button').forEach(
-      (btn) =>
-        (btn.onclick = () => {
-          strength = btn.textContent
-          touch.setStrength(strength)
-          for (const b of row.querySelectorAll('button')) b.setAttribute('aria-pressed', b === btn)
-          save()
-        }),
-    )
-    dialog.querySelector('.actions').before(row)
-  }
 }
 const map = atlas(manor, kit.play, openManor, (index, action) => {
   popup(
@@ -1027,18 +883,15 @@ function control(id, fn, cue) {
     fn()
   }
 }
-control('#sound', () => {
-  sound = kit.toggle()
-  render()
-})
+control('#sound', toggleSound)
 control('#clock', pause, 'pause')
-control('#book', rules, 'book')
-control('#mission', quest, 'map')
+control('#book', openBook, 'book')
+control('#mission', () => openBook('help'), 'book')
 control('#chapter', quest, 'map')
 control('#challenge', () => {
   if (state.charged && !status(state)) {
     kit.play('spells')
-    magicBook()
+    openBook('spells')
   } else {
     kit.play('map')
     quest()

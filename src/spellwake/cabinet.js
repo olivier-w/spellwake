@@ -4,14 +4,12 @@ import { sets, names } from './relics.js'
 import { chapters } from './campaign.js'
 
 const pageCount = names.length / 16
-export function cabinet(dialog, popup, found, chapter, { tap, motion, quest, rules }) {
+export function cabinet(container, found, chapter, { tap, animate, map }) {
   const current = sets[chapter]
   let selected = found.findLast((i) => current.includes(i)) ?? current[0]
   let page = -1
   const lastOnShelf = new Map()
-  popup(
-    'Relics · ' + found.length + ' / ' + names.length,
-    `
+  container.innerHTML = `
   <div class="cabinet">
    <div class="display-case">
      <button aria-label="Previous shelf">${glyph('back')}</button>
@@ -21,12 +19,9 @@ export function cabinet(dialog, popup, found, chapter, { tap, motion, quest, rul
    <h3 aria-live="polite"></h3>
    <button class="find-relic"></button>
    <div class="shelf" role="group"></div>
-  </div>`,
-    [['Play'], ['Spellbook', rules]],
-    true,
-    'chest',
-  )
-  const box = dialog.querySelector('.cabinet')
+   <div class="shelf-count"><span></span><strong>${found.length} / ${names.length} collected</strong></div>
+  </div>`
+  const box = container.querySelector('.cabinet')
   const [back, next] = box.querySelectorAll('.display-case button')
   const shelf = box.querySelector('.shelf')
   const find = box.querySelector('.find-relic')
@@ -42,12 +37,8 @@ export function cabinet(dialog, popup, found, chapter, { tap, motion, quest, rul
     find.textContent = owned
       ? '✓ ' + chapters[region] + ' ›'
       : `Link in levels ${region * 5 + 1}–${region * 5 + 5} ›`
-    find.onclick = () => {
-      tap('map')
-      dialog.close()
-      quest(region === chapter ? undefined : region * 5)
-    }
-    motion(
+    find.onclick = () => map(region === chapter ? undefined : region * 5)
+    animate(
       item,
       [
         { transform: 'translateY(8px) scale(.83) rotate(-10deg)' },
@@ -58,6 +49,8 @@ export function cabinet(dialog, popup, found, chapter, { tap, motion, quest, rul
     )
     if (page !== Math.floor(index / 16)) {
       page = Math.floor(index / 16)
+      box.querySelector('.shelf-count span').textContent =
+        'Shelf ' + (page + 1) + ' of ' + pageCount
       shelf.setAttribute(
         'aria-label',
         'Shelf ' +

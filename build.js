@@ -43,6 +43,9 @@ ${localIcon}
 ${await read('src/spellwake/style.css')}
 ${await read('src/spellwake/estate.css')}
 ${await read('src/spellwake/atlas.css')}
+${await read('src/spellwake/spellbook.css')}
+${await read('src/spellwake/lesson.css')}
+${await read('src/spellwake/charm-guide.css')}
 </style>
 <body>
 <script id="foley" type="application/octet-stream">${Buffer.from(await Bun.file('src/spellwake/foley.wav').bytes()).toString('base64')}</script>
